@@ -1,0 +1,1335 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>DSE 公民科：第 1 關・戰略魔法蘋果樹（多樹連種＋魔女對決版）</title>
+<script src="./assets_config.js" onerror="/* optional */"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    font-family: "PingFang HK", "Microsoft JhengHei", sans-serif;
+    background: radial-gradient(circle at 30% 18%, #1e1b4b 0%, #0f172a 55%, #020617 100%);
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    color: #f8fafc;
+    touch-action: manipulation;
+  }
+  body.embedded .top-bar { display: none !important; }
+
+  #pageBgOverlay {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background: radial-gradient(circle at 50% 45%, rgba(15, 23, 42, 0.10), rgba(2, 6, 23, 0.32));
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+  body.has-page-bg #pageBgOverlay { opacity: 1; }
+
+  #fxCanvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 30; }
+
+  #standaloneFxOverlay {
+    position: fixed; top: 158px; left: 50%;
+    transform: translateX(-50%) scale(0.75);
+    z-index: 40; pointer-events: none; opacity: 0;
+    transition: opacity 0.2s ease, transform 0.25s cubic-bezier(.2,1.5,.4,1);
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+  }
+  #standaloneFxOverlay.show { opacity: 1; transform: translateX(-50%) scale(1); }
+  #standaloneFxOverlay img { max-width: 160px; max-height: 120px; object-fit: contain; filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.65)); }
+
+  #app {
+    position: relative; z-index: 5;
+    width: 100%; height: 100%;
+    display: flex; flex-direction: column;
+    padding: 8px 14px 12px; gap: 8px;
+  }
+
+  #hudTop {
+    display: grid; grid-template-columns: 1fr 336px;
+    gap: 10px; align-items: start; flex-shrink: 0; pointer-events: none;
+  }
+  .hud-left { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+
+  .magic-strip {
+    position: relative; border-radius: 8px;
+    background: linear-gradient(180deg, rgba(19, 25, 58, 0.92) 0%, rgba(11, 15, 38, 0.95) 100%);
+    border: 1.5px solid #d4af37;
+    box-shadow: inset 0 0 0 1px rgba(125, 211, 252, 0.25), inset 0 1px 0 rgba(254, 240, 138, 0.28), 0 4px 12px rgba(2, 6, 23, 0.65);
+  }
+  .magic-strip::before, .magic-strip::after {
+    content: "✦"; position: absolute; font-size: 9px; line-height: 1; color: #fde68a;
+    text-shadow: 0 0 6px rgba(250, 204, 21, 0.85); pointer-events: none; z-index: 3;
+  }
+  .magic-strip::before { top: 2px; left: 4px; }
+  .magic-strip::after  { bottom: 2px; right: 4px; }
+
+  .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 48px; pointer-events: auto; flex-wrap: nowrap; padding: 4px 14px; }
+  .left-status {
+    position: relative; display: flex; align-items: center; justify-content: center; gap: 4px; flex-shrink: 0;
+    height: 34px; padding: 4px 10px; border-radius: 7px;
+    background: rgba(8, 12, 28, 0.85); border: 1.5px solid rgba(212, 175, 55, 0.75);
+  }
+  .left-status.nine-slice-hearts {
+    border-style: solid; border-width: 5px 14px; border-image-slice: 16 42 fill;
+    border-image-repeat: stretch; background: transparent; padding: 0 4px;
+  }
+  .hearts { display: flex; align-items: center; gap: 2px; font-size: 15px; white-space: nowrap; }
+  .hearts img.heart-icon-img { width: 18px; height: 18px; object-fit: contain; display: block; }
+
+  .score-bar-panel { flex: 1; min-width: 180px; max-width: 340px; display: flex; flex-direction: column; justify-content: center; gap: 3px; }
+  .score-bar-header { display: flex; justify-content: space-between; align-items: center; padding: 0 4px; font-size: 11px; font-weight: 900; color: #fde047; }
+  .score-bar-track-wrap {
+    position: relative; width: 100%; height: 16px; display: flex; align-items: center; padding: 0 6px;
+    border-radius: 6px; background: rgba(8, 12, 28, 0.85); border: 1px solid rgba(212, 175, 55, 0.55);
+  }
+  .score-bar-track-wrap.nine-slice-bar {
+    border-style: solid; border-width: 4px 14px; border-image-slice: 16 42 fill;
+    border-image-repeat: stretch; background: transparent; padding: 0;
+  }
+  .score-bar-track { position: relative; width: 100%; height: 8px; background: rgba(15, 23, 42, 0.92); border-radius: 99px; overflow: visible; }
+  .score-bar-fill { height: 100%; width: 0%; border-radius: 99px; background: linear-gradient(90deg, #38bdf8, #a855f7, #facc15); transition: width 0.25s ease-out; }
+  .trophy-node {
+    position: absolute; top: 50%; transform: translate(-50%, -50%); font-size: 13px; line-height: 1;
+    filter: grayscale(1) brightness(0.55); transition: transform 0.25s, filter 0.25s; z-index: 2;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .trophy-node img { width: 22px; height: 22px; object-fit: contain; display: block; }
+  .trophy-node.earned { filter: none; transform: translate(-50%, -50%) scale(1.25); }
+
+  .controls-group { display: flex; gap: 5px; align-items: center; flex-wrap: nowrap; flex-shrink: 0; }
+  select.lesson-select {
+    background: rgba(15, 23, 42, 0.92); color: #e0e7ff; border: 1px solid rgba(212, 175, 55, 0.5);
+    border-radius: 7px; padding: 4px 8px; font-size: 12px; font-weight: 700; cursor: pointer; max-width: 165px;
+  }
+  button.ui-btn {
+    background: rgba(15, 23, 42, 0.92); color: #e0e7ff; border: 1px solid rgba(212, 175, 55, 0.5);
+    border-radius: 7px; padding: 4px 8px; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap;
+  }
+  button.ui-btn:hover { border-color: #fde047; color: #fff; }
+  button.ui-btn.has-img-btn { background: transparent !important; border: none !important; padding: 0 !important; height: 30px; }
+  button.ui-btn.has-img-btn img { height: 30px; width: auto; object-fit: contain; display: block; }
+
+  #promptBanner { height: 40px; padding: 6px 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .prompt-left-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+  .prompt-tag { display: inline-block; background: linear-gradient(135deg, #10b981, #059669); color: #fff; font-size: 11px; font-weight: 900; padding: 2px 8px; border-radius: 5px; white-space: nowrap; }
+  #treeTitleText { font-size: 14.5px; font-weight: 900; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hp-segments { display: flex; gap: 4px; align-items: center; flex-shrink: 0; }
+  .hp-seg { width: 20px; height: 8px; border-radius: 99px; background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.35); }
+  .hp-seg.done { background: #34d399; border-color: #a7f3d0; }
+  .hp-seg.current { background: #fde047; border-color: #fff; }
+
+  .sub-status-row { display: grid; grid-template-columns: minmax(130px, 1fr) auto minmax(140px, 1fr); align-items: center; gap: 10px; height: 40px; padding: 4px 16px; pointer-events: auto; z-index: 25; }
+  .sub-left, .sub-mid, .sub-right-items { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .sub-mid { justify-content: center; white-space: nowrap; }
+  .sub-right-items { justify-content: flex-end; gap: 6px; }
+
+  .pill-badge { background: rgba(30, 41, 82, 0.85); border: 1px solid rgba(212, 175, 55, 0.65); color: #fef3c7; padding: 2px 10px; border-radius: 6px; font-size: 12px; font-weight: 900; white-space: nowrap; }
+  .pill-badge.perfect-pill { background: linear-gradient(135deg, #f59e0b, #ea580c); border-color: #fef08a; color: #fff; }
+  .pill-badge.perfect-pill.lost { background: rgba(100, 116, 139, 0.25); color: #94a3b8; text-decoration: line-through; }
+
+  .hud-item-btn { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 2px 10px; border-radius: 6px; font-size: 11.5px; font-weight: 900; cursor: pointer; white-space: nowrap; }
+  .hud-item-btn img.item-slot-icon { width: 18px; height: 18px; object-fit: contain; display: block; }
+  .hud-item-btn.hint-slot { background: linear-gradient(135deg, rgba(14, 165, 233, 0.34), rgba(37, 99, 235, 0.48)); border: 1px solid #7dd3fc; color: #e0f2fe; }
+  .hud-item-btn:disabled { opacity: 0.38; cursor: not-allowed; }
+
+  .hud-right { pointer-events: none; }
+  #rpgBattleBox {
+    position: relative; width: 100%; height: 138px; flex-shrink: 0; border-radius: 10px;
+    border: 1.5px solid #d4af37; overflow: hidden; background-color: #120d2b;
+    background-size: cover; background-position: center;
+  }
+  #rpgBattleBox.has-frame { border-color: transparent; }
+  .battle-frame-overlay { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; pointer-events: none; z-index: 12; }
+  .battle-bg-overlay { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10, 8, 28, 0.56) 0%, rgba(10, 8, 28, 0.16) 50%, rgba(10, 8, 28, 0.62) 100%); z-index: 1; pointer-events: none; }
+  .battle-hud { position: relative; z-index: 5; padding: 6px 12px 2px; display: flex; flex-direction: column; gap: 3px; }
+  .battle-title-row { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; font-weight: 900; color: #fef08a; }
+  .battle-hp-track { width: 100%; height: 8px; background: rgba(0,0,0,0.55); border-radius: 99px; border: 1px solid rgba(255,255,255,0.28); overflow: hidden; }
+  .battle-hp-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #10b981, #34d399, #fde047); transition: width 0.24s ease-out; }
+  .battle-stage { position: absolute; inset: 32px 10px 4px; z-index: 4; display: flex; align-items: flex-end; justify-content: space-between; pointer-events: none; }
+  .fighter-slot { position: relative; width: 108px; height: 94px; display: flex; align-items: flex-end; justify-content: center; }
+  .fighter-slot img.sprite-gif { width: 100%; height: 100%; object-fit: contain; }
+  .sprite-fallback { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+  .sprite-fallback .emoji-char { font-size: 46px; line-height: 1; }
+  .sprite-fallback .char-tag { margin-top: 2px; font-size: 10px; font-weight: 900; background: rgba(15, 23, 42, 0.85); color: #e2e8f0; padding: 1px 6px; border-radius: 99px; }
+  #battleFxLayer { position: absolute; inset: 0; z-index: 8; pointer-events: none; overflow: hidden; }
+  .wave-projectile { position: absolute; top: 58%; transform: translate(-50%, -50%); width: 78px; height: 78px; display: flex; align-items: center; justify-content: center; }
+  .wave-projectile img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .wave-fallback-good { width: 56px; height: 22px; border-radius: 99px; background: linear-gradient(90deg, rgba(52,211,153,0.1), #34d399, #fde047, #ffffff); }
+  .wave-fallback-bad  { width: 56px; height: 22px; border-radius: 99px; background: linear-gradient(270deg, rgba(244,63,94,0.1), #e11d48, #a855f7, #ffffff); }
+  .wave-fly-right { animation: flyLeftToRight 0.38s cubic-bezier(0.22, 0.85, 0.36, 1) forwards; }
+  .wave-fly-left  { animation: flyRightToLeft 0.38s cubic-bezier(0.22, 0.85, 0.36, 1) forwards; }
+  @keyframes flyLeftToRight { 0% { left: 22%; opacity: 0.4; } 25% { opacity: 1; } 100% { left: 82%; opacity: 1; } }
+  @keyframes flyRightToLeft { 0% { left: 78%; opacity: 0.4; } 25% { opacity: 1; } 100% { left: 18%; opacity: 1; } }
+  .battle-pop-text { position: absolute; top: 42%; z-index: 10; font-size: 16.5px; font-weight: 900; text-shadow: 0 2px 6px #000; white-space: nowrap; animation: floatUpPop 0.88s ease-out forwards; }
+  @keyframes floatUpPop { 0% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -34px); } }
+
+  .arena { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.15fr 1.03fr; gap: 14px; }
+  .tree-panel {
+    position: relative; background: linear-gradient(180deg, rgba(16, 48, 36, 0.56) 0%, rgba(9, 26, 20, 0.72) 100%);
+    background-size: cover; background-position: center; background-repeat: no-repeat;
+    border: 2px solid rgba(212, 175, 55, 0.48); border-radius: 18px;
+    display: flex; flex-direction: column; padding: 10px 14px 12px; overflow: hidden;
+  }
+  .tree-panel.has-custom-bg { background-color: rgba(10, 20, 32, 0.35); }
+  .canopy-area { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px 8px 18px; }
+  .tree-custom-img { position: absolute; inset: 2px 6px 4px; width: calc(100% - 12px); height: calc(100% - 6px); object-fit: contain; pointer-events: none; z-index: 1; }
+  .tree-illustration { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+  .slots-grid { position: relative; z-index: 3; width: 100%; display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; padding: 6px; }
+  .branch-slot { min-height: 68px; border-radius: 16px; border: 2px dashed rgba(167, 243, 208, 0.55); background: rgba(4, 24, 18, 0.52); display: flex; align-items: center; justify-content: center; padding: 3px; }
+  .branch-slot.empty::before { content: "🌿 點擊或拖入正確果實"; font-size: 12px; font-weight: 700; color: rgba(209, 250, 229, 0.78); }
+  .branch-slot.filled { border-style: solid; border-color: rgba(251, 191, 36, 0.65); background: rgba(251, 191, 36, 0.12); }
+  .branch-slot.locked { border-color: #fde047; background: rgba(250, 204, 21, 0.20); }
+
+  .tree-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; z-index: 4; }
+  .verify-btn { flex: 1; background: linear-gradient(135deg, #334155, #1e293b); color: #94a3b8; border: 2px solid rgba(148, 163, 184, 0.35); border-radius: 14px; padding: 10px 14px; font-size: 14.5px; font-weight: 900; cursor: not-allowed; }
+  .verify-btn.ready { background: linear-gradient(135deg, #f59e0b, #ea580c); color: #fff; border-color: #fef08a; cursor: pointer; }
+
+  .basket-panel {
+    position: relative; background: rgba(11, 18, 40, 0.62); background-size: cover; background-position: center; background-repeat: no-repeat;
+    border: 2px solid rgba(212, 175, 55, 0.48); border-radius: 18px; display: flex; flex-direction: column; padding: 10px 13px; min-height: 0;
+  }
+  .basket-panel.has-custom-bg { background-color: rgba(11, 18, 40, 0.35); }
+  .basket-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; gap: 6px; flex-shrink: 0; }
+  .basket-title { font-size: 13.5px; font-weight: 900; color: #a7f3d0; }
+  .basket-sub { font-size: 11.5px; color: #fde68a; font-weight: 800; }
+  .apples-pool { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(2, 1fr); align-content: start; gap: 8px; padding: 2px; }
+
+  .apple-card {
+    position: relative; width: 100%; min-height: 66px;
+    background: linear-gradient(135deg, #b91c1c 0%, #991b1b 55%, #7f1d1d 100%);
+    background-size: 100% 100%; background-position: center; background-repeat: no-repeat;
+    border: 2px solid #fca5a5; border-radius: 18px 18px 20px 20px; padding: 10px 12px 10px 36px;
+    display: flex; align-items: center; cursor: pointer;
+  }
+  .apple-card.has-sprite { min-height: 70px; background-color: transparent !important; border-color: transparent !important; padding: 12px 26px 9px; justify-content: center; text-align: center; }
+  .apple-card.has-sprite .apple-icon { display: none; }
+  .apple-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 19px; }
+  .apple-text { font-size: 13.5px; font-weight: 900; color: #fff; line-height: 1.28; text-shadow: 0 1px 3px rgba(15, 23, 42, 0.98), 0 0 8px rgba(15, 23, 42, 0.95); word-break: break-word; }
+  .apple-card.golden { cursor: default; }
+  .apple-card.eliminated { background: linear-gradient(135deg, #3b0764 0%, #1e1b4b 100%); border-color: #f43f5e; opacity: 0.48; cursor: not-allowed; text-decoration: line-through; }
+  .apple-card.pair-glow { border-color: #fde047 !important; box-shadow: 0 0 22px rgba(250, 204, 21, 0.95) !important; }
+
+  .basket-dock { margin-top: 6px; height: 76px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 16px; flex-shrink: 0; position: relative; }
+  .basket-drop-target { position: relative; height: 74px; min-width: 190px; padding: 4px 16px; border-radius: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .basket-drop-target img.basket-state-img { height: 70px; width: auto; max-width: 240px; object-fit: contain; display: block; }
+  .basket-fallback-visual { height: 58px; padding: 0 22px; border-radius: 16px; border: 2px dashed rgba(251, 191, 36, 0.65); background: rgba(120, 53, 15, 0.45); display: flex; align-items: center; justify-content: center; font-size: 32px; }
+  .basket-count-badge { position: absolute; top: 2px; right: 12px; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 999px; background: linear-gradient(135deg, #f59e0b, #ea580c); border: 2px solid #fef08a; color: #fff; font-size: 12.5px; font-weight: 900; display: none; align-items: center; justify-content: center; }
+  .basket-count-badge.show { display: flex; }
+  .dock-recall-btn { display: inline-flex; align-items: center; justify-content: center; width: 64px; height: 64px; background: linear-gradient(135deg, rgba(16, 185, 129, 0.34), rgba(5, 150, 105, 0.52)); border: 1.5px solid #6ee7b7; color: #ecfdf5; border-radius: 16px; padding: 6px; font-size: 24px; font-weight: 900; cursor: pointer; }
+  .dock-recall-btn.has-custom-icon { background: transparent !important; border-color: transparent !important; padding: 0; }
+  .dock-recall-btn img.item-slot-icon { width: 58px; height: 58px; object-fit: contain; display: block; }
+  .dock-recall-btn:disabled { opacity: 0.38; cursor: not-allowed; }
+
+  #toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 40; padding: 9px 22px; border-radius: 99px; font-size: 14px; font-weight: 900; max-width: 92vw; text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.22s; }
+  #toast.show { opacity: 1; }
+  #toast.good { background: rgba(16, 185, 129, 0.96); border: 2px solid #a7f3d0; color: #fff; }
+  #toast.bad  { background: rgba(225, 29, 72, 0.96); border: 2px solid #fecdd3; color: #fff; }
+  #toast.info { background: rgba(14, 165, 233, 0.96); border: 2px solid #bae6fd; color: #fff; }
+
+  .intro-backdrop, .modal-overlay { position: fixed; inset: 0; z-index: 55; background: rgba(5, 9, 24, 0.86); backdrop-filter: blur(5px); display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .intro-card, .modal-card { position: relative; width: 100%; max-width: 820px; border-radius: 22px; background: linear-gradient(180deg, rgba(19, 25, 58, 0.97) 0%, rgba(11, 15, 38, 0.99) 100%); border: 2px solid #d4af37; padding: 26px 28px 24px; text-align: center; max-height: 90vh; overflow-y: auto; }
+  .intro-title, .modal-card h2 { font-size: 24px; font-weight: 900; color: #fff; margin-bottom: 6px; }
+  .intro-sub, .modal-card p { font-size: 14px; font-weight: 700; color: #cbd5e1; margin-bottom: 18px; }
+  .intro-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 22px; text-align: left; }
+  .intro-col-box { border-radius: 14px; padding: 14px; background: rgba(15, 23, 42, 0.78); border: 1.5px solid rgba(148, 163, 184, 0.45); }
+  .intro-col-box.c-green { border-color: rgba(52, 211, 153, 0.75); }
+  .intro-col-box.c-blue  { border-color: rgba(56, 189, 248, 0.75); }
+  .intro-col-box.c-gold  { border-color: rgba(250, 204, 21, 0.78); }
+  .intro-col-head { font-size: 14px; font-weight: 900; color: #fff; margin-bottom: 7px; }
+  .intro-col-body { font-size: 12.5px; line-height: 1.55; color: #cbd5e1; }
+  .intro-start-btn, .primary-btn { background: linear-gradient(90deg, #f59e0b 0%, #f97316 55%, #f43f5e 100%); color: #111827; border: 2px solid #fef08a; border-radius: 14px; padding: 12px 34px; font-size: 17px; font-weight: 900; cursor: pointer; }
+  .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+  .stat-cell { background: rgba(255,255,255,0.06); border: 1px solid rgba(129,140,248,0.3); border-radius: 10px; padding: 8px 6px; }
+  .stat-val { font-size: 20px; font-weight: 900; color: #fde047; }
+  .stat-lbl { font-size: 11px; color: #cbd5e1; margin-top: 2px; }
+  .scroll-box { background: rgba(99, 102, 241, 0.14); border-left: 4px solid #818cf8; padding: 12px; border-radius: 8px; text-align: left; font-size: 14px; margin-bottom: 16px; line-height: 1.5; }
+  .modal-actions-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+  .secondary-btn { background: rgba(30, 41, 82, 0.92); color: #e2e8f0; border: 2px solid rgba(148, 163, 184, 0.65); border-radius: 14px; padding: 12px 28px; font-size: 16px; font-weight: 900; cursor: pointer; }
+  .secondary-btn:hover { border-color: #fde047; color: #fff; }
+
+  /* 自訂確認彈窗 */
+  #customConfirmOverlay { z-index: 85; }
+  .confirm-dialog-card {
+    position: relative; width: 100%; max-width: 440px; min-height: 245px;
+    border-radius: 20px;
+    background: linear-gradient(180deg, rgba(24, 30, 68, 0.98) 0%, rgba(12, 16, 40, 0.99) 100%);
+    border: 2px solid #d4af37;
+    background-size: 100% 100%; background-position: center; background-repeat: no-repeat;
+    padding: 26px 26px 22px; text-align: center;
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.78);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+  }
+  .confirm-dialog-card.has-frame-img {
+    background-color: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    padding: 36px 38px 30px;
+  }
+  .confirm-witch-wrap {
+    width: 84px; height: 84px; display: flex; align-items: center; justify-content: center;
+    border-radius: 16px; background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(250, 204, 21, 0.35);
+  }
+  .confirm-witch-img { width: 78px; height: 78px; object-fit: contain; display: none; }
+  .confirm-witch-fallback { font-size: 46px; line-height: 1; }
+  .confirm-dialog-title { font-size: 20px; font-weight: 900; color: #fef08a; text-shadow: 0 2px 6px rgba(0,0,0,0.85); }
+  .confirm-dialog-msg { font-size: 14.5px; font-weight: 800; color: #f8fafc; line-height: 1.5; text-shadow: 0 1px 4px rgba(0,0,0,0.85); }
+  .confirm-dialog-btns { display: flex; gap: 14px; justify-content: center; margin-top: 6px; width: 100%; }
+  .confirm-btn-cancel {
+    background: rgba(30, 41, 82, 0.95); color: #e2e8f0;
+    border: 1.5px solid rgba(148, 163, 184, 0.75); border-radius: 12px;
+    padding: 9px 22px; font-size: 14.5px; font-weight: 900; cursor: pointer;
+  }
+  .confirm-btn-ok {
+    background: linear-gradient(90deg, #f59e0b 0%, #f97316 65%, #f43f5e 100%);
+    color: #111827; border: 1.5px solid #fef08a; border-radius: 12px;
+    padding: 9px 22px; font-size: 14.5px; font-weight: 900; cursor: pointer;
+  }
+
+  .audio-popover { position: fixed; top: 58px; right: 18px; width: 248px; background: linear-gradient(180deg, rgba(19, 25, 58, 0.97) 0%, rgba(11, 15, 38, 0.98) 100%); border: 1.5px solid #d4af37; border-radius: 12px; padding: 12px 14px; z-index: 95; display: none; flex-direction: column; gap: 10px; pointer-events: auto; }
+  .audio-popover.show { display: flex; }
+  .audio-pop-header { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 900; color: #fde68a; border-bottom: 1px solid rgba(212, 175, 55, 0.28); padding-bottom: 6px; }
+  .audio-slider-row { display: flex; flex-direction: column; gap: 4px; }
+  .audio-slider-label { display: flex; justify-content: space-between; font-size: 12px; font-weight: 800; color: #e2e8f0; }
+  .audio-slider-row input[type="range"] { width: 100%; accent-color: #facc15; cursor: pointer; height: 6px; }
+  .audio-pop-actions { display: flex; justify-content: space-between; gap: 6px; margin-top: 2px; }
+  .audio-pop-btn { flex: 1; background: rgba(30, 41, 82, 0.9); border: 1px solid rgba(212, 175, 55, 0.5); color: #fef3c7; border-radius: 7px; padding: 5px 8px; font-size: 12px; font-weight: 800; cursor: pointer; }
+
+  @media (max-width: 860px) {
+    #hudTop { grid-template-columns: 1fr; gap: 6px; }
+    #rpgBattleBox { height: 118px; }
+    .arena { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+    .intro-cols { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div id="pageBgOverlay"></div>
+<div id="standaloneFxOverlay"></div>
+<canvas id="fxCanvas"></canvas>
+
+<div id="app">
+  <div id="hudTop">
+    <div class="hud-left">
+      <div class="top-bar magic-strip" id="topBar">
+        <div class="left-status" id="standaloneHeartsWrap">
+          <div class="hearts" id="heartsDisplay">❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️</div>
+        </div>
+        <div class="score-bar-panel" id="scoreBarPanel">
+          <div class="score-bar-header">
+            <span id="scoreLabelText">得分：0</span>
+            <span id="trophyStatusText">目標 🥉 8200 | 🥈 10200 | 🥇 12000</span>
+          </div>
+          <div class="score-bar-track-wrap" id="scoreBarTrackWrap">
+            <div class="score-bar-track">
+              <div class="score-bar-fill" id="scoreBarFill"></div>
+              <span class="trophy-node" id="trophyBronze" style="left:58.5%;" title="銅盃 8,200 分">🥉</span>
+              <span class="trophy-node" id="trophySilver" style="left:72.8%;" title="銀盃 10,200 分">🥈</span>
+              <span class="trophy-node" id="trophyGold"   style="left:85.7%;" title="金盃 12,000 分">🥇</span>
+            </div>
+          </div>
+        </div>
+        <div class="controls-group" id="standaloneControls">
+          <select class="lesson-select" id="lessonSelect" onchange="selectLesson(this.value)"></select>
+          <button class="ui-btn" onclick="toggleAudioPopover(event)" id="standaloneMuteBtn" title="調整音樂與音效音量">🔊</button>
+          <button class="ui-btn" onclick="requestReplayConfirm('replay')" id="btnStandaloneReplay" title="重玩本關">🔄 重玩</button>
+          <button class="ui-btn" onclick="openStandaloneRecords()" id="btnStandaloneRecord" title="遊玩記錄">📜 記錄</button>
+          <button class="ui-btn" onclick="goStandaloneHome()" id="btnStandaloneHome" title="返回首頁">🏠 首頁</button>
+        </div>
+      </div>
+
+      <div class="magic-strip" id="promptBanner">
+        <div class="prompt-left-wrap">
+          <span class="prompt-tag" id="treeTag">🌳 第 1 關・智慧樹 1 / 1</span>
+          <span id="treeTitleText">載入主題中...</span>
+        </div>
+        <div class="hp-segments" id="hpSegments"></div>
+      </div>
+
+      <div class="sub-status-row magic-strip" id="subStatusRow">
+        <div class="sub-left">
+          <div class="pill-badge" id="comboBadge">COMBO 0</div>
+        </div>
+        <div class="sub-mid">
+          <div class="pill-badge perfect-pill" id="perfectBadge">🌟 一樹全對 +500</div>
+        </div>
+        <div class="sub-right-items" id="itemSlotsContainer">
+          <button class="hud-item-btn hint-slot" id="hintBtn" onclick="usePairGlowItem()" title="花費 100 分標定一對一錯">
+            <img class="item-slot-icon" id="hintSlotIcon" alt="" style="display:none;">
+            <span id="hintBtnLabel">✨ 一對一錯發亮 (-100)</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-right">
+      <div id="rpgBattleBox">
+        <div class="battle-bg-overlay"></div>
+        <div class="battle-hud">
+          <div class="battle-title-row">
+            <span id="battleBossName">👾 迷霧樹妖</span>
+            <span id="battleHpText">1000 / 1000 HP</span>
+          </div>
+          <div class="battle-hp-track">
+            <div class="battle-hp-fill" id="battleHpFill"></div>
+          </div>
+        </div>
+        <div class="battle-stage">
+          <div class="fighter-slot" id="witchSlot">
+            <img class="sprite-gif" id="witchImg" alt="Witch" style="display:none;">
+            <div class="sprite-fallback" id="witchFallback"><span class="emoji-char">🧙‍♀️</span><span class="char-tag">森林魔女</span></div>
+          </div>
+          <div class="fighter-slot" id="monsterSlot">
+            <img class="sprite-gif" id="monsterImg" alt="Monster" style="display:none;">
+            <div class="sprite-fallback" id="monsterFallback"><span class="emoji-char">👾</span><span class="char-tag">迷霧樹妖</span></div>
+          </div>
+        </div>
+        <div id="battleFxLayer"></div>
+        <img id="battleFrameOverlay" class="battle-frame-overlay" alt="" style="display:none;">
+      </div>
+    </div>
+  </div>
+
+  <div class="arena">
+    <div class="tree-panel" id="treePanel">
+      <div class="canopy-area" id="canopyDropZone">
+        <img id="treeCustomImg" class="tree-custom-img" alt="魔法智慧樹" style="display:none;">
+        <svg class="tree-illustration" id="treeSvgFallback" viewBox="0 0 500 380" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="250" cy="175" rx="235" ry="155" fill="rgba(34,197,94,0.22)" stroke="rgba(110,231,183,0.28)" stroke-width="2" stroke-dasharray="8 6"/>
+          <path d="M225 380 L232 260 Q180 210 110 185 M268 260 Q320 210 390 185 M250 280 L250 145" stroke="#92400e" stroke-width="18" stroke-linecap="round" fill="none" opacity="0.65"/>
+          <path d="M222 380 L278 380 L270 285 L230 285 Z" fill="#92400e" opacity="0.85"/>
+        </svg>
+        <div class="slots-grid" id="slotsGrid"></div>
+      </div>
+      <div class="tree-actions">
+        <button class="verify-btn" id="verifyBtn" onclick="verifyTree()">✨ 掛滿果實即可驗證 (0 / 5)</button>
+      </div>
+    </div>
+
+    <div class="basket-panel" id="basketPanel">
+      <div class="basket-header">
+        <div class="basket-title">🍎 知識果實籃（點擊掛上枝頭・拖入下方籃暫存）</div>
+        <div class="basket-sub" id="basketCount">找出全部 5 個正確要點</div>
+      </div>
+      <div class="apples-pool" id="applesPool"></div>
+      <div class="basket-dock">
+        <div class="basket-drop-target" id="trashDropZone" onclick="onBasketDockClick()">
+          <img class="basket-state-img" id="basketStateImg" alt="魔法暫存籃" style="display:none;">
+          <div class="basket-fallback-visual" id="basketFallbackVisual">🧺</div>
+          <span class="basket-count-badge" id="basketCountBadge">0</span>
+        </div>
+        <button type="button" class="dock-recall-btn" id="clearHungBtn" onclick="clearHungApples()" disabled>
+          <img class="item-slot-icon" id="recallSlotIcon" alt="取回未鎖定" style="display:none;">
+          <span class="recall-emoji-fallback" id="recallEmojiFallback">🧹</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="intro-backdrop" id="introModal" style="display:none;">
+  <div class="intro-card">
+    <div class="intro-title" id="introTitle">🌳 第 1 關・魔法蘋果樹分類</div>
+    <div class="intro-sub" id="introSub">迎戰【迷霧樹妖】：挑選符合核心主題的正確要點掛上枝頭，避開干擾毒蘋果！</div>
+    <div class="intro-cols">
+      <div class="intro-col-box c-green"><div class="intro-col-head">🍎 掛果與驗證</div><div class="intro-col-body">點擊或拖曳右側果實掛滿枝頭槽位後按「驗證果實」。</div></div>
+      <div class="intro-col-box c-blue"><div class="intro-col-head">🧺 暫存籃與取回</div><div class="intro-col-body">可拖入下方暫存籃，點擊籃子即可全部取回。</div></div>
+      <div class="intro-col-box c-gold"><div class="intro-col-head">✨ 一對一錯發亮</div><div class="intro-col-body">花費 100 分標定一對一錯，自行辨別正確果實。</div></div>
+    </div>
+    <button class="intro-start-btn" onclick="startFromIntro()">🌳 開始種植智慧樹</button>
+  </div>
+</div>
+
+<div class="audio-popover" id="standaloneAudioPopover" onclick="event.stopPropagation()">
+  <div class="audio-pop-header"><span>🎚️ 音量控制</span><button onclick="closeAudioPopover()" style="background:none;border:none;color:#94a3b8;font-size:14px;cursor:pointer;font-weight:900;">✕</button></div>
+  <div class="audio-slider-row"><div class="audio-slider-label"><span>🎵 背景音樂</span><span id="bgmVolLabel">22%</span></div><input type="range" id="bgmVolSlider" min="0" max="100" value="22" oninput="onBgmVolumeChange(this.value)"></div>
+  <div class="audio-slider-row"><div class="audio-slider-label"><span>🔔 遊戲音效</span><span id="sfxVolLabel">72%</span></div><input type="range" id="sfxVolSlider" min="0" max="100" value="72" oninput="onSfxVolumeChange(this.value)"></div>
+  <div class="audio-pop-actions"><button class="audio-pop-btn" id="popoverMuteToggleBtn" onclick="toggleStandaloneMute()">🔇 全部靜音</button><button class="audio-pop-btn" onclick="testSfxPreview()">🔊 試聽音效</button></div>
+</div>
+
+<div id="toast"></div>
+
+<div class="modal-overlay" id="endModal" style="display:none;">
+  <div class="modal-card">
+    <div class="end-banner-img-wrap" id="endBannerWrap"></div>
+    <h2 id="endTitle">🎉 智慧森林全開・第 1 關通關！</h2>
+    <p id="endDesc"></p>
+    <div class="stats-grid">
+      <div class="stat-cell"><div class="stat-val" id="statScore">0</div><div class="stat-lbl">本關獲得積分</div></div>
+      <div class="stat-cell"><div class="stat-val" id="statTrees">0 棵</div><div class="stat-lbl">種成智慧樹</div></div>
+      <div class="stat-cell"><div class="stat-val" id="statPerfect">0 棵</div><div class="stat-lbl">一次全對完美樹</div></div>
+    </div>
+    <div class="scroll-box" id="scrollSummary"></div>
+    <div class="modal-actions-row">
+      <button class="primary-btn" id="btnEndReplay" onclick="requestReplayConfirm('practiceEnd')">🔄 再種一次</button>
+      <button class="secondary-btn" id="btnEndHome" onclick="goStandaloneHome()">🏠 返回首頁</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="recordsModal" style="display:none;">
+  <div class="modal-card">
+    <h2>📜 遊玩記錄與戰績摘要</h2>
+    <div id="standaloneRecordsBody" style="text-align:left; font-size:14px; line-height:1.7; margin-bottom:16px;"></div>
+    <button class="primary-btn" onclick="closeStandaloneRecords()">關閉返回</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="customConfirmOverlay" style="display:none;">
+  <div class="confirm-dialog-card" id="customConfirmCard" onclick="event.stopPropagation()">
+    <div class="confirm-witch-wrap">
+      <img class="confirm-witch-img" id="confirmWitchImg" alt="小魔女">
+      <span class="confirm-witch-fallback" id="confirmWitchFallback">🧙‍♀️</span>
+    </div>
+    <div class="confirm-dialog-title" id="customConfirmTitle">確認操作</div>
+    <div class="confirm-dialog-msg" id="customConfirmMsg">確定要執行此操作嗎？</div>
+    <div class="confirm-dialog-btns">
+      <button type="button" class="confirm-btn-cancel" id="customConfirmCancelBtn" onclick="resolveCustomConfirm(false)">取消</button>
+      <button type="button" class="confirm-btn-ok" id="customConfirmOkBtn" onclick="resolveCustomConfirm(true)">確定</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const FALLBACK_LESSONS = [
+  {
+    "id": 1,
+    "theme": "一",
+    "chapter": "測試課次",
+    "section": "TEST",
+    "title": "魔法蘋果樹測試關卡",
+    "boss_name": "迷霧樹妖",
+    "stage1_trees": [
+      {
+        "tree_title": "請從右側選出全部 5 個正確要點",
+        "correct": ["正確要點一", "正確要點二", "正確要點三", "正確要點四", "正確要點五"],
+        "wrong": ["干擾選項甲", "干擾選項乙", "干擾選項丙", "干擾選項丁", "干擾選項戊"]
+      }
+    ],
+    "final_scroll": {
+      "universal_example": "請以實際載入之課次內容為準。",
+      "exam_warning": "注意題目關鍵詞與對應條件。"
+    }
+  }
+];
+
+const TARGET_TREE_STAGE_PERFECT_SCORE = 3200;
+const MAX_HEARTS = 10;
+
+let lessons = [...FALLBACK_LESSONS];
+let currentLesson = lessons[0];
+let hearts = MAX_HEARTS;
+let score = 0;
+let combo = 0;
+let treeIndex = 0;
+let perfectTreesCount = 0;
+let treePerfectEligible = true;
+let gameOver = false;
+let isAnimating = false;
+let isPaused = false;
+let confirmModalPausedSim = false;
+let pendingConfirmAction = null;
+let maxHp = 1000;
+let bossHp = 1000;
+let appleItems = [];
+let requiredCount = 0;
+let toastTimer = null;
+
+let SCORE_PER_APPLE = 266;
+let SCORE_PERFECT_TREE = 1;
+let SCORE_PENALTY_POISON = 320;
+let COST_PAIR_GLOW = 100;
+
+function recalcTreeScoresForLesson() {
+  const trees = (currentLesson && currentLesson.stage1_trees) || [];
+  const treeCount = Math.max(1, trees.length);
+  const targetPerTree = Math.round(TARGET_TREE_STAGE_PERFECT_SCORE / treeCount);
+  const appleCount = Math.max(1, ((trees[0] && trees[0].correct && trees[0].correct.length) || 3));
+  SCORE_PER_APPLE = Math.max(1, Math.floor(targetPerTree / appleCount));
+  SCORE_PERFECT_TREE = Math.max(0, targetPerTree - SCORE_PER_APPLE * appleCount);
+}
+
+function syncTreesHintLabel() {
+  const lbl = document.getElementById("hintBtnLabel");
+  if (lbl) lbl.textContent = `✨ 一對一錯發亮 (-${COST_PAIR_GLOW})`;
+}
+
+function applyTreesRules(rulesObj) {
+  const sc = (rulesObj && rulesObj.scoring) || {};
+  if (typeof sc.wrongApplePenalty === "number") SCORE_PENALTY_POISON = sc.wrongApplePenalty;
+  if (typeof sc.hintGlowCost === "number") COST_PAIR_GLOW = sc.hintGlowCost;
+  recalcTreeScoresForLesson();
+  syncTreesHintLabel();
+}
+
+const isEmbedded = window.self !== window.top;
+if (isEmbedded) {
+  document.body.classList.add("embedded");
+  const sc = document.getElementById("standaloneControls");
+  if (sc) sc.style.display = "none";
+}
+
+const DEFAULT_BATTLE_ASSETS = {
+  bg: "./assets/bg/stage1_apple_box_bg.png",
+  frame: "",
+  witchIdle: "./assets/sprites/witch_idle.gif",
+  witchHurt: "./assets/sprites/witch_hurt.gif",
+  witchWave: "./assets/fx/witch_wave.gif",
+  monsterIdle: "./assets/sprites/monster_apple.gif",
+  monsterHurt: "./assets/sprites/monster_apple_hurt.gif",
+  monsterWave: "./assets/fx/monster_apple_wave.gif"
+};
+
+const DEFAULT_SCENE_ASSETS = {
+  pageBg: "./assets/bg/stage1_apple_page_bg.png",
+  leftBg: "./assets/bg/stage1_apple_left_bg.png",
+  rightBg: "./assets/bg/stage1_apple_right_bg.png",
+  trees: ["./assets/trees/img/tree_trunk_01.png", "./assets/trees/img/tree_trunk_02.png", "./assets/trees/img/tree_trunk_03.png", "./assets/trees/img/tree_trunk_04.png"],
+  labelPlate: "./assets/trees/img/tree_label_plate.png",
+  basketEmpty: "./assets/trees/img/basket_empty.png",
+  basketFull: "./assets/trees/img/basket_full.png",
+  apples: { normal: "./assets/trees/img/apple_normal.png", locked: "./assets/trees/img/apple_locked.png", hintGood: "./assets/trees/img/apple_hint_good.png", hintBad: "./assets/trees/img/apple_hint_bad.png" },
+  items: { hintGlow: "./assets/trees/img/item_hint_glow.png", recallApple: "./assets/trees/img/item_recall_apple.png" },
+  confirmDialogFrame: "./assets/images/ui/confirm_dialog_frame.png",
+  witchConfirmPracticeEnd: "./assets/images/ui/witch_confirm_practice_end.png",
+  witchConfirmReplay: "./assets/images/ui/witch_confirm_replay.png",
+  witchConfirmHome: "./assets/images/ui/witch_confirm_home.png"
+};
+
+const DEFAULT_AUDIO_ASSETS = {
+  bgm: { trees: "./assets/audio/bgm/bgm_stage1-trees.mp3", victory: "./assets/audio/bgm/bgm_victory.mp3", defeat: "./assets/audio/bgm/bgm_defeat.mp3" },
+  sfx: { heal: "./assets/audio/sfx/sfx_heal.wav", heartLoss: "./assets/audio/sfx/sfx_heart-loss.wav", victory: "./assets/audio/sfx/sfx_victory.wav", defeat: "./assets/audio/sfx/sfx_defeat.wav", correct: "./assets/audio/sfx/sfx_correct.wav", wrong: "./assets/audio/sfx/sfx_wrong.wav", applePick: "./assets/audio/sfx/sfx_apple-pick.wav", appleHang: "./assets/audio/sfx/sfx_apple-hang.wav", appleLock: "./assets/audio/sfx/sfx_apple-lock.wav", itemGlow: "./assets/audio/sfx/sfx_item-glow.wav", itemRecall: "./assets/audio/sfx/sfx_item-recall.wav" }
+};
+
+const DEFAULT_COMBO_GIFS = { 1: "./assets/shared/combo/combo_1.gif", 2: "./assets/shared/combo/combo_2.gif", 3: "./assets/shared/combo/combo_3.gif", 4: "./assets/shared/combo/combo_4.gif", 5: "./assets/shared/combo/combo_5.gif", 6: "./assets/shared/combo/combo_6.gif", 7: "./assets/shared/combo/combo_7.gif", 8: "./assets/shared/combo/combo_8.gif", 9: "./assets/shared/combo/combo_9.gif", brilliant: "./assets/shared/combo/combo_brilliant.gif" };
+
+function resolveAllAssets(customSharedSkin = null, customAudio = null, customScene = null) {
+  const globalCfg = window.GAME_ASSETS || {};
+  const stageOverride = (globalCfg.stages && (globalCfg.stages.trees || globalCfg.stages.stage1_trees)) || {};
+  const def = globalCfg.defaults || {};
+  const shared = customSharedSkin || globalCfg.shared || {};
+  const audioCfg = customAudio || globalCfg.audio || {};
+  const sceneCfg = customScene || globalCfg.scene || {};
+  return {
+    battle: {
+      bg: stageOverride.boxBg || stageOverride.bg || DEFAULT_BATTLE_ASSETS.bg,
+      fallbackBg: DEFAULT_BATTLE_ASSETS.bg,
+      frame: typeof shared.battleFrame === "string" ? shared.battleFrame : DEFAULT_BATTLE_ASSETS.frame,
+      witchIdle: def.witchIdle || DEFAULT_BATTLE_ASSETS.witchIdle,
+      witchHurt: def.witchHurt || DEFAULT_BATTLE_ASSETS.witchHurt,
+      witchWave: def.witchWave || DEFAULT_BATTLE_ASSETS.witchWave,
+      monsterIdle: stageOverride.monsterIdle || DEFAULT_BATTLE_ASSETS.monsterIdle,
+      monsterHurt: stageOverride.monsterHurt || DEFAULT_BATTLE_ASSETS.monsterHurt,
+      monsterWave: stageOverride.monsterWave || DEFAULT_BATTLE_ASSETS.monsterWave
+    },
+    scene: {
+      pageBg: sceneCfg.pageBg || stageOverride.pageBg || DEFAULT_SCENE_ASSETS.pageBg,
+      fallbackPageBg: DEFAULT_SCENE_ASSETS.pageBg,
+      leftBg: sceneCfg.leftBg || stageOverride.leftBg || DEFAULT_SCENE_ASSETS.leftBg,
+      rightBg: sceneCfg.rightBg || stageOverride.rightBg || DEFAULT_SCENE_ASSETS.rightBg,
+      trees: (Array.isArray(stageOverride.trees) && stageOverride.trees.length > 0) ? [...stageOverride.trees] : [...DEFAULT_SCENE_ASSETS.trees],
+      labelPlate: stageOverride.labelPlate || DEFAULT_SCENE_ASSETS.labelPlate,
+      basketEmpty: stageOverride.basketEmpty || DEFAULT_SCENE_ASSETS.basketEmpty,
+      basketFull: stageOverride.basketFull || DEFAULT_SCENE_ASSETS.basketFull,
+      apples: { ...DEFAULT_SCENE_ASSETS.apples, ...(stageOverride.apples || {}) },
+      items: { ...DEFAULT_SCENE_ASSETS.items, ...(stageOverride.items || {}) },
+      confirmDialogFrame: sceneCfg.confirmDialogFrame || shared.confirmDialogFrame || DEFAULT_SCENE_ASSETS.confirmDialogFrame,
+      witchConfirmPracticeEnd: sceneCfg.witchConfirmPracticeEnd || shared.witchConfirmPracticeEnd || DEFAULT_SCENE_ASSETS.witchConfirmPracticeEnd,
+      witchConfirmReplay: sceneCfg.witchConfirmReplay || shared.witchConfirmReplay || DEFAULT_SCENE_ASSETS.witchConfirmReplay,
+      witchConfirmHome: sceneCfg.witchConfirmHome || shared.witchConfirmHome || DEFAULT_SCENE_ASSETS.witchConfirmHome
+    },
+    shared: {
+      heartsFrame: shared.heartsFrame || "./assets/shared/ui_hearts-frame.png",
+      scoreFrame: shared.scoreFrame || "./assets/shared/ui_score-frame.png",
+      btnReplay: shared.btnReplay || "./assets/shared/btn_replay.png",
+      btnRecord: shared.btnRecord || "./assets/shared/btn_record.png",
+      btnHome: shared.btnHome || "./assets/shared/btn_home.png",
+      btnAudioOn: shared.btnAudioOn || "./assets/shared/btn_audio-on.png",
+      btnAudioOff: shared.btnAudioOff || "./assets/shared/btn_audio-off.png",
+      heartFull: shared.heartFull || "./assets/shared/icon_heart-full.png",
+      heartEmpty: shared.heartEmpty || "./assets/shared/icon_heart-empty.png",
+      trophyBronze: shared.trophyBronze || "./assets/shared/trophy_bronze.gif",
+      trophySilver: shared.trophySilver || "./assets/shared/trophy_silver.gif",
+      trophyGold: shared.trophyGold || "./assets/shared/trophy_gold.gif",
+      comboGifs: { ...DEFAULT_COMBO_GIFS, ...(shared.comboGifs || {}) },
+      fxHeal: typeof shared.fxHeal === "string" ? shared.fxHeal : "",
+      fxHeartLoss: typeof shared.fxHeartLoss === "string" ? shared.fxHeartLoss : "",
+      bannerVictory: typeof shared.bannerVictory === "string" ? shared.bannerVictory : "",
+      bannerDefeat: typeof shared.bannerDefeat === "string" ? shared.bannerDefeat : ""
+    },
+    audio: { bgm: { ...DEFAULT_AUDIO_ASSETS.bgm, ...(audioCfg.bgm || {}) }, sfx: { ...DEFAULT_AUDIO_ASSETS.sfx, ...(audioCfg.sfx || {}) } }
+  };
+}
+
+let allAssets = resolveAllAssets();
+const mediaState = {
+  witchWave: false, monsterWave: false, witchHurt: false, monsterHurt: false,
+  heartFull: false, heartEmpty: false, fxHeal: false, fxHeartLoss: false,
+  bannerVictory: false, bannerDefeat: false, btnAudioOn: false, btnAudioOff: false,
+  comboGifs: {}, treeImgs: [], basketEmpty: false, basketFull: false,
+  apples: { normal: false, locked: false, hintGood: false, hintBad: false },
+  items: { hintGlow: false, recallApple: false },
+  confirmDialogFrame: false, witchConfirmPracticeEnd: false, witchConfirmReplay: false, witchConfirmHome: false
+};
+
+function probeImage(src, onResult) {
+  if (!src) { onResult(false, null); return; }
+  const img = new Image();
+  img.onload = () => onResult(true, img);
+  img.onerror = () => onResult(false, null);
+  img.src = src;
+}
+
+function preloadConfirmDialogAssets() {
+  const s = allAssets.scene || {};
+  probeImage(s.confirmDialogFrame, ok => {
+    mediaState.confirmDialogFrame = ok;
+    applyConfirmModalVisual();
+  });
+  probeImage(s.witchConfirmPracticeEnd, ok => { mediaState.witchConfirmPracticeEnd = ok; });
+  probeImage(s.witchConfirmReplay, ok => { mediaState.witchConfirmReplay = ok; });
+  probeImage(s.witchConfirmHome, ok => { mediaState.witchConfirmHome = ok; });
+}
+
+function applyConfirmModalVisual(witchType = null) {
+  const card = document.getElementById("customConfirmCard");
+  const img = document.getElementById("confirmWitchImg");
+  const fb = document.getElementById("confirmWitchFallback");
+  const s = allAssets.scene || {};
+
+  if (card) {
+    if (mediaState.confirmDialogFrame && s.confirmDialogFrame) {
+      card.style.backgroundImage = `url("${s.confirmDialogFrame}")`;
+      card.classList.add("has-frame-img");
+    } else {
+      card.style.backgroundImage = "";
+      card.classList.remove("has-frame-img");
+    }
+  }
+
+  if (!img || !fb) return;
+  const activeType = witchType || (pendingConfirmAction && pendingConfirmAction.witchType) || "home";
+  let targetSrc = "";
+  let isReady = false;
+  let emojiFallback = "🧙‍♀️";
+
+  if (activeType === "practiceEnd") {
+    targetSrc = s.witchConfirmPracticeEnd;
+    isReady = mediaState.witchConfirmPracticeEnd;
+    emojiFallback = "🎉";
+  } else if (activeType === "replay") {
+    targetSrc = s.witchConfirmReplay;
+    isReady = mediaState.witchConfirmReplay;
+    emojiFallback = "🔄";
+  } else {
+    targetSrc = s.witchConfirmHome;
+    isReady = mediaState.witchConfirmHome;
+    emojiFallback = "🏠";
+  }
+
+  fb.textContent = emojiFallback;
+  if (isReady && targetSrc) {
+    img.src = targetSrc;
+    img.style.display = "block";
+    fb.style.display = "none";
+  } else {
+    img.style.display = "none";
+    fb.style.display = "inline";
+  }
+}
+
+function openCustomConfirm({ title, message, witchType = "home", okText = "確定", cancelText = "取消", onConfirm = null, onCancel = null }) {
+  const overlay = document.getElementById("customConfirmOverlay");
+  if (!overlay) return;
+
+  if (!isPaused) {
+    confirmModalPausedSim = true;
+    isPaused = true;
+  }
+
+  pendingConfirmAction = { witchType, onConfirm, onCancel };
+  const titleEl = document.getElementById("customConfirmTitle");
+  const msgEl = document.getElementById("customConfirmMsg");
+  const okBtn = document.getElementById("customConfirmOkBtn");
+  const cancelBtn = document.getElementById("customConfirmCancelBtn");
+
+  if (titleEl) titleEl.textContent = title || "確認操作";
+  if (msgEl) msgEl.textContent = message || "確定要繼續嗎？";
+  if (okBtn) okBtn.textContent = okText || "確定";
+  if (cancelBtn) cancelBtn.textContent = cancelText || "取消";
+
+  applyConfirmModalVisual(witchType);
+  overlay.style.display = "flex";
+  updateHud(false);
+}
+
+function closeCustomConfirm(clearPauseFlag = false) {
+  const overlay = document.getElementById("customConfirmOverlay");
+  if (overlay) overlay.style.display = "none";
+  pendingConfirmAction = null;
+  if (clearPauseFlag || confirmModalPausedSim) {
+    isPaused = false;
+    confirmModalPausedSim = false;
+  }
+  updateHud(false);
+}
+
+function resolveCustomConfirm(accepted) {
+  const act = pendingConfirmAction;
+  closeCustomConfirm(true);
+  if (accepted) {
+    if (act && typeof act.onConfirm === "function") act.onConfirm();
+  } else {
+    if (act && typeof act.onCancel === "function") act.onCancel();
+  }
+}
+
+let isAudioMuted = false, bgmVolume = 0.22, sfxVolume = 0.72;
+try {
+  isAudioMuted = localStorage.getItem("dse_csd_audio_muted") === "true";
+  const sb = parseFloat(localStorage.getItem("dse_csd_bgm_vol")); if (!Number.isNaN(sb)) bgmVolume = Math.max(0, Math.min(1, sb));
+  const ss = parseFloat(localStorage.getItem("dse_csd_sfx_vol")); if (!Number.isNaN(ss)) sfxVolume = Math.max(0, Math.min(1, ss));
+} catch (e) {}
+
+const failedAudioUrls = new Set();
+let standaloneBgmAudio = null, standaloneEndBgmAudio = null;
+
+function syncVolumeSlidersUI() {
+  const bPct = Math.round(bgmVolume * 100), sPct = Math.round(sfxVolume * 100);
+  const bs = document.getElementById("bgmVolSlider"), ss = document.getElementById("sfxVolSlider");
+  const bl = document.getElementById("bgmVolLabel"), sl = document.getElementById("sfxVolLabel");
+  const mb = document.getElementById("popoverMuteToggleBtn");
+  if (bs) bs.value = bPct; if (ss) ss.value = sPct;
+  if (bl) bl.textContent = `${bPct}%`; if (sl) sl.textContent = `${sPct}%`;
+  if (mb) mb.textContent = isAudioMuted ? "🔊 解除靜音" : "🔇 全部靜音";
+}
+function toggleAudioPopover(e) { if (e) e.stopPropagation(); const pop = document.getElementById("standaloneAudioPopover"); if (!pop) return; syncVolumeSlidersUI(); pop.classList.toggle("show"); }
+function closeAudioPopover() { const pop = document.getElementById("standaloneAudioPopover"); if (pop) pop.classList.remove("show"); }
+window.addEventListener("pointerdown", e => { const pop = document.getElementById("standaloneAudioPopover"); const btn = document.getElementById("standaloneMuteBtn"); if (pop && pop.classList.contains("show") && !pop.contains(e.target) && (!btn || !btn.contains(e.target))) pop.classList.remove("show"); });
+function onBgmVolumeChange(v) { bgmVolume = Math.max(0, Math.min(1, Number(v) / 100)); try { localStorage.setItem("dse_csd_bgm_vol", String(bgmVolume)); } catch (e) {} if (bgmVolume > 0 && isAudioMuted) { isAudioMuted = false; try { localStorage.setItem("dse_csd_audio_muted", "false"); } catch (e) {} } if (standaloneBgmAudio && !gameOver) { standaloneBgmAudio.volume = bgmVolume; if (!isAudioMuted && bgmVolume > 0 && standaloneBgmAudio.paused) standaloneBgmAudio.play().catch(() => {}); } updateStandaloneMuteUI(); }
+function onSfxVolumeChange(v) { sfxVolume = Math.max(0, Math.min(1, Number(v) / 100)); try { localStorage.setItem("dse_csd_sfx_vol", String(sfxVolume)); } catch (e) {} if (sfxVolume > 0 && isAudioMuted) { isAudioMuted = false; try { localStorage.setItem("dse_csd_audio_muted", "false"); } catch (e) {} } updateStandaloneMuteUI(); }
+function testSfxPreview() { playSfx("correct", 1.0); }
+function updateStandaloneMuteUI() {
+  const btn = document.getElementById("standaloneMuteBtn");
+  if (btn) {
+    const sh = allAssets.shared, muted = isAudioMuted || (bgmVolume <= 0 && sfxVolume <= 0);
+    const src = muted ? sh.btnAudioOff : sh.btnAudioOn, ready = muted ? mediaState.btnAudioOff : mediaState.btnAudioOn;
+    if (ready && src) { btn.classList.add("has-img-btn"); btn.innerHTML = `<img src="${src}" alt="audio">`; }
+    else { btn.classList.remove("has-img-btn"); btn.textContent = muted ? "🔇" : "🔊"; }
+  }
+  syncVolumeSlidersUI();
+}
+function toggleStandaloneMute() { isAudioMuted = !isAudioMuted; try { localStorage.setItem("dse_csd_audio_muted", String(isAudioMuted)); } catch (e) {} updateStandaloneMuteUI(); if (isAudioMuted && standaloneBgmAudio) { try { standaloneBgmAudio.pause(); } catch (e) {} } else if (!gameOver) unlockStandaloneAudio(); }
+function unlockStandaloneAudio() {
+  if (isEmbedded || isAudioMuted || bgmVolume <= 0 || gameOver) return;
+  const src = allAssets.audio && allAssets.audio.bgm && allAssets.audio.bgm.trees;
+  if (!src || failedAudioUrls.has(src)) return;
+  if (!standaloneBgmAudio) { const a = new Audio(src); a.loop = true; a.volume = bgmVolume; a.onerror = () => { failedAudioUrls.add(src); standaloneBgmAudio = null; }; standaloneBgmAudio = a; }
+  if (standaloneBgmAudio) { standaloneBgmAudio.volume = bgmVolume; if (standaloneBgmAudio.paused) standaloneBgmAudio.play().catch(() => {}); }
+}
+["pointerdown", "keydown"].forEach(evt => window.addEventListener(evt, () => unlockStandaloneAudio(), { passive: true }));
+
+function playSfxChain(keys, volume = 1.0) {
+  if (isAudioMuted || sfxVolume <= 0 || isPaused) return;
+  const list = Array.isArray(keys) ? keys : [keys], map = (allAssets.audio && allAssets.audio.sfx) || {};
+  function tryIdx(i) {
+    if (i >= list.length) return;
+    const src = map[list[i]];
+    if (!src || failedAudioUrls.has(src)) { tryIdx(i + 1); return; }
+    try { const a = new Audio(src); a.volume = Math.max(0, Math.min(1, sfxVolume * volume)); a.onerror = () => { failedAudioUrls.add(src); tryIdx(i + 1); }; a.play().catch(() => {}); } catch (e) { tryIdx(i + 1); }
+  }
+  tryIdx(0);
+}
+function playSfx(k, v = 1.0) { playSfxChain([k], v); }
+function stopStandaloneEndBgm() { if (standaloneEndBgmAudio) { try { standaloneEndBgmAudio.pause(); standaloneEndBgmAudio.currentTime = 0; } catch (e) {} standaloneEndBgmAudio = null; } }
+function playStandaloneEndBgm(bgmKey, sfxFallbackKey) {
+  if (isEmbedded || !gameOver) return;
+  if (standaloneBgmAudio) { try { standaloneBgmAudio.pause(); } catch (e) {} }
+  stopStandaloneEndBgm();
+  if (isAudioMuted) return;
+  const src = allAssets.audio && allAssets.audio.bgm && allAssets.audio.bgm[bgmKey];
+  if (src && !failedAudioUrls.has(src) && bgmVolume > 0) {
+    try { const a = new Audio(src); a.loop = false; a.volume = Math.max(0, Math.min(1, bgmVolume * 1.35)); standaloneEndBgmAudio = a; a.play().catch(() => {}); return; } catch (e) {}
+  }
+  if (sfxFallbackKey) playSfx(sfxFallbackKey, 0.85);
+}
+
+function applySharedPanelsAndButtons() {
+  const sh = allAssets.shared;
+  const hw = document.getElementById("standaloneHeartsWrap"); if (hw && sh.heartsFrame) probeImage(sh.heartsFrame, ok => { if (ok) { hw.style.borderImageSource = `url("${sh.heartsFrame}")`; hw.classList.add("nine-slice-hearts"); } });
+  const tw = document.getElementById("scoreBarTrackWrap"); if (tw && sh.scoreFrame) probeImage(sh.scoreFrame, ok => { if (ok) { tw.style.borderImageSource = `url("${sh.scoreFrame}")`; tw.classList.add("nine-slice-bar"); } });
+  [{ id: "btnStandaloneReplay", src: sh.btnReplay, alt: "重玩" }, { id: "btnStandaloneRecord", src: sh.btnRecord, alt: "記錄" }, { id: "btnStandaloneHome", src: sh.btnHome, alt: "首頁" }].forEach(it => { const b = document.getElementById(it.id); if (b && it.src) probeImage(it.src, ok => { if (ok) { b.classList.add("has-img-btn"); b.innerHTML = `<img src="${it.src}" alt="${it.alt}">`; } }); });
+  probeImage(sh.btnAudioOn, ok => { mediaState.btnAudioOn = ok; updateStandaloneMuteUI(); });
+  probeImage(sh.btnAudioOff, ok => { mediaState.btnAudioOff = ok; updateStandaloneMuteUI(); });
+  probeImage(sh.heartFull, ok => { mediaState.heartFull = ok; updateHeartsDisplay(); });
+  probeImage(sh.heartEmpty, ok => { mediaState.heartEmpty = ok; updateHeartsDisplay(); });
+  probeImage(sh.fxHeal, ok => { mediaState.fxHeal = ok; });
+  probeImage(sh.fxHeartLoss, ok => { mediaState.fxHeartLoss = ok; });
+  probeImage(sh.bannerVictory, ok => { mediaState.bannerVictory = ok; });
+  probeImage(sh.bannerDefeat, ok => { mediaState.bannerDefeat = ok; });
+  [{ id: "trophyBronze", src: sh.trophyBronze, emoji: "🥉" }, { id: "trophySilver", src: sh.trophySilver, emoji: "🥈" }, { id: "trophyGold", src: sh.trophyGold, emoji: "🥇" }].forEach(it => { const n = document.getElementById(it.id); if (n) probeImage(it.src, ok => { n.innerHTML = ok ? `<img src="${it.src}" alt="">` : ""; if (!ok) n.textContent = it.emoji; }); });
+}
+
+function probeTreeSprites() {
+  const s = allAssets.scene;
+  const tp = document.getElementById("treePanel"); if (tp && s.leftBg) probeImage(s.leftBg, ok => { if (ok) { tp.style.backgroundImage = `url("${s.leftBg}")`; tp.classList.add("has-custom-bg"); } });
+  const bp = document.getElementById("basketPanel"); if (bp && s.rightBg) probeImage(s.rightBg, ok => { if (ok) { bp.style.backgroundImage = `url("${s.rightBg}")`; bp.classList.add("has-custom-bg"); } });
+  probeImage(s.basketEmpty, ok => { mediaState.basketEmpty = ok; updateBasketDockVisual(); });
+  probeImage(s.basketFull, ok => { mediaState.basketFull = ok; updateBasketDockVisual(); });
+  const tPaths = s.trees || []; mediaState.treeImgs = tPaths.map(() => false);
+  tPaths.forEach((src, i) => probeImage(src, ok => { mediaState.treeImgs[i] = ok; if (i === (treeIndex % Math.max(1, tPaths.length))) updateTreeVisual(); }));
+  ["normal", "locked", "hintGood", "hintBad"].forEach(k => { const src = s.apples && s.apples[k]; probeImage(src, ok => { mediaState.apples[k] = ok; renderTreeAndBasket(); }); });
+  probeImage(s.items && s.items.hintGlow, ok => { mediaState.items.hintGlow = ok; const ic = document.getElementById("hintSlotIcon"); if (ic && ok) { ic.src = s.items.hintGlow; ic.style.display = "block"; } });
+  probeImage(s.items && s.items.recallApple, ok => { mediaState.items.recallApple = ok; const btn = document.getElementById("clearHungBtn"), ic = document.getElementById("recallSlotIcon"), fb = document.getElementById("recallEmojiFallback"); if (btn && ic && fb) { if (ok) { ic.src = s.items.recallApple; ic.style.display = "block"; fb.style.display = "none"; btn.classList.add("has-custom-icon"); } else { ic.style.display = "none"; fb.style.display = "inline"; btn.classList.remove("has-custom-icon"); } } });
+  preloadConfirmDialogAssets();
+}
+
+function updateTreeVisual() {
+  const ti = document.getElementById("treeCustomImg"), ts = document.getElementById("treeSvgFallback"), tp = allAssets.scene.trees || [];
+  if (!ti || !ts || tp.length === 0) return;
+  const idx = treeIndex % tp.length;
+  if (mediaState.treeImgs[idx]) { ti.src = tp[idx]; ti.style.display = "block"; ts.style.display = "none"; }
+  else { ti.style.display = "none"; ts.style.display = "block"; }
+}
+
+function applyAllAssets(cb = null, cs = null, csh = null, ca = null) {
+  if (csh || ca || cs) {
+    const r = resolveAllAssets(csh || allAssets.shared, ca || allAssets.audio, cs || allAssets.scene);
+    allAssets.shared = r.shared;
+    allAssets.audio = r.audio;
+    allAssets.scene = r.scene;
+  }
+  if (cb) {
+    allAssets.battle = {
+      ...allAssets.battle,
+      ...cb,
+      bg: cb.boxBg || cb.bg || allAssets.battle.bg,
+      witchIdle: cb.witchIdle || allAssets.battle.witchIdle,
+      monsterIdle: cb.monsterIdle || allAssets.battle.monsterIdle,
+      frame: typeof cb.frame === "string" ? cb.frame : allAssets.battle.frame
+    };
+  }
+  if (cs) {
+    allAssets.scene = {
+      ...allAssets.scene,
+      pageBg: cs.pageBg || allAssets.scene.pageBg,
+      leftBg: cs.leftBg || allAssets.scene.leftBg,
+      rightBg: cs.rightBg || allAssets.scene.rightBg,
+      trees: (Array.isArray(cs.trees) && cs.trees.length > 0) ? [...cs.trees] : allAssets.scene.trees,
+      basketEmpty: cs.basketEmpty || allAssets.scene.basketEmpty,
+      basketFull: cs.basketFull || allAssets.scene.basketFull,
+      apples: { ...allAssets.scene.apples, ...(cs.apples || {}) },
+      items: { ...allAssets.scene.items, ...(cs.items || {}) },
+      confirmDialogFrame: cs.confirmDialogFrame || allAssets.scene.confirmDialogFrame,
+      witchConfirmPracticeEnd: cs.witchConfirmPracticeEnd || allAssets.scene.witchConfirmPracticeEnd,
+      witchConfirmReplay: cs.witchConfirmReplay || allAssets.scene.witchConfirmReplay,
+      witchConfirmHome: cs.witchConfirmHome || allAssets.scene.witchConfirmHome
+    };
+  }
+  const b = allAssets.battle, s = allAssets.scene;
+  probeImage(s.pageBg, ok => { if (ok) { document.body.style.backgroundImage = `url("${s.pageBg}")`; document.body.classList.add("has-page-bg"); } });
+  const box = document.getElementById("rpgBattleBox"); probeImage(b.bg, ok => { box.style.backgroundImage = ok ? `url("${b.bg}")` : "linear-gradient(135deg, #064e3b 0%, #1e1b4b 55%, #06110e 100%)"; });
+  const fi = document.getElementById("battleFrameOverlay"); probeImage(b.frame, ok => { if (ok && b.frame) { fi.src = b.frame; fi.style.display = "block"; box.classList.add("has-frame"); } else { fi.style.display = "none"; box.classList.remove("has-frame"); } });
+  const wi = document.getElementById("witchImg"), wf = document.getElementById("witchFallback"); wi.onload = () => { wi.style.display = "block"; wf.style.display = "none"; }; wi.onerror = () => { wi.style.display = "none"; wf.style.display = "flex"; }; wi.src = b.witchIdle;
+  const mi = document.getElementById("monsterImg"), mf = document.getElementById("monsterFallback"); mi.onload = () => { mi.style.display = "block"; mf.style.display = "none"; }; mi.onerror = () => { mi.style.display = "none"; mf.style.display = "flex"; }; mi.src = b.monsterIdle;
+  probeImage(b.witchWave, ok => { mediaState.witchWave = ok; }); probeImage(b.monsterWave, ok => { mediaState.monsterWave = ok; });
+  applySharedPanelsAndButtons(); probeTreeSprites();
+}
+
+function triggerWitchAttack(dmg, isPerfect = false, labelOverride = null) {
+  const ws = document.getElementById("witchSlot"), ms = document.getElementById("monsterSlot"), fx = document.getElementById("battleFxLayer");
+  ws.classList.add("cast-right"); setTimeout(() => ws.classList.remove("cast-right"), 240);
+  const proj = document.createElement("div"); proj.className = "wave-projectile wave-fly-right";
+  proj.innerHTML = mediaState.witchWave ? `<img src="${allAssets.battle.witchWave}?t=${Date.now()}" alt="wave">` : `<div class="wave-fallback-good"></div>`;
+  fx.appendChild(proj);
+  setTimeout(() => { proj.remove(); ms.classList.add("hurt-flash"); setTimeout(() => ms.classList.remove("hurt-flash"), 420); const pop = document.createElement("div"); pop.className = "battle-pop-text"; pop.style.left = "76%"; pop.style.color = isPerfect ? "#fde047" : "#6ee7b7"; pop.textContent = labelOverride || `⚡ -${dmg}`; fx.appendChild(pop); setTimeout(() => pop.remove(), 880); }, 320);
+}
+
+function triggerMonsterAttack(scorePenalty) {
+  const ws = document.getElementById("witchSlot"), ms = document.getElementById("monsterSlot"), fx = document.getElementById("battleFxLayer");
+  ms.classList.add("cast-left"); setTimeout(() => ms.classList.remove("cast-left"), 240);
+  const proj = document.createElement("div"); proj.className = "wave-projectile wave-fly-left";
+  proj.innerHTML = mediaState.monsterWave ? `<img src="${allAssets.battle.monsterWave}?t=${Date.now()}" alt="attack">` : `<div class="wave-fallback-bad"></div>`;
+  fx.appendChild(proj);
+  setTimeout(() => { proj.remove(); ws.classList.add("hurt-flash"); setTimeout(() => ws.classList.remove("hurt-flash"), 420); const pop = document.createElement("div"); pop.className = "battle-pop-text"; pop.style.left = "26%"; pop.style.color = "#fb7185"; pop.textContent = `💥 失誤 -${scorePenalty}分`; fx.appendChild(pop); setTimeout(() => pop.remove(), 900); }, 320);
+}
+
+let standaloneFxTimer = null;
+function showStandaloneHeartFx(type) {
+  if (isEmbedded) return;
+  const el = document.getElementById("standaloneFxOverlay"); if (!el) return;
+  const ready = type === "heal" ? mediaState.fxHeal : mediaState.fxHeartLoss;
+  const src = type === "heal" ? allAssets.shared.fxHeal : allAssets.shared.fxHeartLoss;
+  if (!ready || !src) return;
+  el.innerHTML = `<img src="${src}?t=${Date.now()}" alt="">`;
+  el.classList.add("show");
+  clearTimeout(standaloneFxTimer);
+  standaloneFxTimer = setTimeout(() => el.classList.remove("show"), 900);
+}
+
+const fxCanvas = document.getElementById("fxCanvas"), fxCtx = fxCanvas.getContext("2d");
+let fxW = fxCanvas.width = window.innerWidth, fxH = fxCanvas.height = window.innerHeight;
+window.addEventListener("resize", () => { fxW = fxCanvas.width = window.innerWidth; fxH = fxCanvas.height = window.innerHeight; });
+let fxParticles = [], fxBeams = [];
+
+function shuffle(arr) { const c = [...arr]; for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; } return c; }
+function showToast(msg, type = "info") { const el = document.getElementById("toast"); el.textContent = msg; el.className = `show ${type}`; clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.className = ""; }, 2300); }
+function openIntroModal() { if (isEmbedded) return; const m = document.getElementById("introModal"); if (m) m.style.display = "flex"; }
+function startFromIntro() { const m = document.getElementById("introModal"); if (m) m.style.display = "none"; isPaused = false; confirmModalPausedSim = false; unlockStandaloneAudio(); }
+
+function updateHeartsDisplay() {
+  const el = document.getElementById("heartsDisplay"); if (!el) return;
+  if (mediaState.heartFull && mediaState.heartEmpty) {
+    let h = ""; for (let i = 0; i < MAX_HEARTS; i++) h += `<img class="heart-icon-img" src="${i < hearts ? allAssets.shared.heartFull : allAssets.shared.heartEmpty}" alt="">`;
+    el.innerHTML = h;
+  } else el.textContent = "❤️".repeat(Math.max(0, hearts)) + "🖤".repeat(Math.max(0, MAX_HEARTS - hearts));
+}
+
+function updateScoreBarUI() {
+  const maxBar = 12000, pct = Math.min(100, Math.max(0, (score / maxBar) * 100));
+  const fe = document.getElementById("scoreBarFill"), le = document.getElementById("scoreLabelText");
+  if (fe) fe.style.width = `${pct}%`; if (le) le.textContent = `得分：${score.toLocaleString()}`;
+  document.getElementById("trophyBronze")?.classList.toggle("earned", score >= 8200);
+  document.getElementById("trophySilver")?.classList.toggle("earned", score >= 10200);
+  document.getElementById("trophyGold")?.classList.toggle("earned", score >= 12000);
+}
+
+function renderComboBadge(animate = false) {
+  const cb = document.getElementById("comboBadge"); if (!cb) return;
+  cb.textContent = combo > 0 ? `🔥 連擊 x${combo}` : "COMBO 0";
+}
+
+function spawnFxBurst(x, y, color, count = 24) { for (let i = 0; i < count; i++) { const a = Math.random() * Math.PI * 2, spd = 80 + Math.random() * 240; fxParticles.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, r: 3 + Math.random() * 4.5, life: 0.65, maxLife: 0.65, color }); } }
+function fireTreeBeamToBattleBox() { const cr = document.getElementById("canopyDropZone").getBoundingClientRect(), br = document.getElementById("rpgBattleBox").getBoundingClientRect(); fxBeams.push({ fromX: cr.left + cr.width / 2, fromY: cr.top + cr.height / 2, toX: br.left + br.width * 0.76, toY: br.top + br.height * 0.58, progress: 0, life: 0.55 }); }
+function populateSelect() { const sel = document.getElementById("lessonSelect"); if (!sel) return; sel.innerHTML = ""; lessons.forEach((l, idx) => { if (!l || !l.stage1_trees) return; const o = document.createElement("option"); o.value = idx; o.textContent = `${l.section || ("第" + l.id + "課")} ${l.title}`; sel.appendChild(o); }); }
+function selectLesson(idx) { currentLesson = lessons[idx] || lessons[0]; restartLesson(false); }
+
+function requestReplayConfirm(witchType = "replay") {
+  if (isEmbedded) {
+    restartLesson(false);
+    return;
+  }
+  openCustomConfirm({
+    title: witchType === "practiceEnd" ? "再種一次智慧樹？" : "重新開始本關？",
+    message: witchType === "practiceEnd"
+      ? "確定要重置本關進度與積分，再挑戰一次魔法蘋果樹嗎？"
+      : "確定要放棄目前進度並重新開始本關嗎？",
+    witchType: witchType === "practiceEnd" ? "practiceEnd" : "replay",
+    okText: "確定重玩",
+    cancelText: "繼續作答",
+    onConfirm: () => restartLesson(false)
+  });
+}
+
+function restartLesson(showIntro = false) {
+  closeCustomConfirm(true);
+  stopStandaloneEndBgm();
+  if (!currentLesson || !Array.isArray(currentLesson.stage1_trees) || currentLesson.stage1_trees.length === 0) currentLesson = FALLBACK_LESSONS[0];
+  recalcTreeScoresForLesson();
+  const trees = currentLesson.stage1_trees || [];
+  hearts = MAX_HEARTS; score = 0; combo = 0; treeIndex = 0; perfectTreesCount = 0; gameOver = false; isAnimating = false; isPaused = false; confirmModalPausedSim = false;
+  maxHp = Math.max(300, trees.length * 300); bossHp = maxHp;
+  syncTreesHintLabel();
+  document.getElementById("endModal").style.display = "none";
+  document.getElementById("battleBossName").textContent = `👾 ${currentLesson.boss_name || "迷霧樹妖"}`;
+  loadTree(0);
+  if (showIntro && !isEmbedded) openIntroModal();
+}
+
+function loadTree(idx) {
+  const trees = currentLesson.stage1_trees || [];
+  if (idx >= trees.length) { finishVictory(); return; }
+  treeIndex = idx; treePerfectEligible = true; updateBasketDockVisual(0); updateTreeVisual();
+  const tree = trees[idx], correctList = tree.correct || [], wrongPool = shuffle(tree.wrong || []).slice(0, Math.min(5, (tree.wrong || []).length));
+  requiredCount = correctList.length;
+  appleItems = shuffle([...correctList.map(t => ({ text: t, isGood: true })), ...wrongPool.map(t => ({ text: t, isGood: false }))]).map((item, i) => ({ id: "a_" + idx + "_" + i, text: item.text, isGood: item.isGood, status: "pool", slotIdx: -1, pairGlow: false }));
+  updateHud(false); renderTreeAndBasket();
+}
+
+function updateHud(animateCombo = false) {
+  const trees = currentLesson.stage1_trees || [];
+  updateHeartsDisplay(); updateScoreBarUI(); renderComboBadge(animateCombo);
+  const pb = document.getElementById("perfectBadge");
+  if (pb) { pb.textContent = treePerfectEligible ? `🌟 一樹全對 +${SCORE_PERFECT_TREE}` : "🌟 完美獎勵已失效"; pb.className = treePerfectEligible ? "pill-badge perfect-pill" : "pill-badge perfect-pill lost"; }
+  document.getElementById("battleHpText").textContent = `${Math.max(0, bossHp)} / ${maxHp} HP`;
+  document.getElementById("battleHpFill").style.width = `${Math.max(0, maxHp > 0 ? (bossHp / maxHp) * 100 : 0)}%`;
+  const segWrap = document.getElementById("hpSegments"); segWrap.innerHTML = "";
+  for (let i = 0; i < trees.length; i++) { const s = document.createElement("div"); s.className = "hp-seg" + (i < treeIndex ? " done" : (i === treeIndex ? " current" : "")); segWrap.appendChild(s); }
+  const curTree = trees[treeIndex];
+  if (curTree) { document.getElementById("treeTag").textContent = `🌳 智慧樹 ${treeIndex + 1} / ${trees.length}`; document.getElementById("treeTitleText").textContent = curTree.tree_title; document.getElementById("basketCount").textContent = `選出全部 ${requiredCount} 個正確要點`; }
+  const hungOnlyCount = appleItems.filter(a => a.status === "hung").length, trashedCount = appleItems.filter(a => a.status === "trashed").length;
+  const lockedInput = isAnimating || gameOver || isPaused;
+  const hb = document.getElementById("hintBtn");
+  if (hb) hb.disabled = lockedInput || score < COST_PAIR_GLOW;
+  const cb = document.getElementById("clearHungBtn");
+  if (cb) cb.disabled = hungOnlyCount === 0 || lockedInput;
+  updateBasketDockVisual(trashedCount);
+}
+
+function renderTreeAndBasket() {
+  const slotsGrid = document.getElementById("slotsGrid"), poolEl = document.getElementById("applesPool");
+  slotsGrid.innerHTML = ""; poolEl.innerHTML = "";
+  for (let s = 0; s < requiredCount; s++) {
+    const slotDiv = document.createElement("div");
+    const occ = appleItems.find(a => (a.status === "hung" || a.status === "locked") && a.slotIdx === s);
+    slotDiv.className = "branch-slot " + (occ ? (occ.status === "locked" ? "locked" : "filled") : "empty");
+    if (occ) slotDiv.appendChild(createAppleElement(occ));
+    slotsGrid.appendChild(slotDiv);
+  }
+  [...appleItems.filter(a => a.status === "pool"), ...appleItems.filter(a => a.status === "eliminated")].forEach(it => poolEl.appendChild(createAppleElement(it)));
+  const filledCount = appleItems.filter(a => a.status === "hung" || a.status === "locked").length;
+  const vBtn = document.getElementById("verifyBtn");
+  if (filledCount === requiredCount && !isPaused && !gameOver) { vBtn.className = "verify-btn ready"; vBtn.textContent = `✨ 注入魔力・驗證果實！(${filledCount} / ${requiredCount})`; }
+  else { vBtn.className = "verify-btn"; vBtn.textContent = `掛滿枝頭即可驗證 (${filledCount} / ${requiredCount})`; }
+}
+
+function createAppleElement(item) {
+  const el = document.createElement("div"); el.className = "apple-card"; el.dataset.id = item.id;
+  const appleImgs = allAssets.scene.apples || {};
+  let icon = "🍎", spriteKey = "normal";
+  if (item.status === "locked") { el.classList.add("golden"); icon = "🌟"; spriteKey = "locked"; }
+  else if (item.status === "eliminated") { el.classList.add("eliminated"); icon = "☠️"; spriteKey = null; }
+  else if (item.pairGlow) { el.classList.add("pair-glow"); spriteKey = "hintGood"; }
+  if (spriteKey && mediaState.apples[spriteKey] && appleImgs[spriteKey]) { el.classList.add("has-sprite"); el.style.backgroundImage = `url("${appleImgs[spriteKey]}")`; }
+  el.innerHTML = `<span class="apple-icon">${icon}</span><span class="apple-text">${item.text}</span>`;
+  const canInteract = !isAnimating && !gameOver && !isPaused;
+  if (item.status === "pool") {
+    el.draggable = canInteract;
+    el.addEventListener("dragstart", e => { if (!canInteract) { e.preventDefault(); return; } e.dataTransfer.setData("text/plain", item.id); });
+    el.addEventListener("click", () => { if (canInteract) hangAppleToFirstSlot(item.id); });
+  } else if (item.status === "hung") {
+    el.draggable = canInteract;
+    el.addEventListener("dragstart", e => { if (!canInteract) { e.preventDefault(); return; } e.dataTransfer.setData("text/plain", item.id); });
+    el.addEventListener("click", () => { if (canInteract) returnAppleToPool(item.id); });
+  }
+  return el;
+}
+
+function findFirstFreeTreeSlot() { const used = new Set(appleItems.filter(a => a.status === "hung" || a.status === "locked").map(a => a.slotIdx)); for (let s = 0; s < requiredCount; s++) if (!used.has(s)) return s; return -1; }
+function hangAppleToFirstSlot(id) { if (isAnimating || gameOver || isPaused) return; const it = appleItems.find(a => a.id === id); if (!it || (it.status !== "pool" && it.status !== "trashed")) return; const free = findFirstFreeTreeSlot(); if (free === -1) { showToast("🌳 枝頭已掛滿！", "info"); return; } it.status = "hung"; it.slotIdx = free; it.pairGlow = false; playSfx("appleHang", 0.72); updateHud(false); renderTreeAndBasket(); }
+function returnAppleToPool(id) { if (isAnimating || gameOver || isPaused) return; const it = appleItems.find(a => a.id === id); if (!it || it.status !== "hung") return; it.status = "pool"; it.slotIdx = -1; playSfx("applePick", 0.65); updateHud(false); renderTreeAndBasket(); }
+function clearHungApples() { if (isAnimating || gameOver || isPaused) return; appleItems.forEach(a => { if (a.status === "hung") { a.status = "pool"; a.slotIdx = -1; } }); playSfx("itemRecall", 0.72); updateHud(false); renderTreeAndBasket(); }
+
+const dropZone = document.getElementById("canopyDropZone");
+dropZone.addEventListener("dragover", e => { if (isAnimating || gameOver || isPaused) return; e.preventDefault(); dropZone.classList.add("drag-over"); });
+dropZone.addEventListener("dragleave", () => dropZone.classList.remove("drag-over"));
+dropZone.addEventListener("drop", e => { e.preventDefault(); dropZone.classList.remove("drag-over"); if (isAnimating || gameOver || isPaused) return; const id = e.dataTransfer.getData("text/plain"); if (id) hangAppleToFirstSlot(id); });
+
+function usePairGlowItem() {
+  if (isAnimating || gameOver || isPaused || score < COST_PAIR_GLOW) return;
+  const g = appleItems.filter(a => a.status === "pool" && a.isGood && !a.pairGlow), b = appleItems.filter(a => a.status === "pool" && !a.isGood && !a.pairGlow);
+  if (g.length === 0 || b.length === 0) return;
+  score = Math.max(0, score - COST_PAIR_GLOW);
+  if (isEmbedded) window.parent.postMessage({ type: "DEDUCT_SCORE", amount: COST_PAIR_GLOW, isItem: true }, "*");
+  appleItems.forEach(a => { a.pairGlow = false; });
+  g[Math.floor(Math.random() * g.length)].pairGlow = true;
+  b[Math.floor(Math.random() * b.length)].pairGlow = true;
+  treePerfectEligible = false;
+  playSfx("itemGlow", 0.78); updateHud(false); renderTreeAndBasket();
+}
+
+function updateBasketDockVisual(trashedCountOverride = null) {
+  const cnt = trashedCountOverride !== null ? trashedCountOverride : appleItems.filter(a => a.status === "trashed").length, has = cnt > 0;
+  const img = document.getElementById("basketStateImg"), fb = document.getElementById("basketFallbackVisual"), badge = document.getElementById("basketCountBadge"), s = allAssets.scene;
+  if (badge) { badge.textContent = `×${cnt}`; badge.classList.toggle("show", has); }
+  if (img && fb) {
+    if (has && mediaState.basketFull && s.basketFull) { img.src = s.basketFull; img.style.display = "block"; fb.style.display = "none"; }
+    else if (mediaState.basketEmpty && s.basketEmpty) { img.src = s.basketEmpty; img.style.display = "block"; fb.style.display = "none"; }
+    else { img.style.display = "none"; fb.style.display = "flex"; fb.textContent = has ? "🍎🧺" : "🧺"; }
+  }
+}
+
+function onBasketDockClick() { if (isAnimating || gameOver || isPaused) return; if (appleItems.some(a => a.status === "trashed")) restoreAllTrashed(); }
+function discardAppleToTrash(id) { if (isAnimating || gameOver || isPaused) return; const it = appleItems.find(a => a.id === id); if (!it || (it.status !== "pool" && it.status !== "hung")) return; it.status = "trashed"; it.slotIdx = -1; it.pairGlow = false; playSfx("applePick", 0.7); updateHud(false); renderTreeAndBasket(); }
+function restoreAllTrashed() { if (isAnimating || gameOver || isPaused) return; appleItems.forEach(a => { if (a.status === "trashed") { a.status = "pool"; a.slotIdx = -1; } }); playSfx("itemRecall", 0.75); updateHud(false); renderTreeAndBasket(); }
+
+const trashZone = document.getElementById("trashDropZone");
+if (trashZone) {
+  trashZone.addEventListener("dragover", e => { if (isAnimating || gameOver || isPaused) return; e.preventDefault(); trashZone.classList.add("drag-over"); });
+  trashZone.addEventListener("dragleave", () => trashZone.classList.remove("drag-over"));
+  trashZone.addEventListener("drop", e => { e.preventDefault(); trashZone.classList.remove("drag-over"); if (isAnimating || gameOver || isPaused) return; const id = e.dataTransfer.getData("text/plain"); if (id) discardAppleToTrash(id); });
+}
+
+function verifyTree() {
+  if (isAnimating || gameOver || isPaused) return;
+  const hungOrLocked = appleItems.filter(a => a.status === "hung" || a.status === "locked");
+  if (hungOrLocked.length < requiredCount) return;
+  const wrongHung = appleItems.filter(a => a.status === "hung" && !a.isGood), rightHung = appleItems.filter(a => a.status === "hung" && a.isGood);
+  rightHung.forEach(a => { a.status = "locked"; });
+
+  if (wrongHung.length === 0) {
+    isAnimating = true; combo++;
+    const isPerfect = treePerfectEligible; if (isPerfect) perfectTreesCount++;
+    const gained = rightHung.length * SCORE_PER_APPLE + (isPerfect ? SCORE_PERFECT_TREE : 0);
+    score += gained;
+    const trees = currentLesson.stage1_trees || [], dmg = Math.round(maxHp / Math.max(1, trees.length));
+    bossHp = Math.max(0, bossHp - dmg);
+    renderTreeAndBasket(); updateHud(true);
+    playSfxChain(["appleLock", "correct"], 0.82); fireTreeBeamToBattleBox(); triggerWitchAttack(dmg, isPerfect);
+    if (isEmbedded) window.parent.postMessage({ type: "HIT_BOSS", damage: dmg, scoreDelta: gained }, "*");
+    if (treeIndex + 1 < trees.length) {
+      showToast(`✨ 第 ${treeIndex + 1} 棵智慧樹完成 (+${gained}分)！`, "good");
+      setTimeout(() => { isAnimating = false; if (!isPaused) loadTree(treeIndex + 1); }, 1100);
+    } else {
+      setTimeout(() => { isAnimating = false; treeIndex++; updateHud(true); if (!isPaused) finishVictory(); }, 1100);
+    }
+  } else {
+    isAnimating = true; combo = 0; treePerfectEligible = false; renderTreeAndBasket();
+    const earnedPart = rightHung.length * SCORE_PER_APPLE, penaltyPart = wrongHung.length * SCORE_PENALTY_POISON;
+    hearts = Math.max(0, hearts - 1); score = Math.max(0, score + earnedPart - penaltyPart);
+    playSfx("wrong", 0.78); if (!isEmbedded) { setTimeout(() => playSfx("heartLoss", 0.7), 90); showStandaloneHeartFx("loss"); }
+    triggerMonsterAttack(penaltyPart);
+    if (earnedPart > 0 && isEmbedded) window.parent.postMessage({ type: "HIT_BOSS", damage: 0, scoreDelta: earnedPart }, "*");
+    if (isEmbedded) {
+      window.parent.postMessage({
+        type: "LOSE_HEART",
+        heartsLost: 1,
+        scorePenalty: penaltyPart,
+        eventId: `trees:${treeIndex}:${Date.now()}`
+      }, "*");
+    }
+    showToast(`☠️ 發現 ${wrongHung.length} 顆毒蘋果 (-${penaltyPart}分)！`, "bad");
+    setTimeout(() => {
+      wrongHung.forEach(w => { w.status = "eliminated"; w.slotIdx = -1; });
+      isAnimating = false;
+      updateHud(false);
+      renderTreeAndBasket();
+      if (!isPaused && hearts <= 0) finishDefeat();
+    }, 600);
+  }
+}
+
+function showEndBanner(isWin) {
+  const wrap = document.getElementById("endBannerWrap"); if (!wrap) return;
+  const ready = isWin ? mediaState.bannerVictory : mediaState.bannerDefeat;
+  const src = isWin ? allAssets.shared.bannerVictory : allAssets.shared.bannerDefeat;
+  if (ready && src) { wrap.innerHTML = `<img src="${src}" alt="">`; wrap.style.display = "flex"; }
+  else { wrap.innerHTML = ""; wrap.style.display = "none"; }
+}
+function finishVictory() {
+  gameOver = true;
+  if (isEmbedded) { window.parent.postMessage({ type: "STAGE_CLEAR", stage: 1, mode: "trees", lessonId: currentLesson.id, score, perfectTreesCount }, "*"); return; }
+  playStandaloneEndBgm("victory", "victory");
+  showEndBanner(true);
+  const sc = currentLesson.final_scroll || {}, totalTrees = (currentLesson.stage1_trees || []).length;
+  document.getElementById("endTitle").textContent = "🎉 智慧森林全開・第 1 關通關！";
+  document.getElementById("endDesc").textContent = `完成《${currentLesson.title}》全部 ${totalTrees} 棵智慧樹，共獲得 ${score} 分！`;
+  document.getElementById("statScore").textContent = score;
+  document.getElementById("statTrees").textContent = `${totalTrees} 棵`;
+  document.getElementById("statPerfect").textContent = `${perfectTreesCount} 棵`;
+  document.getElementById("scrollSummary").innerHTML = `<strong>📜 考場萬用金句：</strong>${sc.universal_example || ""}`;
+  document.getElementById("endModal").style.display = "flex";
+}
+function finishDefeat() {
+  gameOver = true;
+  if (isEmbedded) { window.parent.postMessage({ type: "GAME_OVER", score }, "*"); return; }
+  playStandaloneEndBgm("defeat", "defeat");
+  showEndBanner(false);
+  const totalTrees = (currentLesson.stage1_trees || []).length;
+  document.getElementById("endTitle").textContent = "💔 挑戰失敗";
+  document.getElementById("endDesc").textContent = `愛心耗盡，目前已完成 ${Math.min(treeIndex, totalTrees)} / ${totalTrees} 棵智慧樹。`;
+  document.getElementById("statScore").textContent = score;
+  document.getElementById("statTrees").textContent = `${Math.min(treeIndex, totalTrees)} 棵`;
+  document.getElementById("statPerfect").textContent = `${perfectTreesCount} 棵`;
+  document.getElementById("endModal").style.display = "flex";
+}
+function openStandaloneRecords() {
+  let summaryHtml = `<div>🌳 本局目前得分：<strong>${score.toLocaleString()}</strong> 分</div><div>❤️ 剩餘愛心：<strong>${hearts}</strong> / ${MAX_HEARTS}</div>`;
+  try {
+    const keys = ["dse_csd_records", "dse_csd_progress", "csd_rpg_records"];
+    for (const k of keys) {
+      const raw = localStorage.getItem(k);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          summaryHtml += `<div style="margin-top:8px;">📌 已儲存紀錄筆數：<strong>${parsed.length}</strong> 筆</div>`;
+          break;
+        } else if (parsed && typeof parsed === "object") {
+          const cnt = Object.keys(parsed).length;
+          if (cnt > 0) {
+            summaryHtml += `<div style="margin-top:8px;">📌 進度項目數：<strong>${cnt}</strong> 項</div>`;
+            break;
+          }
+        }
+      }
+    }
+  } catch (e) {}
+  document.getElementById("standaloneRecordsBody").innerHTML = summaryHtml;
+  document.getElementById("recordsModal").style.display = "flex";
+}
+function closeStandaloneRecords() { document.getElementById("recordsModal").style.display = "none"; }
+function goStandaloneHome() {
+  if (isEmbedded) {
+    window.parent.postMessage({ type: "GO_HOME" }, "*");
+    return;
+  }
+  openCustomConfirm({
+    title: "返回主選單首頁",
+    message: "確定要離開目前關卡並返回主選單首頁嗎？",
+    witchType: "home",
+    okText: "返回首頁",
+    cancelText: "留在關卡",
+    onConfirm: () => {
+      stopStandaloneEndBgm();
+      if (standaloneBgmAudio) { try { standaloneBgmAudio.pause(); } catch (e) {} }
+      window.location.href = "./index.html";
+    }
+  });
+}
+
+let lastFx = performance.now();
+function fxLoop(now) {
+  const dt = Math.min(0.05, (now - lastFx) / 1000); lastFx = now; fxCtx.clearRect(0, 0, fxW, fxH);
+  if (!isPaused) {
+    for (let i = fxBeams.length - 1; i >= 0; i--) { const b = fxBeams[i]; b.progress = Math.min(1, b.progress + dt * 5.0); b.life -= dt; fxCtx.save(); fxCtx.globalAlpha = Math.max(0, b.life / 0.55); fxCtx.strokeStyle = "#fde047"; fxCtx.lineWidth = 14; fxCtx.beginPath(); fxCtx.moveTo(b.fromX, b.fromY); fxCtx.lineTo(b.fromX + (b.toX - b.fromX) * b.progress, b.fromY + (b.toY - b.fromY) * b.progress); fxCtx.stroke(); fxCtx.restore(); if (b.life <= 0) fxBeams.splice(i, 1); }
+    for (let i = fxParticles.length - 1; i >= 0; i--) { const p = fxParticles[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; fxCtx.fillStyle = p.color; fxCtx.fillRect(p.x, p.y, p.r, p.r); if (p.life <= 0) fxParticles.splice(i, 1); }
+  }
+  requestAnimationFrame(fxLoop);
+}
+
+window.addEventListener("message", e => {
+  if (!e.data) return;
+  if (typeof e.data.audioMuted === "boolean") isAudioMuted = e.data.audioMuted;
+  if (typeof e.data.sfxVolume === "number") sfxVolume = Math.max(0, Math.min(1, e.data.sfxVolume));
+  if (typeof e.data.bgmVolume === "number") bgmVolume = Math.max(0, Math.min(1, e.data.bgmVolume));
+  if (e.data.rules) applyTreesRules(e.data.rules);
+  if (typeof e.data.sharedHearts === "number") hearts = Math.max(0, Math.min(MAX_HEARTS, e.data.sharedHearts));
+  updateStandaloneMuteUI();
+
+  if (e.data.type === "LOAD_LESSON" && e.data.lesson) {
+    currentLesson = e.data.lesson;
+    const inheritedScore = typeof e.data.currentTotalScore === "number" ? e.data.currentTotalScore : score;
+    if (e.data.battleAssets || e.data.sceneAssets || e.data.sharedSkin || e.data.audioAssets) {
+      applyAllAssets(e.data.battleAssets, e.data.sceneAssets, e.data.sharedSkin, e.data.audioAssets);
+    }
+    restartLesson(false);
+    score = inheritedScore;
+    if (typeof e.data.sharedHearts === "number") hearts = Math.max(0, Math.min(MAX_HEARTS, e.data.sharedHearts));
+    updateHud(false);
+  } else if (e.data.type === "UPDATE_BATTLE_ASSETS") {
+    applyAllAssets(e.data.battleAssets, e.data.sceneAssets, e.data.sharedSkin, e.data.audioAssets);
+    updateHud(false);
+  } else if (e.data.type === "SYNC_STATE") {
+    if (typeof e.data.currentTotalScore === "number") score = e.data.currentTotalScore;
+    if (typeof e.data.sharedHearts === "number") hearts = Math.max(0, Math.min(MAX_HEARTS, e.data.sharedHearts));
+    if (e.data.battleAssets || e.data.sceneAssets || e.data.sharedSkin || e.data.audioAssets) {
+      applyAllAssets(e.data.battleAssets, e.data.sceneAssets, e.data.sharedSkin, e.data.audioAssets);
+    }
+    updateHud(false);
+  }
+});
+
+if (window.GAME_RULES && window.GAME_RULES.scoring && window.GAME_RULES.scoring.trees) {
+  applyTreesRules({ scoring: window.GAME_RULES.scoring.trees });
+}
+updateStandaloneMuteUI();
+applyAllAssets();
+preloadConfirmDialogAssets();
+populateSelect();
+restartLesson(!isEmbedded);
+requestAnimationFrame(fxLoop);
+</script>
+</body>
+</html>

@@ -1,0 +1,3260 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>DSE 公民科：第 2 關・舉牌怪獸狂熱痛擊戰</title>
+<script src="./assets_config.js" onerror="/* optional */"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    font-family: "PingFang HK", "Microsoft JhengHei", sans-serif;
+    background: radial-gradient(circle at 35% 15%, #1e3a2f 0%, #11241c 55%, #07120d 100%);
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    color: #f8fafc;
+    touch-action: manipulation;
+  }
+  body.embedded .top-bar { display: none !important; }
+
+  #pageBgOverlay {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background: radial-gradient(circle at 50% 45%, rgba(10, 24, 18, 0.14), rgba(4, 12, 9, 0.42));
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+  body.has-page-bg #pageBgOverlay {
+    opacity: 1;
+  }
+
+  #standaloneFxOverlay {
+    position: fixed;
+    top: 158px;
+    left: 50%;
+    transform: translateX(-50%) scale(0.75);
+    z-index: 45;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s ease, transform 0.25s cubic-bezier(.2,1.5,.4,1);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  #standaloneFxOverlay.show {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+  #standaloneFxOverlay img {
+    max-width: 160px;
+    max-height: 120px;
+    object-fit: contain;
+    filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.65));
+  }
+
+  #hudTop {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 15;
+    padding: 8px 14px 4px;
+    display: grid;
+    grid-template-columns: 1fr 336px;
+    gap: 10px;
+    align-items: start;
+    pointer-events: none;
+  }
+
+  .hud-left {
+    display: flex; flex-direction: column; gap: 5px;
+    min-width: 0;
+  }
+
+  .magic-strip {
+    position: relative;
+    border-radius: 8px;
+    background: linear-gradient(180deg, rgba(19, 25, 58, 0.92) 0%, rgba(11, 15, 38, 0.95) 100%);
+    border: 1.5px solid #d4af37;
+    box-shadow:
+      inset 0 0 0 1px rgba(125, 211, 252, 0.25),
+      inset 0 1px 0 rgba(254, 240, 138, 0.28),
+      0 4px 12px rgba(2, 6, 23, 0.65);
+  }
+  .magic-strip::before,
+  .magic-strip::after {
+    content: "✦";
+    position: absolute;
+    font-size: 9px;
+    line-height: 1;
+    color: #fde68a;
+    text-shadow: 0 0 6px rgba(250, 204, 21, 0.85);
+    pointer-events: none;
+    z-index: 3;
+  }
+  .magic-strip::before { top: 2px; left: 4px; }
+  .magic-strip::after  { bottom: 2px; right: 4px; }
+
+  .top-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    height: 48px;
+    pointer-events: auto; flex-wrap: nowrap;
+    padding: 4px 14px;
+  }
+
+  .left-status {
+    position: relative;
+    display: flex; align-items: center; justify-content: center; gap: 4px; flex-shrink: 0;
+    height: 34px;
+    padding: 4px 10px;
+    border-radius: 7px;
+    background: rgba(8, 12, 28, 0.85);
+    border: 1.5px solid rgba(212, 175, 55, 0.75);
+    box-shadow: inset 0 0 0 1px rgba(125, 211, 252, 0.25);
+  }
+  .left-status.nine-slice-hearts {
+    border-style: solid;
+    border-width: 5px 14px;
+    border-image-slice: 16 42 fill;
+    border-image-repeat: stretch;
+    background: transparent;
+    box-shadow: none;
+    padding: 0 4px;
+  }
+
+  .hearts {
+    display: flex; align-items: center; gap: 2px;
+    font-size: 15px; letter-spacing: 1px;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.65));
+    white-space: nowrap;
+  }
+  .hearts img.heart-icon-img {
+    width: 18px; height: 18px; object-fit: contain; display: block;
+  }
+
+  .score-bar-panel {
+    flex: 1; min-width: 180px; max-width: 340px;
+    display: flex; flex-direction: column; justify-content: center; gap: 3px;
+  }
+  .score-bar-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 0 4px;
+    font-size: 11px; font-weight: 900; color: #fde047;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.95);
+  }
+  .score-bar-track-wrap {
+    position: relative;
+    width: 100%;
+    height: 16px;
+    display: flex;
+    align-items: center;
+    padding: 0 6px;
+    border-radius: 6px;
+    background: rgba(8, 12, 28, 0.85);
+    border: 1px solid rgba(212, 175, 55, 0.55);
+  }
+  .score-bar-track-wrap.nine-slice-bar {
+    border-style: solid;
+    border-width: 4px 14px;
+    border-image-slice: 16 42 fill;
+    border-image-repeat: stretch;
+    background: transparent;
+    padding: 0;
+  }
+  .score-bar-track {
+    position: relative;
+    width: 100%; height: 8px;
+    background: rgba(15, 23, 42, 0.92);
+    border-radius: 99px;
+    overflow: visible;
+  }
+  .score-bar-fill {
+    height: 100%; width: 0%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #38bdf8, #a855f7, #facc15);
+    transition: width 0.25s ease-out;
+  }
+  .trophy-node {
+    position: absolute; top: 50%; transform: translate(-50%, -50%);
+    font-size: 13px; line-height: 1;
+    filter: grayscale(1) brightness(0.55);
+    transition: transform 0.25s cubic-bezier(0.2, 1.5, 0.4, 1), filter 0.25s;
+    z-index: 2;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .trophy-node img {
+    width: 22px; height: 22px; object-fit: contain; display: block;
+  }
+  .trophy-node.earned {
+    filter: none;
+    transform: translate(-50%, -50%) scale(1.25);
+  }
+
+  .controls-group { display: flex; gap: 5px; align-items: center; flex-wrap: nowrap; flex-shrink: 0; }
+  select.lesson-select {
+    background: rgba(15, 23, 42, 0.92); color: #e0e7ff;
+    border: 1px solid rgba(212, 175, 55, 0.5); border-radius: 7px;
+    padding: 4px 8px; font-size: 12px; font-weight: 700; cursor: pointer;
+    max-width: 165px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  button.ui-btn {
+    background: rgba(15, 23, 42, 0.92); color: #e0e7ff;
+    border: 1px solid rgba(212, 175, 55, 0.5); border-radius: 7px;
+    padding: 4px 8px; font-size: 12px; font-weight: 800; cursor: pointer;
+    white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  }
+  button.ui-btn:hover { border-color: #fde047; color: #fff; }
+  button.ui-btn:active { transform: scale(0.95); }
+  button.ui-btn.has-img-btn {
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    height: 30px;
+  }
+  button.ui-btn.has-img-btn img {
+    height: 30px; width: auto; object-fit: contain; display: block;
+    filter: drop-shadow(0 2px 5px rgba(0,0,0,0.55));
+  }
+
+  #promptBanner {
+    height: 40px;
+    padding: 6px 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: linear-gradient(180deg, rgba(26, 31, 74, 0.93) 0%, rgba(16, 20, 52, 0.96) 100%);
+    transition: all 0.25s;
+  }
+  #promptBanner.fever-banner {
+    background: linear-gradient(135deg, rgba(180, 83, 9, 0.95), rgba(190, 18, 60, 0.95));
+    border-color: #fde047;
+    box-shadow: 0 0 18px rgba(250, 204, 21, 0.65);
+  }
+  .prompt-tag {
+    display: inline-block;
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: #fff;
+    border: 1px solid rgba(254, 240, 138, 0.45);
+    font-size: 11px; font-weight: 900; padding: 2px 8px; border-radius: 5px;
+    white-space: nowrap;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.6);
+  }
+  #promptBanner.fever-banner .prompt-tag {
+    background: linear-gradient(135deg, #fde047, #f59e0b);
+    color: #450a0a;
+    text-shadow: none;
+  }
+  #promptText {
+    font-size: 14.5px; font-weight: 800; color: #fff; line-height: 1.3;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.92);
+  }
+
+  .sub-status-row {
+    display: grid;
+    grid-template-columns: minmax(130px, 1fr) auto minmax(140px, 1fr);
+    align-items: center;
+    gap: 10px;
+    height: 40px;
+    padding: 4px 16px;
+    pointer-events: auto;
+    overflow: visible;
+    z-index: 25;
+  }
+  .sub-left, .sub-mid, .sub-right-items {
+    display: flex; align-items: center; gap: 8px; min-width: 0;
+  }
+  .sub-left {
+    position: relative;
+    justify-content: flex-start;
+    overflow: visible;
+    z-index: 30;
+  }
+  .sub-mid {
+    justify-content: center;
+    white-space: nowrap;
+  }
+  .sub-right-items {
+    justify-content: flex-end;
+    gap: 6px;
+  }
+
+  .pill-badge {
+    background: rgba(30, 41, 82, 0.85);
+    border: 1px solid rgba(212, 175, 55, 0.65);
+    color: #fef3c7; padding: 2px 10px; border-radius: 6px;
+    font-size: 12px; font-weight: 900; transition: all 0.22s cubic-bezier(.2,1.5,.4,1); white-space: nowrap;
+    display: inline-flex; align-items: center; justify-content: center;
+    transform-origin: left center;
+    pointer-events: none;
+  }
+  .pill-badge.has-combo-gif {
+    position: relative;
+    z-index: 35;
+    background: transparent !important;
+    background-image: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    overflow: visible;
+  }
+  .pill-badge.has-combo-gif img.combo-gif-img {
+    width: auto;
+    max-width: none;
+    object-fit: contain;
+    display: block;
+    transition: height 0.22s cubic-bezier(.2,1.5,.4,1), filter 0.22s ease;
+  }
+
+  .pill-badge.has-combo-gif.combo-tier-sm { height: 44px; margin-left: -4px; }
+  .pill-badge.has-combo-gif.combo-tier-sm img.combo-gif-img {
+    height: 44px;
+    filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.8));
+  }
+  .pill-badge:not(.has-combo-gif).combo-tier-sm { font-size: 13px; padding: 3px 11px; }
+
+  .pill-badge.has-combo-gif.combo-tier-md { height: 62px; margin-left: -6px; }
+  .pill-badge.has-combo-gif.combo-tier-md img.combo-gif-img {
+    height: 62px;
+    filter: drop-shadow(0 4px 12px rgba(245, 158, 11, 0.65)) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.85));
+  }
+  .pill-badge:not(.has-combo-gif).combo-tier-md {
+    font-size: 15.5px; padding: 5px 14px;
+    box-shadow: 0 4px 14px rgba(245, 158, 11, 0.75);
+  }
+
+  .pill-badge.has-combo-gif.combo-tier-lg { height: 82px; margin-left: -8px; }
+  .pill-badge.has-combo-gif.combo-tier-lg img.combo-gif-img {
+    height: 82px;
+    filter: drop-shadow(0 0 16px rgba(250, 204, 21, 0.9)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.9));
+  }
+  .pill-badge:not(.has-combo-gif).combo-tier-lg {
+    font-size: 18px; padding: 6px 16px;
+    box-shadow: 0 0 20px rgba(250, 204, 21, 0.9);
+  }
+
+  .combo-pop-anim { animation: comboPop 0.3s cubic-bezier(.2,1.65,.4,1); }
+  @keyframes comboPop {
+    0%   { transform: scale(0.68); }
+    55%  { transform: scale(1.22); }
+    100% { transform: scale(1); }
+  }
+  .pill-badge.fever {
+    background-image: linear-gradient(135deg, #f59e0b, #ef4444);
+    border-color: #fef08a; color: #fff;
+    box-shadow: 0 0 12px rgba(245, 158, 11, 0.85);
+    transform: scale(1.05);
+  }
+  .pill-badge.slowmo {
+    background-image: linear-gradient(135deg, rgba(56, 189, 248, 0.35), rgba(14, 116, 144, 0.55));
+    border-color: #7dd3fc; color: #e0f2fe;
+  }
+
+  .fever-gauge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(15, 23, 42, 0.88);
+    border: 1px solid rgba(251, 191, 36, 0.65);
+    border-radius: 6px; padding: 2px 10px;
+    font-size: 11.5px; font-weight: 900; color: #fde68a;
+  }
+  .fever-gauge.active {
+    background: linear-gradient(90deg, #e11d48, #f59e0b);
+    border-color: #fef08a; color: #fff;
+    box-shadow: 0 0 12px rgba(245, 158, 11, 0.85);
+  }
+  .fever-mini-track {
+    width: 60px; height: 7px; border-radius: 99px;
+    background: rgba(0,0,0,0.5); overflow: hidden; border: 1px solid rgba(255,255,255,0.25);
+  }
+  .fever-mini-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #34d399, #fde047, #f43f5e);
+    transition: width 0.2s ease;
+  }
+  .gimmick-legend {
+    font-size: 11px; font-weight: 800; color: #fde68a; white-space: nowrap;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.95);
+  }
+
+  .hud-right { pointer-events: none; }
+  #rpgBattleBox {
+    position: relative;
+    width: 100%;
+    height: 138px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    border: 1.5px solid #d4af37;
+    overflow: hidden;
+    background-color: #120d2b;
+    background-size: cover;
+    background-position: center;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.6), inset 0 0 0 1px rgba(125, 211, 252, 0.25);
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  #rpgBattleBox.has-frame { border-color: transparent; }
+  #rpgBattleBox.hit-good {
+    border-color: #fde047;
+    box-shadow: 0 0 24px rgba(250, 204, 21, 0.85);
+  }
+  #rpgBattleBox.hit-bad {
+    border-color: #f43f5e;
+    box-shadow: 0 0 26px rgba(244, 63, 94, 0.92);
+  }
+  .battle-frame-overlay {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: fill; pointer-events: none; z-index: 12;
+  }
+  .battle-bg-overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(10, 8, 28, 0.56) 0%, rgba(10, 8, 28, 0.16) 50%, rgba(10, 8, 28, 0.62) 100%);
+    z-index: 1; pointer-events: none;
+  }
+  .battle-hud {
+    position: relative; z-index: 5;
+    padding: 6px 12px 2px;
+    display: flex; flex-direction: column; gap: 3px;
+  }
+  .battle-title-row {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11.5px; font-weight: 900; color: #fef08a;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.95);
+  }
+  .battle-hp-track {
+    width: 100%; height: 8px;
+    background: rgba(0,0,0,0.55); border-radius: 99px;
+    border: 1px solid rgba(255,255,255,0.28); overflow: hidden;
+  }
+  .battle-hp-fill {
+    height: 100%; width: 100%;
+    background: linear-gradient(90deg, #ef4444, #f59e0b, #fde047);
+    transition: width 0.24s ease-out;
+  }
+  .battle-stage {
+    position: absolute; inset: 32px 10px 4px; z-index: 4;
+    display: flex; align-items: flex-end; justify-content: space-between;
+    pointer-events: none;
+  }
+  .fighter-slot {
+    position: relative; width: 108px; height: 94px;
+    display: flex; align-items: flex-end; justify-content: center;
+    transition: transform 0.16s ease;
+  }
+  .fighter-slot img.sprite-gif {
+    width: 100%; height: 100%; object-fit: contain;
+    filter: drop-shadow(0 4px 8px rgba(0,0,0,0.75));
+  }
+  .sprite-fallback {
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+    animation: idleFloat 2s ease-in-out infinite;
+  }
+  .sprite-fallback .emoji-char {
+    font-size: 46px; line-height: 1;
+    filter: drop-shadow(0 4px 10px rgba(0,0,0,0.8));
+  }
+  .sprite-fallback .char-tag {
+    margin-top: 2px; font-size: 10px; font-weight: 900;
+    background: rgba(15, 23, 42, 0.85); color: #e2e8f0;
+    padding: 1px 6px; border-radius: 99px; border: 1px solid rgba(255,255,255,0.25);
+  }
+  @keyframes idleFloat {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-5px); }
+  }
+  .fighter-slot.cast-right { transform: translateX(14px) scale(1.08); }
+  .fighter-slot.cast-left  { transform: translateX(-14px) scale(1.08); }
+  .fighter-slot.hurt-flash { animation: fighterHurt 0.42s ease-in-out; }
+  @keyframes fighterHurt {
+    0%, 100% { transform: translateX(0); filter: brightness(1); }
+    20% { transform: translateX(-8px) rotate(-6deg); filter: brightness(2.0); }
+    45% { transform: translateX(8px) rotate(6deg); filter: brightness(1.6); }
+    70% { transform: translateX(-5px); filter: brightness(1.25); }
+  }
+  #battleFxLayer { position: absolute; inset: 0; z-index: 8; pointer-events: none; overflow: hidden; }
+  .wave-projectile {
+    position: absolute; top: 58%; transform: translate(-50%, -50%);
+    width: 78px; height: 78px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .wave-projectile img {
+    max-width: 100%; max-height: 100%; object-fit: contain;
+    filter: drop-shadow(0 0 12px rgba(255,255,255,0.85));
+  }
+  .wave-fallback-good {
+    width: 56px; height: 22px; border-radius: 99px;
+    background: linear-gradient(90deg, rgba(56,189,248,0.1), #38bdf8, #fde047, #ffffff);
+    box-shadow: 0 0 18px #38bdf8, 0 0 28px #fde047;
+  }
+  .wave-fallback-bad {
+    width: 56px; height: 22px; border-radius: 99px;
+    background: linear-gradient(270deg, rgba(244,63,94,0.1), #e11d48, #a855f7, #ffffff);
+    box-shadow: 0 0 18px #f43f5e, 0 0 28px #a855f7;
+  }
+  .wave-fly-right { animation: flyLeftToRight 0.38s cubic-bezier(0.22, 0.85, 0.36, 1) forwards; }
+  .wave-fly-left  { animation: flyRightToLeft 0.38s cubic-bezier(0.22, 0.85, 0.36, 1) forwards; }
+  @keyframes flyLeftToRight {
+    0%   { left: 22%; opacity: 0.4; transform: translate(-50%, -50%) scale(0.65); }
+    25%  { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+    100% { left: 82%; opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+  }
+  @keyframes flyRightToLeft {
+    0%   { left: 78%; opacity: 0.4; transform: translate(-50%, -50%) scale(0.65); }
+    25%  { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+    100% { left: 18%; opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+  }
+  .battle-pop-text {
+    position: absolute; top: 42%; z-index: 10;
+    font-size: 16.5px; font-weight: 900; text-shadow: 0 2px 6px #000;
+    white-space: nowrap;
+    animation: floatUpPop 0.88s ease-out forwards;
+  }
+  @keyframes floatUpPop {
+    0%   { opacity: 1; transform: translate(-50%, 0) scale(0.88); }
+    35%  { opacity: 1; transform: translate(-50%, -14px) scale(1.15); }
+    100% { opacity: 0; transform: translate(-50%, -34px) scale(0.95); }
+  }
+
+  #mainArena {
+    position: fixed;
+    top: 156px; left: 14px; right: 14px; bottom: 12px;
+    z-index: 4;
+    display: grid;
+    grid-template-columns: 1fr 336px;
+    gap: 10px;
+    min-height: 0;
+  }
+
+  .field-stage {
+    position: relative;
+    height: 100%; min-height: 0;
+    background: linear-gradient(180deg, rgba(16, 44, 32, 0.72) 0%, rgba(10, 28, 20, 0.84) 100%);
+    border: 2px solid rgba(52, 211, 153, 0.42);
+    border-radius: 18px;
+    padding: 10px 14px 12px;
+    box-shadow: inset 0 0 38px rgba(0,0,0,0.52), 0 8px 24px rgba(0,0,0,0.45);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    gap: 8px 14px;
+    overflow: hidden;
+    transition: border-color 0.25s, box-shadow 0.25s;
+  }
+  body.has-page-bg .field-stage {
+    background: linear-gradient(180deg, rgba(16, 44, 32, 0.52) 0%, rgba(10, 28, 20, 0.68) 100%);
+  }
+  .field-stage.fever-mode {
+    border-color: #fde047;
+    box-shadow: inset 0 0 54px rgba(245, 158, 11, 0.38), 0 0 28px rgba(251, 146, 60, 0.68);
+    background: linear-gradient(180deg, rgba(92, 35, 6, 0.72) 0%, rgba(46, 16, 53, 0.84) 100%);
+  }
+
+  #feverAnnounce {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.5);
+    z-index: 30; pointer-events: none;
+    background: linear-gradient(135deg, #f59e0b, #e11d48);
+    border: 3px solid #fef08a; border-radius: 20px;
+    padding: 12px 26px; text-align: center;
+    box-shadow: 0 10px 35px rgba(0,0,0,0.85), 0 0 32px rgba(253, 224, 71, 0.9);
+    opacity: 0;
+  }
+  #feverAnnounce.show {
+    animation: feverBannerPop 1.35s cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
+  }
+  @keyframes feverBannerPop {
+    0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.45) rotate(-4deg); }
+    18%  { opacity: 1; transform: translate(-50%, -50%) scale(1.08) rotate(2deg); }
+    75%  { opacity: 1; transform: translate(-50%, -50%) scale(1.0) rotate(0deg); }
+    100% { opacity: 0; transform: translate(-50%, -62%) scale(0.95); }
+  }
+  .fa-title { font-size: 24px; font-weight: 900; color: #fef08a; text-shadow: 0 2px 6px #000; }
+  .fa-sub   { font-size: 13.5px; font-weight: 900; color: #fff; margin-top: 3px; }
+
+  .burrow-cell {
+    position: relative;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .burrow-back {
+    position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%);
+    width: 86%; height: 32px;
+    background: radial-gradient(ellipse at center, #050a08 35%, #122119 85%, #1e3a2b 100%);
+    border-radius: 50%;
+    border: 2.5px solid rgba(52, 211, 153, 0.32);
+    box-shadow: inset 0 8px 16px rgba(0,0,0,0.95), 0 4px 10px rgba(0,0,0,0.5);
+    z-index: 1; pointer-events: none;
+  }
+  .burrow-cell.has-custom-hole .burrow-back,
+  .burrow-cell.has-custom-hole .burrow-front-lip {
+    display: none !important;
+  }
+  .burrow-custom-img {
+    position: absolute; bottom: 0px; left: 50%; transform: translateX(-50%);
+    width: 88%; height: 52px; object-fit: fill;
+    z-index: 2; pointer-events: none; display: none;
+    filter: drop-shadow(0 6px 10px rgba(0,0,0,0.65));
+  }
+  .burrow-front-lip {
+    position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 90%; height: 16px;
+    background: linear-gradient(180deg, #3b2a1e 0%, #241810 65%, #140d08 100%);
+    border-radius: 0 0 50% 50% / 0 0 100% 100%;
+    border-top: 2px solid #6b4e38;
+    z-index: 6; pointer-events: none;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.55);
+  }
+
+  .pop-mask {
+    position: relative;
+    width: 100%; height: calc(100% - 6px);
+    overflow: hidden;
+    z-index: 4;
+    display: flex; align-items: flex-end; justify-content: center;
+    padding-bottom: 10px;
+  }
+
+  .mole-actor {
+    position: relative;
+    width: 94%; max-width: 245px;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+    transform: translateY(118%);
+    opacity: 0;
+    transition: transform 0.20s cubic-bezier(0.22, 1.28, 0.36, 1), opacity 0.12s ease;
+    pointer-events: none;
+  }
+  .burrow-cell.state-up .mole-actor {
+    transform: translateY(0%);
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .burrow-cell.state-hit-good .mole-actor {
+    transform: translateY(10%) scale(1.16, 0.78) rotate(-4deg);
+    opacity: 1;
+    transition: transform 0.11s ease-out;
+  }
+  .burrow-cell.state-hit-bad .mole-actor {
+    transform: translateY(-4%) scale(1.08);
+    opacity: 1;
+    animation: badWobble 0.38s ease-in-out;
+  }
+  .burrow-cell.state-taunt .mole-actor {
+    transform: translateY(-4%) scale(1.04);
+    opacity: 1;
+    animation: tauntWiggle 0.42s ease-in-out infinite alternate;
+  }
+  @keyframes badWobble {
+    0%, 100% { transform: translateY(-4%) rotate(0deg); }
+    25% { transform: translateY(-6%) rotate(-8deg); }
+    50% { transform: translateY(-4%) rotate(8deg); }
+    75% { transform: translateY(-5%) rotate(-5deg); }
+  }
+  @keyframes tauntWiggle {
+    0%   { transform: translateY(-2%) rotate(-6deg) scale(1.03); }
+    100% { transform: translateY(-8%) rotate(6deg) scale(1.06); }
+  }
+
+  .speech-bubble {
+    position: absolute; top: -4px; right: 2px; z-index: 12;
+    background: #fff; color: #0f172a;
+    border: 2px solid #0f172a; border-radius: 12px;
+    padding: 2px 8px; font-size: 11px; font-weight: 900;
+    white-space: nowrap;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.5);
+    opacity: 0; transform: scale(0.6);
+    transition: all 0.16s cubic-bezier(0.22, 1.35, 0.36, 1);
+    pointer-events: none;
+  }
+  .speech-bubble.show { opacity: 1; transform: scale(1); }
+  .speech-bubble.taunt-style { background: #fef08a; border-color: #ea580c; color: #9a3412; }
+  .speech-bubble.ouch-style  { background: #e0f2fe; border-color: #0284c7; color: #0c4a6e; }
+  .speech-bubble.trap-style  { background: #ffe4e6; border-color: #e11d48; color: #881337; }
+
+  .monster-visual {
+    position: relative;
+    width: 96px; height: 68px;
+    display: flex; align-items: flex-end; justify-content: center;
+    margin-bottom: -9px;
+    z-index: 4;
+  }
+  .mole-actor.has-sprite-board .monster-visual {
+    width: 100%;
+    height: 132px;
+    margin-bottom: 0;
+  }
+  .mole-actor.has-sprite-board .sign-holder {
+    position: absolute;
+    bottom: 4px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 82%;
+    min-height: 44px;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 4px 8px;
+  }
+  .mole-actor.has-sprite-board .paw {
+    display: none !important;
+  }
+  .mole-actor.has-sprite-board .sign-text {
+    color: #fffbeb;
+    font-size: clamp(13px, 1.35vw, 15.5px);
+    text-shadow:
+      0 1px 0 #3b1d08,
+      0 -1px 0 #3b1d08,
+      1px 0 0 #3b1d08,
+      -1px 0 0 #3b1d08,
+      0 2px 5px rgba(0, 0, 0, 0.92);
+  }
+  .mole-actor.has-sprite-board.gold-sign .sign-holder {
+    background: radial-gradient(ellipse at center, rgba(250, 204, 21, 0.36) 0%, transparent 75%) !important;
+    box-shadow: 0 0 16px rgba(250, 204, 21, 0.85) !important;
+    border-radius: 10px;
+  }
+  .mole-actor.has-sprite-board.fever-trap .sign-holder {
+    background: repeating-linear-gradient(
+      -45deg,
+      rgba(159, 18, 57, 0.86),
+      rgba(159, 18, 57, 0.86) 8px,
+      rgba(190, 18, 60, 0.86) 8px,
+      rgba(190, 18, 60, 0.86) 16px
+    ) !important;
+    border: 2px solid #fda4af !important;
+    border-radius: 8px;
+  }
+  .burrow-cell.state-up .monster-visual {
+    animation: monsterPeekBob 1.3s ease-in-out infinite;
+  }
+  @keyframes monsterPeekBob {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-3px); }
+  }
+  .monster-visual svg {
+    width: 100%; height: 100%; overflow: visible;
+    filter: drop-shadow(0 4px 6px rgba(0,0,0,0.55));
+  }
+  .monster-visual img.custom-mole-sprite {
+    width: 100%; height: 100%; object-fit: contain; object-position: bottom center;
+    filter: drop-shadow(0 4px 8px rgba(0,0,0,0.68));
+  }
+
+  .sign-holder {
+    position: relative; z-index: 5;
+    width: 100%;
+    min-height: 48px;
+    background: linear-gradient(180deg, #fef3c7 0%, #fde68a 65%, #f59e0b 100%);
+    border: 3px solid #78350f;
+    border-radius: 11px;
+    padding: 5px 9px;
+    display: flex; align-items: center; justify-content: center;
+    text-align: center;
+    box-shadow: 0 5px 12px rgba(0,0,0,0.55), inset 0 2px 4px rgba(255,255,255,0.75);
+    transition: transform 0.18s, opacity 0.18s, background 0.18s, border-color 0.18s;
+  }
+  .mole-actor.gold-sign .sign-holder {
+    background: linear-gradient(180deg, #fffbeb 0%, #fef08a 55%, #eab308 100%);
+    border-color: #ca8a04;
+    box-shadow: 0 0 16px rgba(250, 204, 21, 0.85), 0 5px 12px rgba(0,0,0,0.5);
+  }
+  .gold-badge {
+    position: absolute; top: -10px; left: 8px;
+    background: linear-gradient(135deg, #f59e0b, #ea580c);
+    color: #fff; font-size: 10px; font-weight: 900;
+    padding: 1px 6px; border-radius: 99px; border: 1.5px solid #fef08a;
+    display: none;
+  }
+  .mole-actor.gold-sign .gold-badge { display: inline-block; }
+
+  .mole-actor.fever-trap .sign-holder {
+    background: repeating-linear-gradient(
+      -45deg,
+      #9f1239,
+      #9f1239 10px,
+      #be123c 10px,
+      #be123c 20px
+    ) !important;
+    border: 3px solid #fda4af !important;
+    box-shadow: 0 0 16px rgba(244, 63, 94, 0.85) !important;
+    animation: trapPulse 0.45s infinite alternate;
+  }
+  @keyframes trapPulse {
+    from { transform: scale(0.98); }
+    to   { transform: scale(1.02); }
+  }
+  @keyframes trapPulseCentered {
+    from { transform: translateX(-50%) scale(0.98); }
+    to   { transform: translateX(-50%) scale(1.01); }
+  }
+  .mole-actor.has-sprite-board.fever-trap .sign-holder {
+    animation: trapPulseCentered 0.45s infinite alternate !important;
+  }
+  .mole-actor.fever-trap .sign-text {
+    color: #fff !important;
+    text-shadow: 0 1px 4px #000;
+  }
+  .fever-warn-badge {
+    position: absolute; top: -11px; right: 6px;
+    background: #fef08a; color: #881337;
+    font-size: 10px; font-weight: 900;
+    padding: 1px 6px; border-radius: 99px; border: 1.5px solid #881337;
+    display: none;
+  }
+  .mole-actor.fever-trap .fever-warn-badge { display: inline-block; }
+
+  .paw {
+    position: absolute; top: -7px;
+    width: 17px; height: 13px;
+    border-radius: 10px 10px 6px 6px;
+    border: 2px solid rgba(0,0,0,0.45);
+    z-index: 6;
+  }
+  .paw.left  { left: 16px; transform: rotate(-12deg); }
+  .paw.right { right: 16px; transform: rotate(12deg); }
+
+  .sign-text {
+    font-size: clamp(13px, 1.4vw, 15.5px);
+    font-weight: 900; color: #271507; line-height: 1.25;
+    word-break: break-word;
+  }
+
+  .burrow-cell.state-hit-good .mole-actor:not(.has-sprite-board) .sign-holder {
+    transform: translateY(16px) rotate(10deg) scale(0.92);
+    opacity: 0.35;
+  }
+  .burrow-cell.state-hit-bad .mole-actor:not(.has-sprite-board) .sign-holder {
+    background: linear-gradient(180deg, #fecdd3, #fb7185);
+    border-color: #9f1239;
+    transform: rotate(-4deg);
+  }
+  .burrow-cell.state-taunt .mole-actor:not(.has-sprite-board) .sign-holder {
+    transform: translateY(14px) rotate(-7deg) scale(0.9);
+    opacity: 0.45;
+  }
+  .burrow-cell.state-hit-good .mole-actor.has-sprite-board .sign-holder,
+  .burrow-cell.state-hit-bad .mole-actor.has-sprite-board .sign-holder,
+  .burrow-cell.state-taunt .mole-actor.has-sprite-board .sign-holder {
+    transform: translateX(-50%) !important;
+  }
+
+  .bonk-fx {
+    position: absolute; top: 18%; left: 50%; transform: translate(-50%, -50%) scale(0.4);
+    z-index: 15; pointer-events: none;
+    font-size: 19px; font-weight: 900;
+    text-shadow: 0 2px 6px #000;
+    opacity: 0;
+  }
+  .bonk-fx.pop { animation: bonkPop 0.50s ease-out forwards; }
+  @keyframes bonkPop {
+    0%   { opacity: 1; transform: translate(-50%, 0) scale(0.7) rotate(-8deg); }
+    35%  { opacity: 1; transform: translate(-50%, -18px) scale(1.22) rotate(5deg); }
+    100% { opacity: 0; transform: translate(-50%, -42px) scale(0.95) rotate(0deg); }
+  }
+
+  .intel-panel {
+    height: 100%; min-height: 0;
+    background: linear-gradient(180deg, rgba(16, 22, 48, 0.90) 0%, rgba(10, 15, 34, 0.94) 100%);
+    border: 1.5px solid rgba(212, 175, 55, 0.65);
+    border-radius: 16px;
+    padding: 10px 12px;
+    display: flex; flex-direction: column; gap: 8px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.55);
+  }
+  .intel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid rgba(212, 175, 55, 0.25);
+    padding-bottom: 6px;
+  }
+  .intel-title { font-size: 13.5px; font-weight: 900; color: #fde68a; }
+  .intel-sub   { font-size: 11px; font-weight: 800; color: #94a3b8; }
+
+  .log-feed {
+    flex: 1; min-height: 0; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 6px;
+    padding-right: 2px;
+  }
+  .log-item {
+    border-radius: 9px; padding: 6px 9px;
+    font-size: 12px; font-weight: 800; line-height: 1.35;
+    animation: logSlide 0.22s ease-out;
+  }
+  @keyframes logSlide {
+    from { opacity: 0; transform: translateY(-6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .log-item.good {
+    background: rgba(16, 185, 129, 0.18); border: 1px solid rgba(52, 211, 153, 0.45); color: #a7f3d0;
+  }
+  .log-item.bad {
+    background: rgba(244, 63, 94, 0.20); border: 1px solid rgba(251, 113, 133, 0.5); color: #fecdd3;
+  }
+  .log-item.taunt {
+    background: rgba(245, 158, 11, 0.18); border: 1px solid rgba(251, 191, 36, 0.45); color: #fde68a;
+  }
+
+  .rule-tip {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(212, 175, 55, 0.28);
+    border-radius: 10px; padding: 7px 9px;
+    font-size: 11px; color: #cbd5e1; line-height: 1.45; font-weight: 700;
+  }
+
+  #feedbackToast {
+    position: fixed; top: 152px; left: 50%; transform: translateX(-50%);
+    z-index: 30; padding: 6px 18px; border-radius: 99px;
+    font-size: 13.5px; font-weight: 900; white-space: nowrap; max-width: 88vw;
+    overflow: hidden; text-overflow: ellipsis;
+    pointer-events: none; opacity: 0; transition: opacity 0.18s;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.75);
+  }
+  #feedbackToast.show { opacity: 1; }
+  #feedbackToast.good   { background: rgba(16, 185, 129, 0.96); border: 2px solid #a7f3d0; color: #fff; }
+  #feedbackToast.purify { background: linear-gradient(135deg, #f59e0b, #6366f1); border: 2px solid #fef08a; color: #fff; }
+  #feedbackToast.bad    { background: rgba(225, 29, 72, 0.96); border: 2px solid #fecdd3; color: #fff; }
+
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(2, 6, 23, 0.86);
+    z-index: 60; display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-card {
+    background: #1e293b; border: 2px solid #818cf8; border-radius: 20px;
+    max-width: 580px; width: 100%; max-height: 90vh; overflow-y: auto;
+    padding: 24px; text-align: center;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.85);
+  }
+  .modal-card h2 { font-size: 24px; color: #a5b4fc; margin-bottom: 10px; }
+  .modal-card p { font-size: 15px; line-height: 1.6; color: #e2e8f0; margin-bottom: 14px; }
+  .end-banner-img-wrap {
+    display: none;
+    justify-content: center;
+    margin-bottom: 10px;
+  }
+  .end-banner-img-wrap img {
+    max-width: 100%;
+    max-height: 150px;
+    object-fit: contain;
+    filter: drop-shadow(0 8px 20px rgba(0,0,0,0.5));
+  }
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px;
+  }
+  .stat-cell {
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(129,140,248,0.3);
+    border-radius: 10px; padding: 8px 4px;
+  }
+  .stat-val { font-size: 19px; font-weight: 900; color: #fde047; }
+  .stat-lbl { font-size: 10.5px; color: #cbd5e1; margin-top: 2px; }
+  .scroll-box {
+    background: rgba(99, 102, 241, 0.14); border-left: 4px solid #818cf8;
+    padding: 12px; border-radius: 8px; text-align: left; font-size: 14px;
+    margin-bottom: 16px; line-height: 1.5;
+  }
+  .primary-btn {
+    background: linear-gradient(135deg, #6366f1, #4f46e5); color: #fff;
+    border: none; border-radius: 12px; padding: 12px 28px; font-size: 16px;
+    font-weight: 900; cursor: pointer; box-shadow: 0 4px 16px rgba(99, 102, 241, 0.5);
+  }
+  .modal-actions-row {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+  .secondary-btn {
+    background: rgba(30, 41, 82, 0.92);
+    color: #e2e8f0;
+    border: 1.5px solid rgba(148, 163, 184, 0.65);
+    border-radius: 12px;
+    padding: 12px 24px;
+    font-size: 15px;
+    font-weight: 900;
+    cursor: pointer;
+  }
+  .secondary-btn:hover {
+    border-color: #fde047;
+    color: #fff;
+  }
+
+  /* 自訂確認彈窗 */
+  #customConfirmOverlay { z-index: 85; }
+  .confirm-dialog-card {
+    position: relative;
+    width: 100%;
+    max-width: 440px;
+    min-height: 245px;
+    border-radius: 20px;
+    background: linear-gradient(180deg, rgba(24, 30, 68, 0.98) 0%, rgba(12, 16, 40, 0.99) 100%);
+    border: 2px solid #d4af37;
+    background-size: 100% 100%;
+    background-position: center;
+    background-repeat: no-repeat;
+    padding: 26px 26px 22px;
+    text-align: center;
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.78);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+  .confirm-dialog-card.has-frame-img {
+    background-color: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    padding: 36px 38px 30px;
+  }
+  .confirm-witch-wrap {
+    width: 84px;
+    height: 84px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 16px;
+    background: rgba(15, 23, 42, 0.55);
+    border: 1px solid rgba(250, 204, 21, 0.35);
+  }
+  .confirm-witch-img {
+    width: 78px;
+    height: 78px;
+    object-fit: contain;
+    display: none;
+  }
+  .confirm-witch-fallback {
+    font-size: 46px;
+    line-height: 1;
+  }
+  .confirm-dialog-title {
+    font-size: 20px;
+    font-weight: 900;
+    color: #fef08a;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+  }
+  .confirm-dialog-msg {
+    font-size: 14.5px;
+    font-weight: 800;
+    color: #f8fafc;
+    line-height: 1.5;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+  }
+  .confirm-dialog-btns {
+    display: flex;
+    gap: 14px;
+    justify-content: center;
+    margin-top: 6px;
+    width: 100%;
+  }
+  .confirm-btn-cancel {
+    background: rgba(30, 41, 82, 0.95);
+    color: #e2e8f0;
+    border: 1.5px solid rgba(148, 163, 184, 0.75);
+    border-radius: 12px;
+    padding: 9px 22px;
+    font-size: 14.5px;
+    font-weight: 900;
+    cursor: pointer;
+  }
+  .confirm-btn-ok {
+    background: linear-gradient(135deg, #6366f1, #4f46e5);
+    color: #ffffff;
+    border: 1.5px solid #fef08a;
+    border-radius: 12px;
+    padding: 9px 22px;
+    font-size: 14.5px;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .shake { animation: screenShake 0.34s ease-in-out; }
+  @keyframes screenShake {
+    0%, 100% { transform: translate(0, 0); }
+    20% { transform: translate(-8px, 4px); }
+    40% { transform: translate(8px, -4px); }
+    60% { transform: translate(-5px, -3px); }
+    80% { transform: translate(5px, 3px); }
+  }
+
+  .audio-popover {
+    position: fixed;
+    top: 58px;
+    right: 18px;
+    width: 248px;
+    background: linear-gradient(180deg, rgba(19, 25, 58, 0.97) 0%, rgba(11, 15, 38, 0.98) 100%);
+    border: 1.5px solid #d4af37;
+    border-radius: 12px;
+    padding: 12px 14px;
+    box-shadow: 0 12px 32px rgba(2, 6, 23, 0.85), inset 0 0 0 1px rgba(125, 211, 252, 0.25);
+    z-index: 95;
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+    pointer-events: auto;
+  }
+  .audio-popover.show { display: flex; }
+  .audio-pop-header {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 13px; font-weight: 900; color: #fde68a;
+    border-bottom: 1px solid rgba(212, 175, 55, 0.28);
+    padding-bottom: 6px;
+  }
+  .audio-slider-row { display: flex; flex-direction: column; gap: 4px; }
+  .audio-slider-label {
+    display: flex; justify-content: space-between;
+    font-size: 12px; font-weight: 800; color: #e2e8f0;
+  }
+  .audio-slider-row input[type="range"] {
+    width: 100%; accent-color: #facc15; cursor: pointer; height: 6px;
+  }
+  .audio-pop-actions { display: flex; justify-content: space-between; gap: 6px; margin-top: 2px; }
+  .audio-pop-btn {
+    flex: 1;
+    background: rgba(30, 41, 82, 0.9);
+    border: 1px solid rgba(212, 175, 55, 0.5);
+    color: #fef3c7;
+    border-radius: 7px;
+    padding: 5px 8px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .audio-pop-btn:hover { border-color: #fde047; color: #fff; }
+
+  @media (max-width: 860px) {
+    #hudTop { grid-template-columns: 1fr; gap: 6px; }
+    .sub-status-row { grid-template-columns: auto 1fr; }
+    .sub-right-items { display: none; }
+    #rpgBattleBox { height: 118px; }
+    .fighter-slot { width: 92px; height: 78px; }
+    #mainArena { top: 215px; grid-template-columns: 1fr; }
+    .intel-panel { display: none; }
+    #feedbackToast { top: 215px; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div id="pageBgOverlay"></div>
+<div id="standaloneFxOverlay"></div>
+
+<div id="hudTop">
+  <div class="hud-left">
+    <div class="top-bar magic-strip" id="topBar">
+      <div class="left-status" id="standaloneHeartsWrap">
+        <div class="hearts" id="heartsDisplay">❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️</div>
+      </div>
+
+      <div class="score-bar-panel" id="scoreBarPanel">
+        <div class="score-bar-header">
+          <span id="scoreLabelText">得分：0</span>
+          <span id="trophyStatusText">目標 🥉 8200 | 🥈 10200 | 🥇 12000</span>
+        </div>
+        <div class="score-bar-track-wrap" id="scoreBarTrackWrap">
+          <div class="score-bar-track">
+            <div class="score-bar-fill" id="scoreBarFill"></div>
+            <span class="trophy-node" id="trophyBronze" style="left:58.5%;" title="銅盃 8,200 分">🥉</span>
+            <span class="trophy-node" id="trophySilver" style="left:72.8%;" title="銀盃 10,200 分">🥈</span>
+            <span class="trophy-node" id="trophyGold"   style="left:85.7%;" title="金盃 12,000 分">🥇</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls-group" id="standaloneControls">
+        <select class="lesson-select" id="lessonSelect" onchange="selectLesson(this.value)"></select>
+        <button class="ui-btn" onclick="toggleAudioPopover(event)" id="standaloneMuteBtn" title="調整音樂與音效音量">🔊</button>
+        <button class="ui-btn" onclick="requestRestartConfirm('replay')" id="btnStandaloneReplay" title="重玩本關">🔄 重玩</button>
+        <button class="ui-btn" onclick="openStandaloneRecords()" id="btnStandaloneRecord" title="遊玩記錄">📜 記錄</button>
+        <button class="ui-btn" onclick="goStandaloneHome()" id="btnStandaloneHome" title="返回首頁">🏠 首頁</button>
+      </div>
+    </div>
+
+    <div class="magic-strip" id="promptBanner">
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <span class="prompt-tag" id="promptTag">🔨 第 2 關・舉牌怪獸群戰</span>
+        <span id="promptText">載入題目中...</span>
+      </div>
+    </div>
+
+    <div class="sub-status-row magic-strip" id="subStatusRow">
+      <div class="sub-left">
+        <div class="pill-badge" id="comboBadge">COMBO 0</div>
+      </div>
+      <div class="sub-mid">
+        <div class="pill-badge slowmo" id="slowmoBadge" style="display:none;">🐢 減速 -30%</div>
+        <div class="fever-gauge" id="feverGauge">
+          <span id="feverLabel">🔥 FEVER 0/4</span>
+          <div class="fever-mini-track"><div class="fever-mini-fill" id="feverFill"></div></div>
+        </div>
+        <span class="gimmick-legend">🌟 1.15x 金牌 ｜ ⚠️ 陷阱勿打</span>
+      </div>
+      <div class="sub-right-items">
+        <button class="ui-btn" onclick="cycleSpeed()" id="speedBtn" title="切換怪獸出沒節奏">⚡ 標準節奏</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud-right">
+    <div id="rpgBattleBox">
+      <div class="battle-bg-overlay"></div>
+      <div class="battle-hud">
+        <div class="battle-title-row">
+          <span id="battleBossName">👺 舉牌大魔王</span>
+          <span id="battleHpText">10000 / 10000 HP</span>
+        </div>
+        <div class="battle-hp-track">
+          <div class="battle-hp-fill" id="battleHpFill"></div>
+        </div>
+      </div>
+
+      <div class="battle-stage">
+        <div class="fighter-slot" id="witchSlot">
+          <img class="sprite-gif" id="witchImg" alt="Witch" style="display:none;">
+          <div class="sprite-fallback" id="witchFallback">
+            <span class="emoji-char">🧙‍♀️</span>
+            <span class="char-tag">魔導法師</span>
+          </div>
+        </div>
+        <div class="fighter-slot" id="monsterSlot">
+          <img class="sprite-gif" id="monsterImg" alt="Monster" style="display:none;">
+          <div class="sprite-fallback" id="monsterFallback">
+            <span class="emoji-char">👺</span>
+            <span class="char-tag">舉牌大魔王</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="battleFxLayer"></div>
+      <img id="battleFrameOverlay" class="battle-frame-overlay" alt="" style="display:none;">
+    </div>
+  </div>
+</div>
+
+<div class="audio-popover" id="standaloneAudioPopover" onclick="event.stopPropagation()">
+  <div class="audio-pop-header">
+    <span>🎚️ 音量控制</span>
+    <button onclick="closeAudioPopover()" style="background:none;border:none;color:#94a3b8;font-size:14px;cursor:pointer;font-weight:900;">✕</button>
+  </div>
+  <div class="audio-slider-row">
+    <div class="audio-slider-label">
+      <span>🎵 背景音樂</span>
+      <span id="bgmVolLabel">22%</span>
+    </div>
+    <input type="range" id="bgmVolSlider" min="0" max="100" value="22" oninput="onBgmVolumeChange(this.value)">
+  </div>
+  <div class="audio-slider-row">
+    <div class="audio-slider-label">
+      <span>🔔 遊戲音效</span>
+      <span id="sfxVolLabel">72%</span>
+    </div>
+    <input type="range" id="sfxVolSlider" min="0" max="100" value="72" oninput="onSfxVolumeChange(this.value)">
+  </div>
+  <div class="audio-pop-actions">
+    <button class="audio-pop-btn" id="popoverMuteToggleBtn" onclick="toggleStandaloneMute()">🔇 全部靜音</button>
+    <button class="audio-pop-btn" onclick="testSfxPreview()">🔊 試聽音效</button>
+  </div>
+</div>
+
+<div id="feedbackToast"></div>
+
+<div id="mainArena">
+  <div class="field-stage" id="fieldStage">
+    <div id="feverAnnounce">
+      <div class="fa-title">🔥 FEVER TIME 怪獸狂湧！</div>
+      <div class="fa-sub">全場最多 7 隻怪獸齊出・紅條「⚠️ 陷阱勿打」已標記，連點收割！</div>
+    </div>
+  </div>
+
+  <div class="intel-panel">
+    <div class="intel-header">
+      <span class="intel-title">📋 即時考點戰報</span>
+      <span class="intel-sub" id="hitsCounter">命中：0 ｜ FEVER：0次 ｜ 逃脫：0</span>
+    </div>
+    <div class="log-feed" id="logFeed"></div>
+    <div class="rule-tip">
+      🔥 <b>連對 4 隻啟動 FEVER TIME：</b>全場同時狂湧最多 7 隻怪獸！<br>
+      ⚠️ <b>FEVER 紅條警告牌：</b>狂熱時段陷阱怪亮起紅條警告，盡情連點收割！<br>
+      🐢 <b>動態護航：</b>連扣 2 血自動減速 30%，連打對 2 隻恢復常速！
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="startModal" style="display:none;">
+  <div class="modal-card">
+    <h2>🔨 第 2 關・舉牌怪獸狂熱痛擊戰</h2>
+    <p style="text-align:left; font-size:14px;">
+      • <b>快眼痛擊正解：</b>點擊舉起「<b>正確概念牌子</b>」的小怪獸發動魔法痛擊，放過或避開「干擾陷阱牌」！<br><br>
+      • <b>🔥 FEVER TIME 狂熱收割：</b>連續打對 4 隻怪獸啟動狂熱模式，全場同時湧出最多 7 隻怪獸，陷阱牌會亮起醒目「<b>⚠️ 陷阱勿打</b>」紅條警告！<br><br>
+      • <b>🌟 金牌怪獸 ＆ 智能護航：</b>點擊發光金牌怪獸造成更高傷害與加分；若連扣 2 顆心，怪獸出洞速度會自動減慢 30%，連對 2 隻恢復常速。
+    </p>
+    <button class="primary-btn" onclick="dismissStartModal()">⚔️ 開始痛擊破陣</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="endModal" style="display:none;">
+  <div class="modal-card">
+    <div class="end-banner-img-wrap" id="endBannerWrap"></div>
+    <h2 id="endTitle">🎉 10000 HP 魔王徹底擊破！</h2>
+    <p id="endDesc"></p>
+    <div class="stats-grid">
+      <div class="stat-cell">
+        <div class="stat-val" id="statScore">0</div>
+        <div class="stat-lbl">本關總積分</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-val" id="statDuration">60s</div>
+        <div class="stat-lbl">通關耗時</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-val" id="statHits">0</div>
+        <div class="stat-lbl">精準痛擊</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-val" id="statCombo">0</div>
+        <div class="stat-lbl">最高連擊</div>
+      </div>
+    </div>
+    <div class="scroll-box" id="scrollSummary"></div>
+    <div class="modal-actions-row">
+      <button class="primary-btn" id="btnEndReplay" onclick="requestRestartConfirm('practiceEnd')">🔄 再戰一局</button>
+      <button class="secondary-btn" id="btnEndHome" onclick="goStandaloneHome()">🏠 返回首頁</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="recordsModal" style="display:none;">
+  <div class="modal-card">
+    <h2>📜 遊玩記錄與戰績摘要</h2>
+    <div id="standaloneRecordsBody" style="text-align:left; font-size:14px; line-height:1.7; margin-bottom:16px;"></div>
+    <button class="primary-btn" onclick="closeStandaloneRecords()">關閉返回</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="customConfirmOverlay" style="display:none;">
+  <div class="confirm-dialog-card" id="customConfirmCard" onclick="event.stopPropagation()">
+    <div class="confirm-witch-wrap">
+      <img class="confirm-witch-img" id="confirmWitchImg" alt="小魔女">
+      <span class="confirm-witch-fallback" id="confirmWitchFallback">🧙‍♀️</span>
+    </div>
+    <div class="confirm-dialog-title" id="customConfirmTitle">確認操作</div>
+    <div class="confirm-dialog-msg" id="customConfirmMsg">確定要執行此操作嗎？</div>
+    <div class="confirm-dialog-btns">
+      <button type="button" class="confirm-btn-cancel" id="customConfirmCancelBtn" onclick="resolveCustomConfirm(false)">取消</button>
+      <button type="button" class="confirm-btn-ok" id="customConfirmOkBtn" onclick="resolveCustomConfirm(true)">確定</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const isEmbedded = window.self !== window.top;
+if (isEmbedded) {
+  document.body.classList.add("embedded");
+  document.getElementById("standaloneControls").style.display = "none";
+}
+
+const DEFAULT_BATTLE_ASSETS = {
+  bg: "./assets/bg/stage2_mole_box_bg.png",
+  frame: "",
+  witchIdle: "./assets/sprites/witch_idle.gif",
+  witchHurt: "./assets/sprites/witch_hurt.gif",
+  witchWave: "./assets/fx/witch_wave.gif",
+  monsterIdle: "./assets/sprites/monster_mole.gif",
+  monsterHurt: "./assets/sprites/monster_mole_hurt.gif",
+  monsterWave: "./assets/fx/monster_mole_wave.gif"
+};
+
+const DEFAULT_SCENE_ASSETS = {
+  pageBg: "./assets/bg/stage2_mole_page_bg.png",
+  holeImg: "./assets/sprites/mole_hole.png",
+  moleNormalList: [
+    "./assets/sprites/mole_normal_1.png",
+    "./assets/sprites/mole_normal_2.png",
+    "./assets/sprites/mole_normal_3.png",
+    "./assets/sprites/mole_normal_4.png",
+    "./assets/sprites/mole_normal_5.png"
+  ],
+  moleHitList: [
+    "./assets/sprites/mole_hit_1.png",
+    "./assets/sprites/mole_hit_2.png",
+    "./assets/sprites/mole_hit_3.png"
+  ],
+  moleTauntList: [
+    "./assets/sprites/mole_taunt_1.png",
+    "./assets/sprites/mole_taunt_2.png",
+    "./assets/sprites/mole_taunt_3.png",
+    "./assets/sprites/mole_taunt_4.png"
+  ],
+  confirmDialogFrame: "./assets/images/ui/confirm_dialog_frame.png",
+  witchConfirmPracticeEnd: "./assets/images/ui/witch_confirm_practice_end.png",
+  witchConfirmReplay: "./assets/images/ui/witch_confirm_replay.png",
+  witchConfirmHome: "./assets/images/ui/witch_confirm_home.png"
+};
+
+function normalizeAssetList(val, fallbackList) {
+  if (Array.isArray(val) && val.length > 0) return val.filter(Boolean);
+  if (typeof val === "string" && val.trim()) return [val.trim()];
+  return [...fallbackList];
+}
+
+const DEFAULT_AUDIO_ASSETS = {
+  bgm: {
+    mole: "./assets/audio/bgm/bgm_stage2-mole.mp3",
+    victory: "./assets/audio/bgm/bgm_victory.mp3",
+    defeat: "./assets/audio/bgm/bgm_defeat.mp3"
+  },
+  sfx: {
+    heal: "./assets/audio/sfx/sfx_heal.wav",
+    heartLoss: "./assets/audio/sfx/sfx_heart-loss.wav",
+    victory: "./assets/audio/sfx/sfx_victory.wav",
+    defeat: "./assets/audio/sfx/sfx_defeat.wav",
+    correct: "./assets/audio/sfx/sfx_correct.wav",
+    wrong: "./assets/audio/sfx/sfx_wrong.wav",
+    combo: "./assets/audio/sfx/sfx_tetris-combo.wav",
+    slowmo: "./assets/audio/sfx/sfx_tetris-slowmo.wav",
+    molePop: "./assets/audio/sfx/sfx_mole-pop.wav",
+    moleBonk: "./assets/audio/sfx/sfx_mole-bonk.wav",
+    moleTaunt: "./assets/audio/sfx/sfx_mole-taunt.wav",
+    moleFever: "./assets/audio/sfx/sfx_mole-fever.wav"
+  }
+};
+
+const DEFAULT_COMBO_GIFS = {
+  1: "./assets/shared/combo/combo_1.gif",
+  2: "./assets/shared/combo/combo_2.gif",
+  3: "./assets/shared/combo/combo_3.gif",
+  4: "./assets/shared/combo/combo_4.gif",
+  5: "./assets/shared/combo/combo_5.gif",
+  6: "./assets/shared/combo/combo_6.gif",
+  7: "./assets/shared/combo/combo_7.gif",
+  8: "./assets/shared/combo/combo_8.gif",
+  9: "./assets/shared/combo/combo_9.gif",
+  brilliant: "./assets/shared/combo/combo_brilliant.gif"
+};
+
+function resolveAllAssets(customSharedSkin = null, customAudio = null, customScene = null) {
+  const globalCfg = window.GAME_ASSETS || {};
+  const stageOverride = (globalCfg.stages && (globalCfg.stages.mole || globalCfg.stages.stage2_mole)) || {};
+  const def = globalCfg.defaults || {};
+  const shared = customSharedSkin || globalCfg.shared || {};
+  const audioCfg = customAudio || globalCfg.audio || {};
+  const sceneCfg = customScene || globalCfg.scene || {};
+  const sp = stageOverride.sprites || {};
+
+  return {
+    battle: {
+      bg: stageOverride.boxBg || stageOverride.bg || DEFAULT_BATTLE_ASSETS.bg,
+      frame: typeof shared.battleFrame === "string" ? shared.battleFrame : DEFAULT_BATTLE_ASSETS.frame,
+      witchIdle: def.witchIdle || DEFAULT_BATTLE_ASSETS.witchIdle,
+      witchHurt: def.witchHurt || DEFAULT_BATTLE_ASSETS.witchHurt,
+      witchWave: def.witchWave || DEFAULT_BATTLE_ASSETS.witchWave,
+      monsterIdle: stageOverride.monsterIdle || stageOverride.monsterGif || DEFAULT_BATTLE_ASSETS.monsterIdle,
+      monsterHurt: stageOverride.monsterHurt || DEFAULT_BATTLE_ASSETS.monsterHurt,
+      monsterWave: stageOverride.monsterWave || stageOverride.monsterWaveGif || DEFAULT_BATTLE_ASSETS.monsterWave
+    },
+    scene: {
+      pageBg: sceneCfg.pageBg || stageOverride.pageBg || DEFAULT_SCENE_ASSETS.pageBg,
+      holeImg: sp.holeImg || stageOverride.holeImg || DEFAULT_SCENE_ASSETS.holeImg,
+      moleNormalList: normalizeAssetList(sp.moleNormalList || sp.moleNormalGif || stageOverride.moleNormalList || stageOverride.moleNormalGif, DEFAULT_SCENE_ASSETS.moleNormalList),
+      moleHitList: normalizeAssetList(sp.moleHitList || sp.moleHitGif || stageOverride.moleHitList || stageOverride.moleHitGif, DEFAULT_SCENE_ASSETS.moleHitList),
+      moleTauntList: normalizeAssetList(sp.moleTauntList || sp.moleTauntGif || stageOverride.moleTauntList || stageOverride.moleTauntGif, DEFAULT_SCENE_ASSETS.moleTauntList),
+      confirmDialogFrame: sceneCfg.confirmDialogFrame || shared.confirmDialogFrame || DEFAULT_SCENE_ASSETS.confirmDialogFrame,
+      witchConfirmPracticeEnd: sceneCfg.witchConfirmPracticeEnd || shared.witchConfirmPracticeEnd || DEFAULT_SCENE_ASSETS.witchConfirmPracticeEnd,
+      witchConfirmReplay: sceneCfg.witchConfirmReplay || shared.witchConfirmReplay || DEFAULT_SCENE_ASSETS.witchConfirmReplay,
+      witchConfirmHome: sceneCfg.witchConfirmHome || shared.witchConfirmHome || DEFAULT_SCENE_ASSETS.witchConfirmHome
+    },
+    shared: {
+      heartsFrame: shared.heartsFrame || "./assets/shared/ui_hearts-frame.png",
+      scoreFrame: shared.scoreFrame || "./assets/shared/ui_score-frame.png",
+      btnReplay: shared.btnReplay || "./assets/shared/btn_replay.png",
+      btnRecord: shared.btnRecord || "./assets/shared/btn_record.png",
+      btnHome: shared.btnHome || "./assets/shared/btn_home.png",
+      btnAudioOn: shared.btnAudioOn || "./assets/shared/btn_audio-on.png",
+      btnAudioOff: shared.btnAudioOff || "./assets/shared/btn_audio-off.png",
+      heartFull: shared.heartFull || "./assets/shared/icon_heart-full.png",
+      heartEmpty: shared.heartEmpty || "./assets/shared/icon_heart-empty.png",
+      trophyBronze: shared.trophyBronze || "./assets/shared/trophy_bronze.gif",
+      trophySilver: shared.trophySilver || "./assets/shared/trophy_silver.gif",
+      trophyGold: shared.trophyGold || "./assets/shared/trophy_gold.gif",
+      comboGifs: {
+        ...DEFAULT_COMBO_GIFS,
+        ...(shared.comboGifs || {})
+      },
+      fxHeal: typeof shared.fxHeal === "string" ? shared.fxHeal : "",
+      fxHeartLoss: typeof shared.fxHeartLoss === "string" ? shared.fxHeartLoss : "",
+      bannerVictory: typeof shared.bannerVictory === "string" ? shared.bannerVictory : "",
+      bannerDefeat: typeof shared.bannerDefeat === "string" ? shared.bannerDefeat : ""
+    },
+    audio: {
+      bgm: { ...DEFAULT_AUDIO_ASSETS.bgm, ...(audioCfg.bgm || {}) },
+      sfx: { ...DEFAULT_AUDIO_ASSETS.sfx, ...(audioCfg.sfx || {}) }
+    }
+  };
+}
+
+let allAssets = resolveAllAssets();
+
+const mediaState = {
+  witchWave: false,
+  monsterWave: false,
+  witchHurt: false,
+  monsterHurt: false,
+  heartFull: false,
+  heartEmpty: false,
+  fxHeal: false,
+  fxHeartLoss: false,
+  bannerVictory: false,
+  bannerDefeat: false,
+  btnAudioOn: false,
+  btnAudioOff: false,
+  confirmDialogFrame: false,
+  witchConfirmPracticeEnd: false,
+  witchConfirmReplay: false,
+  witchConfirmHome: false,
+  comboGifs: {},
+  holeImg: false,
+  moleNormalReady: [],
+  moleHitReady: [],
+  moleTauntReady: []
+};
+
+let witchHurtTimer = null;
+let monsterHurtTimer = null;
+
+function probeImage(src, onResult) {
+  if (!src) { onResult(false, null); return; }
+  const img = new Image();
+  img.onload = () => onResult(true, img);
+  img.onerror = () => onResult(false, null);
+  img.src = src;
+}
+
+function preloadConfirmDialogAssets() {
+  const s = allAssets.scene || {};
+  probeImage(s.confirmDialogFrame, ok => {
+    mediaState.confirmDialogFrame = ok;
+    applyConfirmModalVisual();
+  });
+  probeImage(s.witchConfirmPracticeEnd, ok => { mediaState.witchConfirmPracticeEnd = ok; });
+  probeImage(s.witchConfirmReplay, ok => { mediaState.witchConfirmReplay = ok; });
+  probeImage(s.witchConfirmHome, ok => { mediaState.witchConfirmHome = ok; });
+}
+
+function applyConfirmModalVisual(witchType = null) {
+  const card = document.getElementById("customConfirmCard");
+  const img = document.getElementById("confirmWitchImg");
+  const fb = document.getElementById("confirmWitchFallback");
+  const s = allAssets.scene || {};
+
+  if (card) {
+    if (mediaState.confirmDialogFrame && s.confirmDialogFrame) {
+      card.style.backgroundImage = `url("${s.confirmDialogFrame}")`;
+      card.classList.add("has-frame-img");
+    } else {
+      card.style.backgroundImage = "";
+      card.classList.remove("has-frame-img");
+    }
+  }
+
+  if (!img || !fb) return;
+  const activeType = witchType || (pendingConfirmAction && pendingConfirmAction.witchType) || "home";
+  let targetSrc = "";
+  let isReady = false;
+  let emojiFallback = "🧙‍♀️";
+
+  if (activeType === "practiceEnd") {
+    targetSrc = s.witchConfirmPracticeEnd;
+    isReady = mediaState.witchConfirmPracticeEnd;
+    emojiFallback = "🎉";
+  } else if (activeType === "replay") {
+    targetSrc = s.witchConfirmReplay;
+    isReady = mediaState.witchConfirmReplay;
+    emojiFallback = "🔄";
+  } else {
+    targetSrc = s.witchConfirmHome;
+    isReady = mediaState.witchConfirmHome;
+    emojiFallback = "🏠";
+  }
+
+  fb.textContent = emojiFallback;
+  if (isReady && targetSrc) {
+    img.src = targetSrc;
+    img.style.display = "block";
+    fb.style.display = "none";
+  } else {
+    img.style.display = "none";
+    fb.style.display = "inline";
+  }
+}
+
+function hasOtherBlockingModalOpen() {
+  const ids = ["startModal", "endModal", "recordsModal"];
+  return ids.some(id => {
+    const el = document.getElementById(id);
+    return el && el.style.display !== "none" && el.style.display !== "";
+  });
+}
+
+function pauseMoleSimulationForModal() {
+  clearTimeout(spawnLoopTimer);
+  spawnLoopTimer = null;
+  clearInterval(secondTickTimer);
+  secondTickTimer = null;
+}
+
+function resumeMoleSimulationAfterModal() {
+  if (gameOver || isPaused || hasOtherBlockingModalOpen()) return;
+  startTimers();
+  scheduleNextSpawn();
+}
+
+function openCustomConfirm({ title, message, witchType = "home", okText = "確定", cancelText = "取消", onConfirm = null, onCancel = null }) {
+  const overlay = document.getElementById("customConfirmOverlay");
+  if (!overlay) return;
+
+  pauseMoleSimulationForModal();
+  if (!isPaused) {
+    confirmModalPausedSim = true;
+    isPaused = true;
+  }
+
+  pendingConfirmAction = { witchType, onConfirm, onCancel };
+  const titleEl = document.getElementById("customConfirmTitle");
+  const msgEl = document.getElementById("customConfirmMsg");
+  const okBtn = document.getElementById("customConfirmOkBtn");
+  const cancelBtn = document.getElementById("customConfirmCancelBtn");
+
+  if (titleEl) titleEl.textContent = title || "確認操作";
+  if (msgEl) msgEl.textContent = message || "確定要繼續嗎？";
+  if (okBtn) okBtn.textContent = okText || "確定";
+  if (cancelBtn) cancelBtn.textContent = cancelText || "取消";
+
+  applyConfirmModalVisual(witchType);
+  overlay.style.display = "flex";
+}
+
+function closeCustomConfirm(clearPauseFlag = false) {
+  const overlay = document.getElementById("customConfirmOverlay");
+  if (overlay) overlay.style.display = "none";
+  pendingConfirmAction = null;
+
+  if (clearPauseFlag || confirmModalPausedSim) {
+    confirmModalPausedSim = false;
+    if (!gameOver && !hasOtherBlockingModalOpen()) {
+      isPaused = false;
+      resumeMoleSimulationAfterModal();
+    }
+  }
+}
+
+function resolveCustomConfirm(accepted) {
+  const act = pendingConfirmAction;
+  closeCustomConfirm(true);
+  if (accepted) {
+    if (act && typeof act.onConfirm === "function") act.onConfirm();
+  } else {
+    if (act && typeof act.onCancel === "function") act.onCancel();
+  }
+}
+
+let isAudioMuted = false;
+let bgmVolume = 0.22;
+let sfxVolume = 0.72;
+try {
+  isAudioMuted = localStorage.getItem("dse_csd_audio_muted") === "true";
+  const savedBgm = parseFloat(localStorage.getItem("dse_csd_bgm_vol"));
+  if (!Number.isNaN(savedBgm)) bgmVolume = Math.max(0, Math.min(1, savedBgm));
+  const savedSfx = parseFloat(localStorage.getItem("dse_csd_sfx_vol"));
+  if (!Number.isNaN(savedSfx)) sfxVolume = Math.max(0, Math.min(1, savedSfx));
+} catch (e) {}
+
+const failedAudioUrls = new Set();
+let standaloneBgmAudio = null;
+let standaloneEndBgmAudio = null;
+
+function syncVolumeSlidersUI() {
+  const bPct = Math.round(bgmVolume * 100);
+  const sPct = Math.round(sfxVolume * 100);
+  const bSlider = document.getElementById("bgmVolSlider");
+  const sSlider = document.getElementById("sfxVolSlider");
+  const bLbl = document.getElementById("bgmVolLabel");
+  const sLbl = document.getElementById("sfxVolLabel");
+  const mBtn = document.getElementById("popoverMuteToggleBtn");
+  if (bSlider) bSlider.value = bPct;
+  if (sSlider) sSlider.value = sPct;
+  if (bLbl) bLbl.textContent = `${bPct}%`;
+  if (sLbl) sLbl.textContent = `${sPct}%`;
+  if (mBtn) mBtn.textContent = isAudioMuted ? "🔊 解除靜音" : "🔇 全部靜音";
+}
+
+function toggleAudioPopover(e) {
+  if (e) e.stopPropagation();
+  const pop = document.getElementById("standaloneAudioPopover");
+  if (!pop) return;
+  syncVolumeSlidersUI();
+  pop.classList.toggle("show");
+}
+
+function closeAudioPopover() {
+  const pop = document.getElementById("standaloneAudioPopover");
+  if (pop) pop.classList.remove("show");
+}
+
+window.addEventListener("pointerdown", e => {
+  const pop = document.getElementById("standaloneAudioPopover");
+  const btn = document.getElementById("standaloneMuteBtn");
+  if (pop && pop.classList.contains("show") && !pop.contains(e.target) && (!btn || !btn.contains(e.target))) {
+    pop.classList.remove("show");
+  }
+});
+
+function onBgmVolumeChange(val) {
+  bgmVolume = Math.max(0, Math.min(1, Number(val) / 100));
+  try { localStorage.setItem("dse_csd_bgm_vol", String(bgmVolume)); } catch (e) {}
+  if (bgmVolume > 0 && isAudioMuted) {
+    isAudioMuted = false;
+    try { localStorage.setItem("dse_csd_audio_muted", "false"); } catch (e) {}
+    updateStandaloneMuteUI();
+  }
+  if (standaloneEndBgmAudio) {
+    standaloneEndBgmAudio.volume = Math.max(0, Math.min(1, bgmVolume * 1.35));
+  }
+  if (standaloneBgmAudio && !gameOver) {
+    standaloneBgmAudio.volume = bgmVolume;
+    if (!isAudioMuted && !isPaused && bgmVolume > 0 && standaloneBgmAudio.paused) {
+      standaloneBgmAudio.play().catch(() => {});
+    }
+  } else if (!isAudioMuted && !isPaused && bgmVolume > 0 && !gameOver) {
+    unlockStandaloneAudio();
+  }
+  syncVolumeSlidersUI();
+}
+
+function onSfxVolumeChange(val) {
+  sfxVolume = Math.max(0, Math.min(1, Number(val) / 100));
+  try { localStorage.setItem("dse_csd_sfx_vol", String(sfxVolume)); } catch (e) {}
+  if (sfxVolume > 0 && isAudioMuted) {
+    isAudioMuted = false;
+    try { localStorage.setItem("dse_csd_audio_muted", "false"); } catch (e) {}
+    updateStandaloneMuteUI();
+  }
+  syncVolumeSlidersUI();
+}
+
+function testSfxPreview() {
+  playSfxChain(["moleBonk", "correct"], 1.0);
+}
+
+function updateStandaloneMuteUI() {
+  const btn = document.getElementById("standaloneMuteBtn");
+  if (btn) {
+    const sh = allAssets.shared;
+    const effectivelyMuted = isAudioMuted || (bgmVolume <= 0 && sfxVolume <= 0);
+    const src = effectivelyMuted ? sh.btnAudioOff : sh.btnAudioOn;
+    const ready = effectivelyMuted ? mediaState.btnAudioOff : mediaState.btnAudioOn;
+    if (ready && src) {
+      btn.classList.add("has-img-btn");
+      btn.innerHTML = `<img src="${src}" alt="${effectivelyMuted ? "靜音" : "聲音"}">`;
+    } else {
+      btn.classList.remove("has-img-btn");
+      btn.textContent = effectivelyMuted ? "🔇" : "🔊";
+    }
+  }
+  syncVolumeSlidersUI();
+}
+
+function toggleStandaloneMute() {
+  isAudioMuted = !isAudioMuted;
+  try { localStorage.setItem("dse_csd_audio_muted", String(isAudioMuted)); } catch (e) {}
+  updateStandaloneMuteUI();
+  if (isAudioMuted) {
+    if (standaloneBgmAudio) { try { standaloneBgmAudio.pause(); } catch (e) {} }
+    if (standaloneEndBgmAudio) { try { standaloneEndBgmAudio.pause(); } catch (e) {} }
+  } else if (!gameOver && !isPaused) {
+    unlockStandaloneAudio();
+  }
+}
+
+function unlockStandaloneAudio() {
+  if (isEmbedded || isPaused || isAudioMuted || bgmVolume <= 0 || gameOver) return;
+  const bgmSrc = allAssets.audio && allAssets.audio.bgm && allAssets.audio.bgm.mole;
+  if (!bgmSrc || failedAudioUrls.has(bgmSrc)) return;
+
+  if (!standaloneBgmAudio) {
+    const a = new Audio(bgmSrc);
+    a.loop = true;
+    a.volume = bgmVolume;
+    a.onerror = () => {
+      failedAudioUrls.add(bgmSrc);
+      standaloneBgmAudio = null;
+    };
+    standaloneBgmAudio = a;
+  }
+  if (standaloneBgmAudio) {
+    standaloneBgmAudio.volume = bgmVolume;
+    if (standaloneBgmAudio.paused) {
+      standaloneBgmAudio.play().catch(() => {});
+    }
+  }
+}
+
+["pointerdown", "keydown"].forEach(evt => {
+  window.addEventListener(evt, () => unlockStandaloneAudio(), { passive: true });
+});
+
+function playSfxChain(keys, volume = 1.0) {
+  if (isAudioMuted || sfxVolume <= 0 || isPaused) return;
+  const keyList = Array.isArray(keys) ? keys : [keys];
+  const sfxMap = (allAssets.audio && allAssets.audio.sfx) || {};
+
+  function tryIdx(idx) {
+    if (idx >= keyList.length) return;
+    const key = keyList[idx];
+    const src = sfxMap[key];
+    if (!src || failedAudioUrls.has(src)) {
+      tryIdx(idx + 1);
+      return;
+    }
+    let advanced = false;
+    const next = () => {
+      if (advanced) return;
+      advanced = true;
+      failedAudioUrls.add(src);
+      tryIdx(idx + 1);
+    };
+    try {
+      const audio = new Audio(src);
+      audio.volume = Math.max(0, Math.min(1, sfxVolume * volume));
+      audio.onerror = next;
+      const p = audio.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(() => {
+          if (!advanced) {
+            advanced = true;
+            tryIdx(idx + 1);
+          }
+        });
+      }
+    } catch (e) {
+      next();
+    }
+  }
+  tryIdx(0);
+}
+
+function playSfx(key, volume = 1.0) {
+  playSfxChain([key], volume);
+}
+
+function stopStandaloneEndBgm() {
+  if (standaloneEndBgmAudio) {
+    try {
+      standaloneEndBgmAudio.pause();
+      standaloneEndBgmAudio.currentTime = 0;
+    } catch (e) {}
+    standaloneEndBgmAudio = null;
+  }
+}
+
+function playStandaloneEndBgm(bgmKey, sfxFallbackKey) {
+  if (isEmbedded || !gameOver) return;
+  if (standaloneBgmAudio) {
+    try {
+      standaloneBgmAudio.pause();
+      standaloneBgmAudio.currentTime = 0;
+    } catch (e) {}
+  }
+  stopStandaloneEndBgm();
+  if (isAudioMuted) return;
+
+  const bgmSrc = allAssets.audio && allAssets.audio.bgm && allAssets.audio.bgm[bgmKey];
+  if (bgmSrc && !failedAudioUrls.has(bgmSrc) && bgmVolume > 0) {
+    try {
+      const a = new Audio(bgmSrc);
+      a.loop = false;
+      a.volume = Math.max(0, Math.min(1, bgmVolume * 1.35));
+      a.onerror = () => {
+        failedAudioUrls.add(bgmSrc);
+        standaloneEndBgmAudio = null;
+        if (sfxFallbackKey) playSfx(sfxFallbackKey, 0.85);
+      };
+      standaloneEndBgmAudio = a;
+      const p = a.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(() => {
+          if (sfxFallbackKey) playSfx(sfxFallbackKey, 0.85);
+        });
+      }
+      return;
+    } catch (e) {}
+  }
+  if (sfxFallbackKey) playSfx(sfxFallbackKey, 0.85);
+}
+
+function applySharedPanelsAndButtons() {
+  const sh = allAssets.shared;
+
+  const heartsWrap = document.getElementById("standaloneHeartsWrap");
+  if (heartsWrap && sh.heartsFrame) {
+    probeImage(sh.heartsFrame, ok => {
+      if (ok) {
+        heartsWrap.style.borderImageSource = `url("${sh.heartsFrame}")`;
+        heartsWrap.classList.add("nine-slice-hearts");
+      }
+    });
+  }
+
+  const trackWrap = document.getElementById("scoreBarTrackWrap");
+  if (trackWrap && sh.scoreFrame) {
+    probeImage(sh.scoreFrame, ok => {
+      if (ok) {
+        trackWrap.style.borderImageSource = `url("${sh.scoreFrame}")`;
+        trackWrap.classList.add("nine-slice-bar");
+      }
+    });
+  }
+
+  const topNavBtns = [
+    { id: "btnStandaloneReplay", src: sh.btnReplay, alt: "重玩" },
+    { id: "btnStandaloneRecord", src: sh.btnRecord, alt: "記錄" },
+    { id: "btnStandaloneHome",   src: sh.btnHome,   alt: "首頁" }
+  ];
+  topNavBtns.forEach(item => {
+    const btn = document.getElementById(item.id);
+    if (!btn || !item.src) return;
+    probeImage(item.src, ok => {
+      if (ok) {
+        btn.classList.add("has-img-btn");
+        btn.innerHTML = `<img src="${item.src}" alt="${item.alt}">`;
+      }
+    });
+  });
+
+  probeImage(sh.btnAudioOn, ok => { mediaState.btnAudioOn = ok; updateStandaloneMuteUI(); });
+  probeImage(sh.btnAudioOff, ok => { mediaState.btnAudioOff = ok; updateStandaloneMuteUI(); });
+  probeImage(sh.heartFull, ok => { mediaState.heartFull = ok; updateHeartsDisplay(); });
+  probeImage(sh.heartEmpty, ok => { mediaState.heartEmpty = ok; updateHeartsDisplay(); });
+  probeImage(sh.fxHeal, ok => { mediaState.fxHeal = ok; });
+  probeImage(sh.fxHeartLoss, ok => { mediaState.fxHeartLoss = ok; });
+  probeImage(sh.bannerVictory, ok => { mediaState.bannerVictory = ok; });
+  probeImage(sh.bannerDefeat, ok => { mediaState.bannerDefeat = ok; });
+
+  const trophyDefs = [
+    { id: "trophyBronze", src: sh.trophyBronze, emoji: "🥉", alt: "銅盃" },
+    { id: "trophySilver", src: sh.trophySilver, emoji: "🥈", alt: "銀盃" },
+    { id: "trophyGold",   src: sh.trophyGold,   emoji: "🥇", alt: "金盃" }
+  ];
+  trophyDefs.forEach(item => {
+    const node = document.getElementById(item.id);
+    if (!node) return;
+    probeImage(item.src, ok => {
+      if (ok) node.innerHTML = `<img src="${item.src}" alt="${item.alt}">`;
+      else node.textContent = item.emoji;
+    });
+  });
+
+  const comboMap = sh.comboGifs || {};
+  Object.keys(comboMap).forEach(k => {
+    probeImage(comboMap[k], ok => {
+      mediaState.comboGifs[k] = ok;
+      if (combo > 0) renderComboBadge(false);
+    });
+  });
+}
+
+function applyAllAssets(customBattle = null, customScene = null, customSharedSkin = null, customAudio = null) {
+  if (customSharedSkin || customAudio || customScene) {
+    const resolved = resolveAllAssets(
+      customSharedSkin || allAssets.shared,
+      customAudio || allAssets.audio,
+      customScene || allAssets.scene
+    );
+    allAssets.shared = resolved.shared;
+    allAssets.audio = resolved.audio;
+    allAssets.scene = resolved.scene;
+  }
+  if (customBattle) {
+    allAssets.battle = {
+      ...allAssets.battle,
+      ...customBattle,
+      bg: customBattle.boxBg || customBattle.bg || allAssets.battle.bg,
+      witchIdle: customBattle.witchIdle || customBattle.witchGif || allAssets.battle.witchIdle,
+      witchHurt: customBattle.witchHurt || customBattle.witchHurt,
+      witchWave: customBattle.witchWave || customBattle.witchWaveGif || allAssets.battle.witchWave,
+      monsterIdle: customBattle.monsterIdle || customBattle.monsterGif || allAssets.battle.monsterIdle,
+      monsterHurt: customBattle.monsterHurt || customBattle.monsterHurt,
+      monsterWave: customBattle.monsterWave || customBattle.monsterWaveGif || allAssets.battle.monsterWave,
+      frame: typeof customBattle.frame === "string" ? customBattle.frame : allAssets.battle.frame
+    };
+  }
+  if (customScene) {
+    const sp = customScene.sprites || {};
+    allAssets.scene = {
+      ...allAssets.scene,
+      pageBg: customScene.pageBg || allAssets.scene.pageBg,
+      holeImg: sp.holeImg || customScene.holeImg || allAssets.scene.holeImg,
+      moleNormalList: normalizeAssetList(sp.moleNormalList || sp.moleNormalGif || customScene.moleNormalList || customScene.moleNormalGif, allAssets.scene.moleNormalList),
+      moleHitList: normalizeAssetList(sp.moleHitList || sp.moleHitGif || customScene.moleHitList || customScene.moleHitGif, allAssets.scene.moleHitList),
+      moleTauntList: normalizeAssetList(sp.moleTauntList || sp.moleTauntGif || customScene.moleTauntList || customScene.moleTauntGif, allAssets.scene.moleTauntList),
+      confirmDialogFrame: customScene.confirmDialogFrame || allAssets.scene.confirmDialogFrame,
+      witchConfirmPracticeEnd: customScene.witchConfirmPracticeEnd || allAssets.scene.witchConfirmPracticeEnd,
+      witchConfirmReplay: customScene.witchConfirmReplay || allAssets.scene.witchConfirmReplay,
+      witchConfirmHome: customScene.witchConfirmHome || allAssets.scene.witchConfirmHome
+    };
+  }
+
+  const b = allAssets.battle;
+  const s = allAssets.scene;
+
+  probeImage(s.pageBg, ok => {
+    if (ok) {
+      document.body.style.backgroundImage = `url("${s.pageBg}")`;
+      document.body.classList.add("has-page-bg");
+    }
+  });
+
+  const box = document.getElementById("rpgBattleBox");
+  probeImage(b.bg, ok => {
+    box.style.backgroundImage = ok
+      ? `url("${b.bg}")`
+      : "linear-gradient(135deg, #064e3b 0%, #1e1b4b 55%, #0f172a 100%)";
+  });
+
+  const frameImg = document.getElementById("battleFrameOverlay");
+  probeImage(b.frame, ok => {
+    if (ok && b.frame) {
+      frameImg.src = b.frame;
+      frameImg.style.display = "block";
+      box.classList.add("has-frame");
+    } else {
+      frameImg.style.display = "none";
+      box.classList.remove("has-frame");
+    }
+  });
+
+  const wImg = document.getElementById("witchImg");
+  const wFb = document.getElementById("witchFallback");
+  wImg.onload = () => { wImg.style.display = "block"; wFb.style.display = "none"; };
+  wImg.onerror = () => { wImg.style.display = "none"; wFb.style.display = "flex"; };
+  wImg.src = b.witchIdle;
+  probeImage(b.witchHurt, ok => { mediaState.witchHurt = ok; });
+
+  const mImg = document.getElementById("monsterImg");
+  const mFb = document.getElementById("monsterFallback");
+  mImg.onload = () => { mImg.style.display = "block"; mFb.style.display = "none"; };
+  mImg.onerror = () => { mImg.style.display = "none"; mFb.style.display = "flex"; };
+  mImg.src = b.monsterIdle;
+  probeImage(b.monsterHurt, ok => { mediaState.monsterHurt = ok; });
+
+  probeImage(b.witchWave, ok => { mediaState.witchWave = ok; });
+  probeImage(b.monsterWave, ok => { mediaState.monsterWave = ok; });
+
+  probeImage(s.holeImg, ok => {
+    mediaState.holeImg = ok;
+    document.querySelectorAll(".burrow-cell").forEach(cell => {
+      cell.classList.toggle("has-custom-hole", ok);
+      const el = cell.querySelector(".burrow-custom-img");
+      if (el) {
+        el.src = s.holeImg;
+        el.style.display = ok ? "block" : "none";
+      }
+    });
+  });
+  mediaState.moleNormalReady = [];
+  (s.moleNormalList || []).forEach(url => {
+    probeImage(url, ok => { if (ok && !mediaState.moleNormalReady.includes(url)) mediaState.moleNormalReady.push(url); });
+  });
+  mediaState.moleHitReady = [];
+  (s.moleHitList || []).forEach(url => {
+    probeImage(url, ok => { if (ok && !mediaState.moleHitReady.includes(url)) mediaState.moleHitReady.push(url); });
+  });
+  mediaState.moleTauntReady = [];
+  (s.moleTauntList || []).forEach(url => {
+    probeImage(url, ok => { if (ok && !mediaState.moleTauntReady.includes(url)) mediaState.moleTauntReady.push(url); });
+  });
+
+  applySharedPanelsAndButtons();
+  preloadConfirmDialogAssets();
+}
+
+function triggerWitchAttack(dmg, labelOverride = null) {
+  const box = document.getElementById("rpgBattleBox");
+  const witchSlot = document.getElementById("witchSlot");
+  const monsterSlot = document.getElementById("monsterSlot");
+  const mImg = document.getElementById("monsterImg");
+  const fxLayer = document.getElementById("battleFxLayer");
+
+  box.classList.remove("hit-good", "hit-bad");
+  void box.offsetWidth;
+  box.classList.add("hit-good");
+  setTimeout(() => box.classList.remove("hit-good"), 480);
+
+  witchSlot.classList.add("cast-right");
+  setTimeout(() => witchSlot.classList.remove("cast-right"), 240);
+
+  const proj = document.createElement("div");
+  proj.className = "wave-projectile wave-fly-right";
+  proj.innerHTML = mediaState.witchWave
+    ? `<img src="${allAssets.battle.witchWave}?t=${Date.now()}" alt="wave">`
+    : `<div class="wave-fallback-good"></div>`;
+  fxLayer.appendChild(proj);
+
+  setTimeout(() => {
+    proj.remove();
+    monsterSlot.classList.remove("hurt-flash");
+    void monsterSlot.offsetWidth;
+    monsterSlot.classList.add("hurt-flash");
+
+    if (mediaState.monsterHurt && mImg && mImg.style.display !== "none") {
+      clearTimeout(monsterHurtTimer);
+      mImg.src = `${allAssets.battle.monsterHurt}?t=${Date.now()}`;
+      monsterHurtTimer = setTimeout(() => {
+        mImg.src = allAssets.battle.monsterIdle;
+      }, 520);
+    }
+
+    const pop = document.createElement("div");
+    pop.className = "battle-pop-text";
+    pop.style.left = "76%";
+    pop.style.color = "#fde047";
+    pop.textContent = labelOverride || `⚡ -${dmg}`;
+    fxLayer.appendChild(pop);
+    setTimeout(() => pop.remove(), 860);
+  }, 320);
+}
+
+function triggerMonsterAttack(scorePenalty) {
+  const box = document.getElementById("rpgBattleBox");
+  const witchSlot = document.getElementById("witchSlot");
+  const monsterSlot = document.getElementById("monsterSlot");
+  const wImg = document.getElementById("witchImg");
+  const fxLayer = document.getElementById("battleFxLayer");
+
+  box.classList.remove("hit-good", "hit-bad");
+  void box.offsetWidth;
+  box.classList.add("hit-bad");
+  setTimeout(() => box.classList.remove("hit-bad"), 520);
+
+  monsterSlot.classList.add("cast-left");
+  setTimeout(() => monsterSlot.classList.remove("cast-left"), 240);
+
+  const proj = document.createElement("div");
+  proj.className = "wave-projectile wave-fly-left";
+  proj.innerHTML = mediaState.monsterWave
+    ? `<img src="${allAssets.battle.monsterWave}?t=${Date.now()}" alt="attack">`
+    : `<div class="wave-fallback-bad"></div>`;
+  fxLayer.appendChild(proj);
+
+  setTimeout(() => {
+    proj.remove();
+    witchSlot.classList.remove("hurt-flash");
+    void witchSlot.offsetWidth;
+    witchSlot.classList.add("hurt-flash");
+
+    if (mediaState.witchHurt && wImg && wImg.style.display !== "none") {
+      clearTimeout(witchHurtTimer);
+      wImg.src = `${allAssets.battle.witchHurt}?t=${Date.now()}`;
+      witchHurtTimer = setTimeout(() => {
+        wImg.src = allAssets.battle.witchIdle;
+      }, 520);
+    }
+
+    const pop = document.createElement("div");
+    pop.className = "battle-pop-text";
+    pop.style.left = "26%";
+    pop.style.color = "#fb7185";
+    pop.textContent = scorePenalty > 0 ? `💥 陷阱 -${scorePenalty}分` : `💥 陷阱扣心！`;
+    fxLayer.appendChild(pop);
+    setTimeout(() => pop.remove(), 900);
+  }, 320);
+}
+
+let standaloneFxTimer = null;
+function showStandaloneHeartFx(type) {
+  if (isEmbedded) return;
+  const el = document.getElementById("standaloneFxOverlay");
+  if (!el) return;
+  const isHeal = type === "heal";
+  const imgSrc = isHeal ? allAssets.shared.fxHeal : allAssets.shared.fxHeartLoss;
+  const ready = isHeal ? mediaState.fxHeal : mediaState.fxHeartLoss;
+  if (!ready || !imgSrc) return;
+
+  el.innerHTML = `<img src="${imgSrc}?t=${Date.now()}" alt="${isHeal ? "加心" : "扣心"}">`;
+  el.classList.add("show");
+  clearTimeout(standaloneFxTimer);
+  standaloneFxTimer = setTimeout(() => el.classList.remove("show"), 900);
+}
+
+const MONSTER_SPECIES = [
+  { id: "imp",    body: "#a855f7", dark: "#6b21a8", belly: "#e9d5ff", horn: "#fde047", paw: "#9333ea" },
+  { id: "goblin", body: "#22c55e", dark: "#15803d", belly: "#bbf7d0", horn: "#f97316", paw: "#16a34a" },
+  { id: "slime",  body: "#38bdf8", dark: "#0369a1", belly: "#e0f2fe", horn: "#f472b6", paw: "#0284c7" }
+];
+
+const OUCH_QUIPS  = ["哎呀暈咗！💫", "好痛呀！😵‍💫", "眼冒金星！⭐", "頭起大包！🤕", "投降啦~ 🌀"];
+const TAUNT_QUIPS = ["略略略~ 😜", "打唔到我~ 😝", "太慢啦！🤪", "嘻嘻走先~ 😜", "捉唔住我~ 😝"];
+const TRAP_QUIPS  = ["中計啦！😈", "哈哈扣心！😈", "睇清楚先打！😏"];
+
+function pickRandomReadySprite(list) {
+  if (!Array.isArray(list) || list.length === 0) return "";
+  return list[Math.floor(Math.random() * list.length)];
+}
+
+function renderMonsterSvg(species, mood, lockedSrc = "") {
+  if (lockedSrc) {
+    const isGif = /\.gif(\?|$)/i.test(lockedSrc);
+    const finalSrc = isGif ? `${lockedSrc}?t=${Date.now()}` : lockedSrc;
+    return `<img class="custom-mole-sprite" src="${finalSrc}" alt="${mood}">`;
+  }
+  if (mood === "normal" && mediaState.moleNormalReady.length > 0) {
+    const picked = pickRandomReadySprite(mediaState.moleNormalReady);
+    return `<img class="custom-mole-sprite" src="${picked}" alt="monster">`;
+  }
+  if (mood === "hit_good" && mediaState.moleHitReady.length > 0) {
+    const picked = pickRandomReadySprite(mediaState.moleHitReady);
+    const finalSrc = /\.gif(\?|$)/i.test(picked) ? `${picked}?t=${Date.now()}` : picked;
+    return `<img class="custom-mole-sprite" src="${finalSrc}" alt="hit">`;
+  }
+  if ((mood === "taunt" || mood === "hit_bad") && mediaState.moleTauntReady.length > 0) {
+    const picked = pickRandomReadySprite(mediaState.moleTauntReady);
+    const finalSrc = /\.gif(\?|$)/i.test(picked) ? `${picked}?t=${Date.now()}` : picked;
+    return `<img class="custom-mole-sprite" src="${finalSrc}" alt="taunt">`;
+  }
+
+  const c = species;
+  let ears = "";
+  if (c.id === "imp") {
+    ears = `<path d="M22 26 Q14 8 28 16 Z" fill="${c.horn}" stroke="#1e1b4b" stroke-width="2.5"/>
+            <path d="M78 26 Q86 8 72 16 Z" fill="${c.horn}" stroke="#1e1b4b" stroke-width="2.5"/>`;
+  } else if (c.id === "goblin") {
+    ears = `<path d="M20 34 Q2 24 14 44 Z" fill="${c.body}" stroke="#052e16" stroke-width="2.5"/>
+            <path d="M80 34 Q98 24 86 44 Z" fill="${c.body}" stroke="#052e16" stroke-width="2.5"/>`;
+  } else {
+    ears = `<line x1="34" y1="20" x2="26" y2="8" stroke="${c.dark}" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="25" cy="7" r="4.5" fill="${c.horn}" stroke="#1e1b4b" stroke-width="2"/>
+            <line x1="66" y1="20" x2="74" y2="8" stroke="${c.dark}" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="75" cy="7" r="4.5" fill="${c.horn}" stroke="#1e1b4b" stroke-width="2"/>`;
+  }
+
+  let face = "";
+  let extraFx = "";
+
+  if (mood === "normal") {
+    face = `
+      <ellipse cx="37" cy="40" rx="8" ry="9" fill="#fff" stroke="#0f172a" stroke-width="2"/>
+      <ellipse cx="63" cy="40" rx="8" ry="9" fill="#fff" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="38" cy="41" r="4.2" fill="#0f172a"/>
+      <circle cx="62" cy="41" r="4.2" fill="#0f172a"/>
+      <circle cx="36.5" cy="39" r="1.6" fill="#fff"/>
+      <circle cx="60.5" cy="39" r="1.6" fill="#fff"/>
+      <path d="M43 52 Q50 58 57 52" fill="none" stroke="#0f172a" stroke-width="2.8" stroke-linecap="round"/>
+      <circle cx="27" cy="48" r="4" fill="#fb7185" opacity="0.45"/>
+      <circle cx="73" cy="48" r="4" fill="#fb7185" opacity="0.45"/>
+    `;
+  } else if (mood === "hit_good") {
+    extraFx = `
+      <ellipse cx="50" cy="14" rx="11" ry="8" fill="#fb7185" stroke="#881337" stroke-width="2.5"/>
+      <path d="M46 11 Q50 8 54 11" fill="none" stroke="#ffe4e6" stroke-width="2" stroke-linecap="round"/>
+      <text x="14" y="16" font-size="14">⭐</text>
+      <text x="74" y="14" font-size="13">💫</text>
+    `;
+    face = `
+      <circle cx="36" cy="41" r="8.5" fill="#fff" stroke="#0f172a" stroke-width="2"/>
+      <path d="M36 41 m-5 0 a5 5 0 1 0 10 0 a3.5 3.5 0 1 0 -7 0 a1.8 1.8 0 1 0 3.5 0" fill="none" stroke="#0f172a" stroke-width="1.8"/>
+      <circle cx="64" cy="40" r="9.5" fill="#fff" stroke="#0f172a" stroke-width="2"/>
+      <path d="M59 35 L69 45 M69 35 L59 45" stroke="#0f172a" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M40 54 Q50 49 60 55" fill="none" stroke="#0f172a" stroke-width="2.8" stroke-linecap="round"/>
+      <path d="M48 53 Q52 67 59 59 Q58 53 53 53 Z" fill="#fb7185" stroke="#881337" stroke-width="2"/>
+      <line x1="53" y1="54" x2="54" y2="61" stroke="#be123c" stroke-width="1.5"/>
+    `;
+  } else if (mood === "taunt") {
+    extraFx = `
+      <path d="M12 22 L19 26 M88 22 L81 26" stroke="#fde047" stroke-width="3" stroke-linecap="round"/>
+    `;
+    face = `
+      <path d="M29 36 L42 41 L29 46" fill="none" stroke="#0f172a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <ellipse cx="64" cy="40" rx="8.5" ry="9" fill="#fff" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="60" cy="40" r="4.2" fill="#0f172a"/>
+      <circle cx="59" cy="38" r="1.5" fill="#fff"/>
+      <path d="M55 29 L72 33" stroke="#0f172a" stroke-width="2.8" stroke-linecap="round"/>
+      <path d="M36 51 Q50 58 64 51 Z" fill="#450a0a" stroke="#0f172a" stroke-width="2"/>
+      <path d="M44 54 Q50 70 59 61 Q60 54 52 53 Z" fill="#f472b6" stroke="#9d174d" stroke-width="2"/>
+      <line x1="51" y1="54" x2="52" y2="63" stroke="#be185d" stroke-width="1.6"/>
+    `;
+  } else {
+    face = `
+      <path d="M28 33 L44 39" stroke="#0f172a" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M72 33 L56 39" stroke="#0f172a" stroke-width="3.2" stroke-linecap="round"/>
+      <ellipse cx="37" cy="42" rx="7" ry="6" fill="#fde047" stroke="#0f172a" stroke-width="2"/>
+      <ellipse cx="63" cy="42" rx="7" ry="6" fill="#fde047" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="38" cy="42" r="2.8" fill="#dc2626"/>
+      <circle cx="62" cy="42" r="2.8" fill="#dc2626"/>
+      <path d="M36 52 Q50 64 64 52 Z" fill="#fff" stroke="#0f172a" stroke-width="2.2"/>
+      <line x1="45" y1="54" x2="45" y2="59" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="55" y1="54" x2="55" y2="59" stroke="#0f172a" stroke-width="1.8"/>
+    `;
+  }
+
+  return `
+    <svg viewBox="0 0 100 76" xmlns="http://www.w3.org/2000/svg">
+      ${ears}
+      <path d="M18 68 C16 32, 24 18, 50 18 C76 18, 84 32, 82 68 Z"
+            fill="${c.body}" stroke="${c.dark}" stroke-width="3"/>
+      <ellipse cx="50" cy="60" rx="22" ry="12" fill="${c.belly}" opacity="0.55"/>
+      ${face}
+      ${extraFx}
+    </svg>
+  `;
+}
+
+const FALLBACK_LESSONS = [
+  {
+    "id": 1,
+    "theme": "一",
+    "chapter": "測試課次",
+    "section": "TEST",
+    "title": "舉牌怪獸測試關卡",
+    "boss_name": "舉牌大魔王",
+    "stage2_arcade": {
+      "arcade_type": "mole",
+      "prompt": "痛擊舉起正確概念牌子的怪獸，避開陷阱干擾牌！",
+      "good": [
+        "正確要點一",
+        "正確要點二",
+        "正確要點三",
+        "正確要點四",
+        "正確要點五",
+        "正確要點六"
+      ],
+      "bad": [
+        "干擾陷阱一",
+        "干擾陷阱二",
+        "干擾陷阱三",
+        "干擾陷阱四"
+      ]
+    },
+    "final_scroll": {
+      "universal_example": "請以實際載入之課次內容為準。",
+      "exam_warning": "注意題目關鍵詞與正確概念辨析。"
+    }
+  }
+];
+
+const SPEED_MODES = [
+  { id: "normal", label: "⚡ 標準節奏", stayMin: 2700, stayMax: 3600, spawnMs: 820,  maxActive: 5 },
+  { id: "fast",   label: "🔥 疾速狂歡", stayMin: 2100, stayMax: 2800, spawnMs: 640,  maxActive: 6 },
+  { id: "study",  label: "🐢 溫習慢速", stayMin: 3600, stayMax: 4700, spawnMs: 1120, maxActive: 4 }
+];
+
+const MAX_HP = 10000;
+const FEVER_NEED = 4;
+const FEVER_DURATION = 3.2;
+const MAX_HEARTS = 10;
+const MAX_MOLE_STAGE_SCORE = 3400;
+
+let moleBaseScore = 55;
+let moleComboStep = 5;
+let moleFeverBonus = 10;
+let moleGoldMult = 1.15;
+let moleWrongPenalty = 100;
+
+function applyMoleRules(rulesObj) {
+  const sc = (rulesObj && rulesObj.scoring) || {};
+  if (typeof sc.baseScore === "number") moleBaseScore = sc.baseScore;
+  if (typeof sc.comboBonusStep === "number") moleComboStep = sc.comboBonusStep;
+  if (typeof sc.feverBonus === "number") moleFeverBonus = sc.feverBonus;
+  if (typeof sc.goldCritMult === "number") moleGoldMult = sc.goldCritMult;
+  if (typeof sc.wrongPenalty === "number") moleWrongPenalty = sc.wrongPenalty;
+}
+
+if (window.GAME_RULES && window.GAME_RULES.scoring && window.GAME_RULES.scoring.mole) {
+  applyMoleRules({ scoring: window.GAME_RULES.scoring.mole });
+}
+
+let lessons = [...FALLBACK_LESSONS];
+let currentLesson = lessons[0];
+let hearts = MAX_HEARTS;
+let bossHp = MAX_HP;
+let score = 0;
+let moleStageEarnedScore = 0;
+let combo = 0;
+let maxCombo = 0;
+let feverStreak = 0;
+let feverTimer = 0;
+let feverCount = 0;
+let phase2ShieldActive = false;
+let hitsCount = 0;
+let tauntsCount = 0;
+let elapsedSeconds = 0;
+let speedIdx = 0;
+let isPaused = true;
+let confirmModalPausedSim = false;
+let pendingConfirmAction = null;
+let gameOver = false;
+
+let consecutiveLosses = 0;
+let consecutiveHits = 0;
+let isSlowMo = false;
+let dynamicSpeedMult = 1.0;
+
+let goodBag = [];
+let badBag = [];
+let holes = [];
+let spawnLoopTimer = null;
+let secondTickTimer = null;
+let toastTimer = null;
+
+function addMoleStageScore(rawPts) {
+  const remain = Math.max(0, MAX_MOLE_STAGE_SCORE - moleStageEarnedScore);
+  const actual = Math.min(rawPts, remain);
+  score += actual;
+  moleStageEarnedScore += actual;
+  return actual;
+}
+
+function shuffle(arr) {
+  const c = [...arr];
+  for (let i = c.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [c[i], c[j]] = [c[j], c[i]];
+  }
+  return c;
+}
+
+function drawGood() {
+  const pool = currentLesson.stage2_arcade?.good || ["正確要點"];
+  if (goodBag.length === 0) goodBag = shuffle(pool);
+  return goodBag.pop();
+}
+
+function drawBad() {
+  const pool = currentLesson.stage2_arcade?.bad || ["干擾陷阱"];
+  if (badBag.length === 0) badBag = shuffle(pool);
+  return badBag.pop();
+}
+
+function showToast(msg, type = "good") {
+  const el = document.getElementById("feedbackToast");
+  if (!el) return;
+  el.textContent = msg;
+  el.className = `show ${type}`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = ""; }, 2200);
+}
+
+function addBattleLog(text, type) {
+  const feed = document.getElementById("logFeed");
+  if (!feed) return;
+  const item = document.createElement("div");
+  item.className = `log-item ${type}`;
+  item.textContent = text;
+  feed.prepend(item);
+  while (feed.children.length > 18) feed.lastElementChild.remove();
+}
+
+function updateHeartsDisplay() {
+  const el = document.getElementById("heartsDisplay");
+  if (!el) return;
+  if (mediaState.heartFull && mediaState.heartEmpty) {
+    let html = "";
+    for (let i = 0; i < MAX_HEARTS; i++) {
+      const src = i < hearts ? allAssets.shared.heartFull : allAssets.shared.heartEmpty;
+      html += `<img class="heart-icon-img" src="${src}" alt="${i < hearts ? "滿心" : "空心"}">`;
+    }
+    el.innerHTML = html;
+  } else {
+    el.textContent = "❤️".repeat(Math.max(0, hearts)) + "🖤".repeat(Math.max(0, MAX_HEARTS - hearts));
+  }
+}
+
+function updateScoreBarUI() {
+  const maxBar = 12000;
+  const pct = Math.min(100, Math.max(0, (score / maxBar) * 100));
+  const fillEl = document.getElementById("scoreBarFill");
+  const lblEl = document.getElementById("scoreLabelText");
+  if (fillEl) fillEl.style.width = `${pct}%`;
+  if (lblEl) lblEl.textContent = `得分：${score.toLocaleString()}`;
+
+  const bEarned = score >= 8200;
+  const sEarned = score >= 10200;
+  const gEarned = score >= 12000;
+
+  const bNode = document.getElementById("trophyBronze");
+  const sNode = document.getElementById("trophySilver");
+  const gNode = document.getElementById("trophyGold");
+  if (bNode) bNode.classList.toggle("earned", bEarned);
+  if (sNode) sNode.classList.toggle("earned", sEarned);
+  if (gNode) gNode.classList.toggle("earned", gEarned);
+
+  const statusEl = document.getElementById("trophyStatusText");
+  if (statusEl) {
+    if (gEarned) statusEl.textContent = "已解鎖 🥇 金盃";
+    else if (sEarned) statusEl.textContent = "已解鎖 🥈 銀盃";
+    else if (bEarned) statusEl.textContent = "已解鎖 🥉 銅盃";
+    else statusEl.textContent = "目標 🥉 8200 | 🥈 10200 | 🥇 12000";
+  }
+}
+
+function renderComboBadge(animate = false) {
+  const cb = document.getElementById("comboBadge");
+  if (!cb) return;
+
+  cb.classList.remove("combo-tier-sm", "combo-tier-md", "combo-tier-lg");
+
+  if (combo <= 0) {
+    cb.classList.remove("has-combo-gif", "fever", "combo-pop-anim");
+    cb.textContent = "COMBO 0";
+    return;
+  }
+
+  const tierClass = combo >= 7 ? "combo-tier-lg" : (combo >= 4 ? "combo-tier-md" : "combo-tier-sm");
+  cb.classList.add(tierClass);
+
+  const gifKey = combo > 9 ? "brilliant" : String(combo);
+  const gifSrc = allAssets.shared.comboGifs && allAssets.shared.comboGifs[gifKey];
+
+  if (gifSrc && mediaState.comboGifs[gifKey]) {
+    cb.classList.remove("fever");
+    cb.classList.add("has-combo-gif");
+    const altTxt = combo > 9 ? `BRILLIANT x${combo}` : `COMBO x${combo}`;
+    cb.innerHTML = `<img class="combo-gif-img" src="${gifSrc}?c=${combo}" alt="${altTxt}">`;
+  } else {
+    cb.classList.remove("has-combo-gif");
+    if (combo > 9) {
+      cb.textContent = `✨ BRILLIANT x${combo}`;
+      cb.classList.add("fever");
+    } else if (combo >= 3) {
+      cb.textContent = `🔥 連擊 x${combo}`;
+      cb.classList.add("fever");
+    } else {
+      cb.textContent = `COMBO x${combo}`;
+      cb.classList.remove("fever");
+    }
+  }
+
+  if (animate) {
+    cb.classList.remove("combo-pop-anim");
+    void cb.offsetWidth;
+    cb.classList.add("combo-pop-anim");
+  }
+}
+
+function populateSelect() {
+  const sel = document.getElementById("lessonSelect");
+  if (!sel) return;
+  sel.innerHTML = "";
+  lessons.forEach((l, idx) => {
+    if (!l || !l.stage2_arcade) return;
+    const opt = document.createElement("option");
+    opt.value = idx;
+    opt.textContent = `${l.section || ("第" + l.id + "課")} ${l.title}`;
+    sel.appendChild(opt);
+  });
+}
+
+function selectLesson(idx) {
+  currentLesson = lessons[idx] || lessons[0];
+  restartCurrent(false);
+}
+
+function cycleSpeed() {
+  if (isPaused || gameOver) return;
+  speedIdx = (speedIdx + 1) % SPEED_MODES.length;
+  const btn = document.getElementById("speedBtn");
+  if (btn) btn.textContent = SPEED_MODES[speedIdx].label;
+  scheduleNextSpawn();
+}
+
+function buildFieldDom() {
+  const stage = document.getElementById("fieldStage");
+  const announceNode = document.getElementById("feverAnnounce");
+  stage.innerHTML = "";
+  stage.appendChild(announceNode);
+  holes = [];
+
+  for (let i = 0; i < 9; i++) {
+    const cell = document.createElement("div");
+    cell.className = mediaState.holeImg ? "burrow-cell has-custom-hole" : "burrow-cell";
+    cell.dataset.idx = i;
+    cell.innerHTML = `
+      <div class="bonk-fx" id="bonk_${i}">💥 BONK!</div>
+      <div class="pop-mask">
+        <div class="mole-actor" id="actor_${i}">
+          <div class="speech-bubble" id="bubble_${i}">略略略~</div>
+          <div class="monster-visual" id="visual_${i}"></div>
+          <div class="sign-holder" id="sign_${i}">
+            <span class="gold-badge">✨ 金牌</span>
+            <span class="fever-warn-badge">⚠️ 陷阱勿打</span>
+            <span class="paw left" id="pawL_${i}"></span>
+            <span class="paw right" id="pawR_${i}"></span>
+            <span class="sign-text" id="text_${i}"></span>
+          </div>
+        </div>
+      </div>
+      <div class="burrow-back"></div>
+      <img class="burrow-custom-img" id="holeImg_${i}" alt="hole" style="${mediaState.holeImg ? 'display:block;' : ''}" src="${mediaState.holeImg ? allAssets.scene.holeImg : ''}">
+      <div class="burrow-front-lip"></div>
+    `;
+    cell.addEventListener("pointerdown", () => whackHole(i));
+    stage.appendChild(cell);
+
+    holes.push({
+      idx: i,
+      el: cell,
+      actorEl: cell.querySelector(`#actor_${i}`),
+      visualEl: cell.querySelector(`#visual_${i}`),
+      bubbleEl: cell.querySelector(`#bubble_${i}`),
+      pawL: cell.querySelector(`#pawL_${i}`),
+      pawR: cell.querySelector(`#pawR_${i}`),
+      textEl: cell.querySelector(`#text_${i}`),
+      bonkEl: cell.querySelector(`#bonk_${i}`),
+      state: "empty",
+      isGood: false,
+      isGold: false,
+      text: "",
+      species: MONSTER_SPECIES[0],
+      timer: null
+    });
+  }
+}
+
+function clearHole(h) {
+  clearTimeout(h.timer);
+  h.timer = null;
+  h.state = "empty";
+  h.el.className = mediaState.holeImg ? "burrow-cell has-custom-hole" : "burrow-cell";
+  h.actorEl.classList.remove("gold-sign", "fever-trap", "has-sprite-board");
+  h.bubbleEl.className = "speech-bubble";
+}
+
+function requestRestartConfirm(witchType = "replay") {
+  if (isEmbedded) {
+    restartCurrent(false);
+    return;
+  }
+  openCustomConfirm({
+    title: witchType === "practiceEnd" ? "再戰一局？" : "重新開始本關？",
+    message: witchType === "practiceEnd"
+      ? "確定要重置本關進度與計分，再挑戰一次舉牌怪獸狂熱痛擊戰嗎？"
+      : "確定要放棄目前進度並重新開始本關嗎？",
+    witchType: witchType === "practiceEnd" ? "practiceEnd" : "replay",
+    okText: "確定重玩",
+    cancelText: "繼續痛擊",
+    onConfirm: () => restartCurrent(false)
+  });
+}
+
+function restartCurrent(showIntro = false) {
+  closeCustomConfirm(true);
+  stopStandaloneEndBgm();
+  if (!isEmbedded && !isAudioMuted && bgmVolume > 0 && standaloneBgmAudio && standaloneBgmAudio.paused) {
+    standaloneBgmAudio.play().catch(() => {});
+  }
+
+  if (!currentLesson || !currentLesson.stage2_arcade || !Array.isArray(currentLesson.stage2_arcade.good)) {
+    currentLesson = FALLBACK_LESSONS[0];
+  }
+
+  clearTimeout(spawnLoopTimer);
+  spawnLoopTimer = null;
+  clearInterval(secondTickTimer);
+  secondTickTimer = null;
+  holes.forEach(clearHole);
+
+  hearts = MAX_HEARTS;
+  bossHp = MAX_HP;
+  score = 0;
+  moleStageEarnedScore = 0;
+  combo = 0;
+  maxCombo = 0;
+  feverStreak = 0;
+  feverTimer = 0;
+  feverCount = 0;
+  phase2ShieldActive = false;
+  hitsCount = 0;
+  tauntsCount = 0;
+  elapsedSeconds = 0;
+  consecutiveLosses = 0;
+  consecutiveHits = 0;
+  isSlowMo = false;
+  dynamicSpeedMult = 1.0;
+  confirmModalPausedSim = false;
+  gameOver = false;
+  goodBag = [];
+  badBag = [];
+
+  document.getElementById("endModal").style.display = "none";
+  document.getElementById("logFeed").innerHTML = "";
+  document.getElementById("promptText").textContent = currentLesson.stage2_arcade?.prompt || "痛擊舉起正確概念牌子的怪獸！";
+  document.getElementById("battleBossName").textContent = `👺 ${currentLesson.boss_name || "舉牌大魔王"}`;
+
+  addBattleLog(`🧙‍♀️ 怪獸軍團冒出！痛擊正解基礎 ${moleBaseScore} 分，連對 4 隻啟動 FEVER TIME！`, "good");
+  updateHud(false);
+
+  if (showIntro && !isEmbedded) {
+    isPaused = true;
+    document.getElementById("startModal").style.display = "flex";
+  } else {
+    isPaused = false;
+    document.getElementById("startModal").style.display = "none";
+    beginPlayLoops();
+  }
+}
+
+function dismissStartModal() {
+  document.getElementById("startModal").style.display = "none";
+  confirmModalPausedSim = false;
+  isPaused = false;
+  unlockStandaloneAudio();
+  beginPlayLoops();
+}
+
+function beginPlayLoops() {
+  startTimers();
+  setTimeout(() => { if (!gameOver && !isPaused) spawnOneMole(true); }, 250);
+  setTimeout(() => { if (!gameOver && !isPaused) spawnOneMole(true); }, 500);
+  setTimeout(() => { if (!gameOver && !isPaused) spawnOneMole(false); }, 750);
+  scheduleNextSpawn();
+}
+
+function scheduleNextSpawn() {
+  clearTimeout(spawnLoopTimer);
+  spawnLoopTimer = null;
+  if (gameOver || isPaused) return;
+  const cfg = SPEED_MODES[speedIdx];
+  const isFever = feverTimer > 0;
+  const rawMs = isFever ? Math.max(360, cfg.spawnMs * 0.52) : cfg.spawnMs;
+  const interval = Math.round(rawMs / dynamicSpeedMult);
+
+  spawnLoopTimer = setTimeout(() => {
+    if (!gameOver && !isPaused) {
+      spawnOneMole(null);
+      const activeNow = holes.filter(h => h.state !== "empty").length;
+      if (isFever && activeNow < 6) {
+        setTimeout(() => { if (!gameOver && !isPaused) spawnOneMole(true); }, 100);
+        if (activeNow < 5) {
+          setTimeout(() => { if (!gameOver && !isPaused) spawnOneMole(null); }, 210);
+        }
+      } else if (!isFever && activeNow <= 2) {
+        setTimeout(() => { if (!gameOver && !isPaused) spawnOneMole(null); }, 150);
+      }
+      scheduleNextSpawn();
+    }
+  }, interval);
+}
+
+function spawnOneMole(forceGood = null) {
+  if (gameOver || isPaused) return;
+  const cfg = SPEED_MODES[speedIdx];
+  const isFever = feverTimer > 0;
+  const maxAct = isFever ? 7 : cfg.maxActive;
+  const activeCount = holes.filter(h => h.state !== "empty").length;
+  if (activeCount >= maxAct) return;
+
+  const emptyHoles = holes.filter(h => h.state === "empty");
+  if (emptyHoles.length === 0) return;
+
+  const h = emptyHoles[Math.floor(Math.random() * emptyHoles.length)];
+  const activeGoods = holes.filter(item => item.state === "up" && item.isGood).length;
+  const goodRatio = isFever ? 0.78 : 0.65;
+  const isGood = forceGood !== null ? forceGood : (activeGoods < 2 ? true : Math.random() < goodRatio);
+  const isGold = isFever ? (isGood && Math.random() < 0.25) : (Math.random() < 0.18);
+  const species = MONSTER_SPECIES[Math.floor(Math.random() * MONSTER_SPECIES.length)];
+  const text = isGood ? drawGood() : drawBad();
+
+  h.state = "up";
+  h.isGood = isGood;
+  h.isGold = isGold;
+  h.text = text;
+  h.species = species;
+
+  h.normalSprite = pickRandomReadySprite(mediaState.moleNormalReady);
+  h.actorEl.classList.toggle("has-sprite-board", Boolean(h.normalSprite));
+  h.visualEl.innerHTML = renderMonsterSvg(species, "normal", h.normalSprite);
+  h.pawL.style.background = species.paw;
+  h.pawR.style.background = species.paw;
+  h.textEl.textContent = text;
+
+  h.actorEl.classList.toggle("gold-sign", isGold);
+  h.actorEl.classList.toggle("fever-trap", isFever && !isGood);
+
+  h.bubbleEl.className = "speech-bubble";
+  h.el.className = (mediaState.holeImg ? "burrow-cell has-custom-hole " : "burrow-cell ") + "state-up";
+
+  playSfx("molePop", 0.38);
+
+  const baseStay = cfg.stayMin + Math.random() * (cfg.stayMax - cfg.stayMin);
+  const effectiveMult = dynamicSpeedMult * (isFever ? 1.25 : 1.0);
+  const finalStay = Math.round(baseStay / effectiveMult);
+
+  h.timer = setTimeout(() => {
+    if (h.state !== "up" || gameOver || isPaused) return;
+    handleMoleEscape(h);
+  }, finalStay);
+}
+
+function handleMoleEscape(h) {
+  if (isPaused || gameOver) return;
+  const shouldTaunt = h.isGood || Math.random() < 0.5;
+
+  if (shouldTaunt) {
+    h.state = "taunt";
+    h.el.className = (mediaState.holeImg ? "burrow-cell has-custom-hole " : "burrow-cell ") + "state-taunt";
+    const tauntSprite = pickRandomReadySprite(mediaState.moleTauntReady);
+    h.actorEl.classList.toggle("has-sprite-board", Boolean(tauntSprite));
+    h.visualEl.innerHTML = renderMonsterSvg(h.species, "taunt", tauntSprite);
+
+    const quip = TAUNT_QUIPS[Math.floor(Math.random() * TAUNT_QUIPS.length)];
+    h.bubbleEl.textContent = quip;
+    h.bubbleEl.className = "speech-bubble taunt-style show";
+    playSfx("moleTaunt", 0.55);
+
+    if (h.isGood) {
+      tauntsCount++;
+      combo = 0;
+      if (feverTimer <= 0) feverStreak = 0;
+      bossHp = Math.min(MAX_HP, bossHp + 60);
+      addBattleLog(`😜 漏掉正解【${h.text}】，怪獸扮鬼臉逃走了！(魔王回血 +60)`, "taunt");
+      updateHud(false);
+    }
+
+    h.timer = setTimeout(() => clearHole(h), 640);
+  } else {
+    clearHole(h);
+  }
+}
+
+function whackHole(idx) {
+  if (gameOver || isPaused) return;
+  const h = holes[idx];
+  if (!h || h.state !== "up") return;
+
+  clearTimeout(h.timer);
+
+  if (h.isGood) {
+    h.state = "hit_good";
+    h.el.className = (mediaState.holeImg ? "burrow-cell has-custom-hole " : "burrow-cell ") + "state-hit-good";
+    const hitSprite = pickRandomReadySprite(mediaState.moleHitReady);
+    h.actorEl.classList.toggle("has-sprite-board", Boolean(hitSprite));
+    h.visualEl.innerHTML = renderMonsterSvg(h.species, "hit_good", hitSprite);
+
+    const ouchTxt = OUCH_QUIPS[Math.floor(Math.random() * OUCH_QUIPS.length)];
+    h.bubbleEl.textContent = ouchTxt;
+    h.bubbleEl.className = "speech-bubble ouch-style show";
+
+    consecutiveLosses = 0;
+    let recoveredSpeed = false;
+    if (isSlowMo) {
+      consecutiveHits++;
+      if (consecutiveHits >= 2) {
+        isSlowMo = false;
+        dynamicSpeedMult = 1.0;
+        consecutiveHits = 0;
+        recoveredSpeed = true;
+      }
+    }
+
+    hitsCount++;
+    combo++;
+    if (combo > maxCombo) maxCombo = combo;
+
+    let justEnteredFever = false;
+    if (feverTimer <= 0) {
+      feverStreak++;
+      if (feverStreak >= FEVER_NEED) {
+        feverTimer = FEVER_DURATION;
+        feverStreak = 0;
+        feverCount++;
+        justEnteredFever = true;
+
+        const ann = document.getElementById("feverAnnounce");
+        ann.classList.remove("show");
+        void ann.offsetWidth;
+        ann.classList.add("show");
+
+        holes.forEach(item => {
+          if (item.state === "up" && !item.isGood) {
+            item.actorEl.classList.add("fever-trap");
+          }
+        });
+
+        setTimeout(() => { if (!gameOver && !isPaused) spawnOneMole(true); }, 70);
+        setTimeout(() => { if (!gameOver && !isPaused) spawnOneMole(true); }, 160);
+        setTimeout(() => { if (!gameOver && !isPaused) spawnOneMole(true); }, 250);
+      }
+    } else {
+      feverTimer = Math.min(FEVER_DURATION, +(feverTimer + 0.1).toFixed(1));
+    }
+
+    const isFever = feverTimer > 0;
+    const comboBonus = Math.min(combo, 5) * moleComboStep;
+    const feverAdd = isFever ? moleFeverBonus : 0;
+    let rawPts = moleBaseScore + comboBonus + feverAdd;
+    if (h.isGold) rawPts = Math.round(rawPts * moleGoldMult);
+    const pts = addMoleStageScore(rawPts);
+
+    const dmg = Math.max(120, Math.round(rawPts * 2.2));
+    bossHp = Math.max(0, bossHp - dmg);
+
+    if (!phase2ShieldActive && bossHp > 0 && bossHp <= MAX_HP * 0.5) {
+      phase2ShieldActive = true;
+      addBattleLog("🛡️ 大魔王血量跌破 5000！進入下半場狂暴模式！", "taunt");
+      showToast("🛡️ 魔王進入下半場狂暴！繼續連擊啟動 FEVER 怪獸潮！", "purify");
+    }
+
+    h.bonkEl.textContent = h.isGold ? `💥 金牌 +${pts}分!` : `💥 +${pts}分`;
+    h.bonkEl.style.color = h.isGold ? "#fde047" : (isFever ? "#fb923c" : "#6ee7b7");
+    h.bonkEl.classList.remove("pop");
+    void h.bonkEl.offsetWidth;
+    h.bonkEl.classList.add("pop");
+
+    if (justEnteredFever) {
+      playSfxChain(["moleFever", "combo", "correct"], 0.85);
+    } else if (combo >= 2) {
+      playSfxChain(["moleBonk", "combo", "correct"], 0.78);
+    } else {
+      playSfxChain(["moleBonk", "correct"], 0.75);
+    }
+
+    triggerWitchAttack(
+      dmg,
+      isFever ? `🔥 +${pts}分` : (h.isGold ? `🌟 +${pts}分` : `⚡ +${pts}分`)
+    );
+    addBattleLog(`✅ 痛擊【${h.text}】(+${pts}分 / -${dmg}HP)${isFever ? " 🔥FEVER" : ""}`, "good");
+
+    if (justEnteredFever) {
+      showToast("🔥 FEVER TIME 啟動！怪獸狂湧＋紅條「⚠️ 陷阱勿打」已標記！", "purify");
+    } else if (recoveredSpeed) {
+      showToast("⚡ 連打對兩隻！怪獸出洞速度已恢復正常！", "good");
+    } else if (h.isGold) {
+      showToast(`🌟 金牌加碼！【${h.text}】+${pts}分`, "purify");
+    } else {
+      showToast(`🔨 痛擊成功：【${h.text}】+${pts}分`, "good");
+    }
+
+    if (isEmbedded && pts > 0) {
+      window.parent.postMessage({ type: "HIT_BOSS", damage: dmg, scoreDelta: pts }, "*");
+    }
+    updateHud(true);
+
+    h.timer = setTimeout(() => clearHole(h), isFever ? 440 : 560);
+
+    if (bossHp <= 0) {
+      setTimeout(() => { if (!gameOver && !isPaused) finishVictory(); }, 600);
+    }
+  } else {
+    h.state = "hit_bad";
+    h.el.className = (mediaState.holeImg ? "burrow-cell has-custom-hole " : "burrow-cell ") + "state-hit-bad";
+    const badTauntSprite = pickRandomReadySprite(mediaState.moleTauntReady);
+    h.actorEl.classList.toggle("has-sprite-board", Boolean(badTauntSprite));
+    h.visualEl.innerHTML = renderMonsterSvg(h.species, "hit_bad", badTauntSprite);
+
+    const trapTxt = TRAP_QUIPS[Math.floor(Math.random() * TRAP_QUIPS.length)];
+    h.bubbleEl.textContent = trapTxt;
+    h.bubbleEl.className = "speech-bubble trap-style show";
+
+    h.bonkEl.textContent = "😈 陷阱中計";
+    h.bonkEl.style.color = "#fb7185";
+    h.bonkEl.classList.remove("pop");
+    void h.bonkEl.offsetWidth;
+    h.bonkEl.classList.add("pop");
+
+    combo = 0;
+    feverStreak = 0;
+    const brokeFever = feverTimer > 0;
+    if (brokeFever) {
+      feverTimer = 0;
+      holes.forEach(item => item.actorEl.classList.remove("fever-trap"));
+    }
+
+    consecutiveHits = 0;
+    consecutiveLosses++;
+    let slowMoNow = false;
+    if (consecutiveLosses >= 2 && !isSlowMo) {
+      isSlowMo = true;
+      dynamicSpeedMult = 0.7;
+      slowMoNow = true;
+    }
+
+    hearts = Math.max(0, hearts - 1);
+    score = Math.max(0, score - moleWrongPenalty);
+    moleStageEarnedScore = Math.max(0, moleStageEarnedScore - moleWrongPenalty);
+
+    playSfx("wrong", 0.78);
+    if (!isEmbedded) {
+      setTimeout(() => playSfx("heartLoss", 0.7), 90);
+      showStandaloneHeartFx("loss");
+    }
+    if (slowMoNow) {
+      setTimeout(() => playSfx("slowmo", 0.72), 200);
+    }
+
+    triggerMonsterAttack(moleWrongPenalty);
+
+    document.getElementById("fieldStage").classList.remove("shake");
+    void document.getElementById("fieldStage").offsetWidth;
+    document.getElementById("fieldStage").classList.add("shake");
+
+    const goodHint = holes.find(item => item.state === "up" && item.isGood)?.text || drawGood();
+    addBattleLog(`❌ 誤打陷阱【${h.text}】(-${moleWrongPenalty}分)｜正解例：${goodHint}`, "bad");
+
+    if (brokeFever) {
+      showToast(`💥 誤打紅條警告牌，FEVER TIME 中斷！看清再出手！`, "bad");
+    } else if (slowMoNow) {
+      showToast(`🐢 連扣兩心！已自動減速 30%（連打對 2 隻恢復常速）`, "bad");
+    } else {
+      showToast(`😈 中計了！【${h.text}】是陷阱牌 (-${moleWrongPenalty}分)！`, "bad");
+    }
+
+    if (isEmbedded) window.parent.postMessage({ type: "LOSE_HEART", heartsLost: 1, scorePenalty: moleWrongPenalty }, "*");
+    updateHud(false);
+
+    h.timer = setTimeout(() => clearHole(h), 680);
+
+    if (hearts <= 0) {
+      setTimeout(() => { if (!gameOver && !isPaused) finishDefeat(); }, 550);
+    }
+  }
+}
+
+function updateHud(animateCombo = false) {
+  updateHeartsDisplay();
+  updateScoreBarUI();
+
+  const isFever = feverTimer > 0;
+  document.getElementById("fieldStage").classList.toggle("fever-mode", isFever);
+  document.getElementById("promptBanner").classList.toggle("fever-banner", isFever);
+  document.getElementById("promptTag").textContent = isFever
+    ? "🔥 FEVER 怪獸狂湧・避開紅條警告牌！"
+    : "🔨 第 2 關・舉牌怪獸群戰";
+
+  renderComboBadge(animateCombo);
+
+  const fg = document.getElementById("feverGauge");
+  const fl = document.getElementById("feverLabel");
+  const ff = document.getElementById("feverFill");
+  if (isFever) {
+    fg.classList.add("active");
+    fl.textContent = `🔥 狂熱 ${feverTimer.toFixed(1)}s`;
+    ff.style.width = `${Math.min(100, (feverTimer / FEVER_DURATION) * 100)}%`;
+  } else {
+    fg.classList.remove("active");
+    fl.textContent = `🔥 FEVER ${feverStreak}/${FEVER_NEED}`;
+    ff.style.width = `${Math.min(100, (feverStreak / FEVER_NEED) * 100)}%`;
+  }
+
+  const smb = document.getElementById("slowmoBadge");
+  if (isSlowMo) {
+    smb.style.display = "inline-flex";
+    smb.textContent = `🐢 減速 -30%（${consecutiveHits}/2）`;
+  } else {
+    smb.style.display = "none";
+  }
+
+  const shieldTag = phase2ShieldActive ? " 🛡️狂暴" : "";
+  document.getElementById("battleHpText").textContent = `${Math.max(0, bossHp)} / ${MAX_HP} HP${shieldTag}`;
+  document.getElementById("battleHpFill").style.width = `${Math.max(0, (bossHp / MAX_HP) * 100)}%`;
+  document.getElementById("hitsCounter").textContent = `命中：${hitsCount} ｜ FEVER：${feverCount}次 ｜ 逃脫：${tauntsCount}`;
+}
+
+function startTimers() {
+  clearInterval(secondTickTimer);
+  secondTickTimer = setInterval(() => {
+    if (gameOver || isPaused) return;
+    elapsedSeconds = +(elapsedSeconds + 0.1).toFixed(1);
+    if (feverTimer > 0) {
+      feverTimer = Math.max(0, +(feverTimer - 0.1).toFixed(1));
+      if (feverTimer <= 0) {
+        feverStreak = 0;
+        holes.forEach(item => item.actorEl.classList.remove("fever-trap"));
+        addBattleLog("🌙 FEVER TIME 結束，回復一般魔導節奏。", "taunt");
+      }
+    }
+    updateHud(false);
+  }, 100);
+}
+
+function showEndBanner(isWin) {
+  const wrap = document.getElementById("endBannerWrap");
+  if (!wrap) return;
+  const ready = isWin ? mediaState.bannerVictory : mediaState.bannerDefeat;
+  const src = isWin ? allAssets.shared.bannerVictory : allAssets.shared.bannerDefeat;
+  if (ready && src) {
+    wrap.innerHTML = `<img src="${src}" alt="${isWin ? "通關成功" : "通關失敗"}">`;
+    wrap.style.display = "flex";
+  } else {
+    wrap.innerHTML = "";
+    wrap.style.display = "none";
+  }
+}
+
+function finishVictory() {
+  gameOver = true;
+  isPaused = true;
+  confirmModalPausedSim = false;
+  clearTimeout(spawnLoopTimer);
+  clearInterval(secondTickTimer);
+  holes.forEach(clearHole);
+
+  if (isEmbedded) {
+    window.parent.postMessage({ type: "STAGE_CLEAR", stage: 2, mode: "mole", lessonId: currentLesson.id, score }, "*");
+    return;
+  }
+  playStandaloneEndBgm("victory", "victory");
+  showEndBanner(true);
+  const scroll = currentLesson.final_scroll || {};
+  const secSpent = Math.round(elapsedSeconds);
+  document.getElementById("endTitle").textContent = "🎉 10000 HP 魔王徹底擊破！";
+  document.getElementById("endDesc").textContent = `魔女共耗時 ${secSpent} 秒擊敗《${currentLesson.title}》舉牌怪獸大軍，觸發了 ${feverCount} 次 FEVER TIME！`;
+  document.getElementById("statScore").textContent = score;
+  document.getElementById("statDuration").textContent = `${secSpent}s`;
+  document.getElementById("statHits").textContent = hitsCount;
+  document.getElementById("statCombo").textContent = maxCombo;
+  document.getElementById("scrollSummary").innerHTML =
+    `<strong>📜 考場萬用金句：</strong>${scroll.universal_example || ""}<br><br>` +
+    `<strong>⚠️ 防失分警告：</strong>${scroll.exam_warning || ""}`;
+  document.getElementById("endModal").style.display = "flex";
+}
+
+function finishDefeat() {
+  gameOver = true;
+  isPaused = true;
+  confirmModalPausedSim = false;
+  clearTimeout(spawnLoopTimer);
+  clearInterval(secondTickTimer);
+  holes.forEach(clearHole);
+
+  if (isEmbedded) {
+    window.parent.postMessage({ type: "GAME_OVER", score }, "*");
+    return;
+  }
+  playStandaloneEndBgm("defeat", "defeat");
+  showEndBanner(false);
+  const secSpent = Math.round(elapsedSeconds);
+  document.getElementById("endTitle").textContent = "💔 誤中太多陷阱・挑戰失敗";
+  document.getElementById("endDesc").textContent = "連打對 4 隻即可啟動 FEVER TIME，狂熱期間陷阱怪會亮起明顯紅條警告牌喔！";
+  document.getElementById("statScore").textContent = score;
+  document.getElementById("statDuration").textContent = `${secSpent}s`;
+  document.getElementById("statHits").textContent = hitsCount;
+  document.getElementById("statCombo").textContent = maxCombo;
+  document.getElementById("scrollSummary").innerHTML =
+    `<strong>💡 通關秘訣：</strong>如果節奏偏快，可以點擊第 3 層右側切換「🐢 溫習慢速」，先穩穩認清所有正確詞條！`;
+  document.getElementById("endModal").style.display = "flex";
+}
+
+function openStandaloneRecords() {
+  isPaused = true;
+  pauseMoleSimulationForModal();
+  const body = document.getElementById("standaloneRecordsBody");
+  let coins = 0;
+  let career = 0;
+  let recordExtraHtml = "";
+  try {
+    const w = JSON.parse(localStorage.getItem("dse_csd_wallet") || "{}");
+    coins = w.coins || 0;
+    career = parseInt(localStorage.getItem("dse_csd_total_score") || "0", 10) || 0;
+    const keys = ["dse_csd_records", "dse_csd_progress", "csd_rpg_records"];
+    for (const k of keys) {
+      const raw = localStorage.getItem(k);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          recordExtraHtml = `<div>📌 已儲存戰績筆數：<strong>${parsed.length}</strong> 筆</div>`;
+          break;
+        } else if (parsed && typeof parsed === "object" && Object.keys(parsed).length > 0) {
+          recordExtraHtml = `<div>📌 進度紀錄項目：<strong>${Object.keys(parsed).length}</strong> 項</div>`;
+          break;
+        }
+      }
+    }
+  } catch (e) {}
+  body.innerHTML = `
+    <div>🪙 累積魔導金幣：<strong>${coins}</strong> 枚</div>
+    <div>⭐ 歷史累計總積分：<strong>${career.toLocaleString()}</strong> 分</div>
+    <div>🔨 本局目前得分：<strong>${score.toLocaleString()}</strong> 分（最高連擊 ${maxCombo}）</div>
+    ${recordExtraHtml}
+    <div style="margin-top:8px; color:#94a3b8; font-size:12.5px;">提示：由主控大廳（index.html）進入四關連戰可累計獎盃與轉動幸運輪盤！</div>
+  `;
+  document.getElementById("recordsModal").style.display = "flex";
+}
+
+function closeStandaloneRecords() {
+  document.getElementById("recordsModal").style.display = "none";
+  if (!gameOver && !hasOtherBlockingModalOpen()) {
+    isPaused = false;
+    resumeMoleSimulationAfterModal();
+  }
+}
+
+function goStandaloneHome() {
+  if (isEmbedded) {
+    window.parent.postMessage({ type: "GO_HOME" }, "*");
+    return;
+  }
+  openCustomConfirm({
+    title: "返回主選單首頁",
+    message: "確定要離開目前關卡並返回主選單首頁嗎？",
+    witchType: "home",
+    okText: "返回首頁",
+    cancelText: "留在關卡",
+    onConfirm: () => {
+      stopStandaloneEndBgm();
+      if (standaloneBgmAudio) { try { standaloneBgmAudio.pause(); } catch (e) {} }
+      window.location.href = "./index.html";
+    }
+  });
+}
+
+window.addEventListener("message", e => {
+  if (!e.data) return;
+  if (typeof e.data.audioMuted === "boolean") {
+    isAudioMuted = e.data.audioMuted;
+  }
+  if (typeof e.data.sfxVolume === "number") {
+    sfxVolume = Math.max(0, Math.min(1, e.data.sfxVolume));
+  }
+  if (typeof e.data.bgmVolume === "number") {
+    bgmVolume = Math.max(0, Math.min(1, e.data.bgmVolume));
+  }
+  if (e.data.rules) {
+    applyMoleRules(e.data.rules);
+  }
+  if (typeof e.data.sharedHearts === "number") {
+    hearts = Math.max(0, Math.min(MAX_HEARTS, e.data.sharedHearts));
+  }
+  updateStandaloneMuteUI();
+
+  if (e.data.type === "LOAD_LESSON" && e.data.lesson) {
+    currentLesson = e.data.lesson;
+    const inheritedScore = typeof e.data.currentTotalScore === "number" ? e.data.currentTotalScore : score;
+    if (e.data.battleAssets || e.data.sceneAssets || e.data.sharedSkin || e.data.audioAssets) {
+      applyAllAssets(e.data.battleAssets, e.data.sceneAssets, e.data.sharedSkin, e.data.audioAssets);
+    }
+    restartCurrent(false);
+    score = inheritedScore;
+    if (typeof e.data.sharedHearts === "number") {
+      hearts = Math.max(0, Math.min(MAX_HEARTS, e.data.sharedHearts));
+    }
+    updateHud(false);
+  } else if (e.data.type === "UPDATE_BATTLE_ASSETS") {
+    applyAllAssets(e.data.battleAssets, e.data.sceneAssets, e.data.sharedSkin, e.data.audioAssets);
+    updateHud(false);
+  } else if (e.data.type === "SYNC_STATE") {
+    if (typeof e.data.currentTotalScore === "number") {
+      score = e.data.currentTotalScore;
+    }
+    if (typeof e.data.sharedHearts === "number") {
+      hearts = Math.max(0, Math.min(MAX_HEARTS, e.data.sharedHearts));
+    }
+    if (e.data.battleAssets || e.data.sceneAssets || e.data.sharedSkin || e.data.audioAssets) {
+      applyAllAssets(e.data.battleAssets, e.data.sceneAssets, e.data.sharedSkin, e.data.audioAssets);
+    }
+    updateHud(false);
+  } else if (e.data.type === "AUDIO_STATE") {
+    if (e.data.audioAssets) {
+      applyAllAssets(null, null, null, e.data.audioAssets);
+    }
+  }
+});
+
+updateStandaloneMuteUI();
+buildFieldDom();
+applyAllAssets();
+preloadConfirmDialogAssets();
+populateSelect();
+restartCurrent(!isEmbedded);
+</script>
+</body>
+</html>

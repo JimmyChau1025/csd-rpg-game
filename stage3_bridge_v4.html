@@ -1,0 +1,3607 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>DSE 公民科：第 3 關・魔導峽谷造橋戰（順滑拖放＋FLIP 過渡版）</title>
+<script src="./assets_config.js" onerror="/* optional */"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    font-family: "PingFang HK", "Microsoft JhengHei", sans-serif;
+    background: radial-gradient(circle at 30% 15%, #2c1638 0%, #160c24 55%, #090512 100%);
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    color: #f8fafc;
+    touch-action: none;
+  }
+  body.embedded .top-bar { display: none !important; }
+
+  #pageBgOverlay {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background: radial-gradient(circle at 50% 45%, rgba(16, 8, 28, 0.14), rgba(8, 4, 16, 0.45));
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+  body.has-page-bg #pageBgOverlay { opacity: 1; }
+
+  #standaloneFxOverlay {
+    position: fixed;
+    top: 158px;
+    left: 50%;
+    transform: translateX(-50%) scale(0.75);
+    z-index: 40;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s ease, transform 0.25s cubic-bezier(.2,1.5,.4,1);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  #standaloneFxOverlay.show {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+  #standaloneFxOverlay img {
+    max-width: 160px;
+    max-height: 120px;
+    object-fit: contain;
+    filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.65));
+  }
+
+  #app {
+    position: relative; z-index: 2;
+    width: 100%; height: 100%;
+    display: flex; flex-direction: column;
+    gap: 7px;
+    padding: 8px 14px 10px;
+  }
+
+  #hudTop {
+    display: grid;
+    grid-template-columns: 1fr 336px;
+    gap: 10px;
+    align-items: start;
+    flex-shrink: 0;
+  }
+
+  .hud-left {
+    display: flex; flex-direction: column; gap: 5px;
+    min-width: 0;
+  }
+
+  .magic-strip {
+    position: relative;
+    border-radius: 8px;
+    background: linear-gradient(180deg, rgba(19, 25, 58, 0.92) 0%, rgba(11, 15, 38, 0.95) 100%);
+    border: 1.5px solid #d4af37;
+    box-shadow:
+      inset 0 0 0 1px rgba(125, 211, 252, 0.25),
+      inset 0 1px 0 rgba(254, 240, 138, 0.28),
+      0 4px 12px rgba(2, 6, 23, 0.65);
+  }
+  .magic-strip::before,
+  .magic-strip::after {
+    content: "✦";
+    position: absolute;
+    font-size: 9px;
+    line-height: 1;
+    color: #fde68a;
+    text-shadow: 0 0 6px rgba(250, 204, 21, 0.85);
+    pointer-events: none;
+    z-index: 3;
+  }
+  .magic-strip::before { top: 2px; left: 4px; }
+  .magic-strip::after  { bottom: 2px; right: 4px; }
+
+  .top-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    height: 48px;
+    pointer-events: auto; flex-wrap: nowrap;
+    padding: 4px 14px;
+  }
+
+  .left-status {
+    position: relative;
+    display: flex; align-items: center; justify-content: center; gap: 4px; flex-shrink: 0;
+    height: 34px;
+    padding: 4px 10px;
+    border-radius: 7px;
+    background: rgba(8, 12, 28, 0.85);
+    border: 1.5px solid rgba(212, 175, 55, 0.75);
+    box-shadow: inset 0 0 0 1px rgba(125, 211, 252, 0.25);
+  }
+  .left-status.nine-slice-hearts {
+    border-style: solid;
+    border-width: 5px 14px;
+    border-image-slice: 16 42 fill;
+    border-image-repeat: stretch;
+    background: transparent;
+    box-shadow: none;
+    padding: 0 4px;
+  }
+
+  .hearts {
+    display: flex; align-items: center; gap: 2px;
+    font-size: 15px; letter-spacing: 1px;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.65));
+    white-space: nowrap;
+  }
+  .hearts img.heart-icon-img {
+    width: 18px; height: 18px; object-fit: contain; display: block;
+  }
+
+  .score-bar-panel {
+    flex: 1; min-width: 180px; max-width: 340px;
+    display: flex; flex-direction: column; justify-content: center; gap: 3px;
+  }
+  .score-bar-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 0 4px;
+    font-size: 11px; font-weight: 900; color: #fde047;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.95);
+  }
+  .score-bar-track-wrap {
+    position: relative;
+    width: 100%;
+    height: 16px;
+    display: flex;
+    align-items: center;
+    padding: 0 6px;
+    border-radius: 6px;
+    background: rgba(8, 12, 28, 0.85);
+    border: 1px solid rgba(212, 175, 55, 0.55);
+  }
+  .score-bar-track-wrap.nine-slice-bar {
+    border-style: solid;
+    border-width: 4px 14px;
+    border-image-slice: 16 42 fill;
+    border-image-repeat: stretch;
+    background: transparent;
+    padding: 0;
+  }
+  .score-bar-track {
+    position: relative;
+    width: 100%; height: 8px;
+    background: rgba(15, 23, 42, 0.92);
+    border-radius: 99px;
+    overflow: visible;
+  }
+  .score-bar-fill {
+    height: 100%; width: 0%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #38bdf8, #a855f7, #facc15);
+    transition: width 0.25s ease-out;
+  }
+  .trophy-node {
+    position: absolute; top: 50%; transform: translate(-50%, -50%);
+    font-size: 13px; line-height: 1;
+    filter: grayscale(1) brightness(0.55);
+    transition: transform 0.25s cubic-bezier(0.2, 1.5, 0.4, 1), filter 0.25s;
+    z-index: 2;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .trophy-node img {
+    width: 22px; height: 22px; object-fit: contain; display: block;
+  }
+  .trophy-node.earned {
+    filter: none;
+    transform: translate(-50%, -50%) scale(1.25);
+  }
+
+  .controls-group { display: flex; gap: 5px; align-items: center; flex-wrap: nowrap; flex-shrink: 0; }
+  select.lesson-select {
+    background: rgba(15, 23, 42, 0.92); color: #e0e7ff;
+    border: 1px solid rgba(212, 175, 55, 0.5); border-radius: 7px;
+    padding: 4px 8px; font-size: 12px; font-weight: 700; cursor: pointer;
+    max-width: 165px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  button.ui-btn {
+    background: rgba(15, 23, 42, 0.92); color: #e0e7ff;
+    border: 1px solid rgba(212, 175, 55, 0.5); border-radius: 7px;
+    padding: 4px 8px; font-size: 12px; font-weight: 800; cursor: pointer;
+    white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  }
+  button.ui-btn:hover { border-color: #fde047; color: #fff; }
+  button.ui-btn:active { transform: scale(0.95); }
+  button.ui-btn.hint-btn {
+    background: rgba(14, 165, 233, 0.24); border-color: #38bdf8; color: #e0f2fe;
+  }
+  button.ui-btn.active-toggle {
+    background: rgba(245, 158, 11, 0.28); border-color: #fde047; color: #fef08a;
+  }
+  button.ui-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+  button.ui-btn.has-img-btn {
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    height: 30px;
+  }
+  button.ui-btn.has-img-btn img {
+    height: 30px; width: auto; object-fit: contain; display: block;
+    filter: drop-shadow(0 2px 5px rgba(0,0,0,0.55));
+  }
+
+  #promptBanner {
+    height: 40px;
+    padding: 5px 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: linear-gradient(180deg, rgba(26, 31, 74, 0.93) 0%, rgba(16, 20, 52, 0.96) 100%);
+  }
+  .prompt-tag {
+    display: inline-block;
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: #1c1028;
+    border: 1px solid rgba(254, 240, 138, 0.65);
+    font-size: 11px; font-weight: 900; padding: 2px 8px; border-radius: 5px;
+    white-space: nowrap;
+  }
+  #essayQuestionText {
+    font-size: 13.8px; font-weight: 800; color: #fff; line-height: 1.28;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.92);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+
+  .sub-status-row {
+    display: grid;
+    grid-template-columns: minmax(130px, 1fr) auto minmax(140px, 1fr);
+    align-items: center;
+    gap: 10px;
+    height: 40px;
+    padding: 4px 14px;
+    pointer-events: auto;
+    overflow: visible;
+    z-index: 25;
+  }
+  .sub-left, .sub-mid, .sub-right-items {
+    display: flex; align-items: center; gap: 8px; min-width: 0;
+  }
+  .sub-left {
+    position: relative;
+    justify-content: flex-start;
+    overflow: visible;
+    z-index: 30;
+  }
+  .sub-mid {
+    justify-content: center;
+    white-space: nowrap;
+  }
+  .sub-right-items {
+    justify-content: flex-end;
+    gap: 6px;
+  }
+
+  .pill-badge {
+    background: rgba(30, 41, 82, 0.85);
+    border: 1px solid rgba(212, 175, 55, 0.65);
+    color: #fef3c7; padding: 2px 10px; border-radius: 6px;
+    font-size: 12px; font-weight: 900; transition: all 0.22s cubic-bezier(.2,1.5,.4,1); white-space: nowrap;
+    display: inline-flex; align-items: center; justify-content: center;
+    transform-origin: left center;
+    pointer-events: none;
+  }
+  .pill-badge.has-combo-gif {
+    position: relative;
+    z-index: 35;
+    background: transparent !important;
+    background-image: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    overflow: visible;
+  }
+  .pill-badge.has-combo-gif img.combo-gif-img {
+    width: auto;
+    max-width: none;
+    object-fit: contain;
+    display: block;
+    transition: height 0.22s cubic-bezier(.2,1.5,.4,1), filter 0.22s ease;
+  }
+  .pill-badge.has-combo-gif.combo-tier-sm { height: 44px; margin-left: -4px; }
+  .pill-badge.has-combo-gif.combo-tier-sm img.combo-gif-img {
+    height: 44px; filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.8));
+  }
+  .pill-badge:not(.has-combo-gif).combo-tier-sm { font-size: 13px; padding: 3px 11px; }
+
+  .pill-badge.has-combo-gif.combo-tier-md { height: 62px; margin-left: -6px; }
+  .pill-badge.has-combo-gif.combo-tier-md img.combo-gif-img {
+    height: 62px; filter: drop-shadow(0 4px 12px rgba(245, 158, 11, 0.65)) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.85));
+  }
+  .pill-badge:not(.has-combo-gif).combo-tier-md {
+    font-size: 15.5px; padding: 5px 14px; box-shadow: 0 4px 14px rgba(245, 158, 11, 0.75);
+  }
+
+  .pill-badge.has-combo-gif.combo-tier-lg { height: 82px; margin-left: -8px; }
+  .pill-badge.has-combo-gif.combo-tier-lg img.combo-gif-img {
+    height: 82px; filter: drop-shadow(0 0 16px rgba(250, 204, 21, 0.9)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.9));
+  }
+  .pill-badge:not(.has-combo-gif).combo-tier-lg {
+    font-size: 18px; padding: 6px 16px; box-shadow: 0 0 20px rgba(250, 204, 21, 0.9);
+  }
+
+  .combo-pop-anim { animation: comboPop 0.3s cubic-bezier(.2,1.65,.4,1); }
+  @keyframes comboPop {
+    0%   { transform: scale(0.68); }
+    55%  { transform: scale(1.22); }
+    100% { transform: scale(1); }
+  }
+
+  .pill-badge.double-pill {
+    background: linear-gradient(135deg, #f59e0b, #ec4899);
+    border-color: #fef08a; color: #fff;
+    box-shadow: 0 0 10px rgba(245, 158, 11, 0.55);
+  }
+  .pill-badge.double-pill.lost {
+    background: rgba(100, 116, 139, 0.25);
+    border-color: rgba(148, 163, 184, 0.45);
+    color: #94a3b8;
+    box-shadow: none;
+    text-decoration: line-through;
+  }
+  .bridge-status-pill {
+    background: rgba(15, 23, 42, 0.88);
+    border: 1px solid rgba(212, 175, 55, 0.65);
+    color: #fde68a; border-radius: 6px; padding: 2px 10px;
+    font-size: 12px; font-weight: 900;
+  }
+
+  .hud-right { pointer-events: none; }
+  #rpgBattleBox {
+    position: relative;
+    width: 100%;
+    height: 138px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    border: 1.5px solid #d4af37;
+    overflow: hidden;
+    background-color: #120d2b;
+    background-size: cover;
+    background-position: center;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.6), inset 0 0 0 1px rgba(125, 211, 252, 0.25);
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  #rpgBattleBox.has-frame { border-color: transparent; }
+  #rpgBattleBox.hit-good {
+    border-color: #fde047;
+    box-shadow: 0 0 24px rgba(250, 204, 21, 0.85);
+  }
+  #rpgBattleBox.hit-bad {
+    border-color: #f43f5e;
+    box-shadow: 0 0 26px rgba(244, 63, 94, 0.92);
+  }
+  .battle-frame-overlay {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: fill; pointer-events: none; z-index: 12;
+  }
+  .battle-bg-overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(10, 8, 28, 0.56) 0%, rgba(10, 8, 28, 0.16) 50%, rgba(10, 8, 28, 0.62) 100%);
+    z-index: 1; pointer-events: none;
+  }
+  .battle-hud {
+    position: relative; z-index: 5;
+    padding: 6px 12px 2px;
+    display: flex; flex-direction: column; gap: 3px;
+  }
+  .battle-title-row {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11.5px; font-weight: 900; color: #fef08a;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.95);
+  }
+  .battle-hp-track {
+    width: 100%; height: 8px;
+    background: rgba(0,0,0,0.55); border-radius: 99px;
+    border: 1px solid rgba(255,255,255,0.28); overflow: hidden;
+  }
+  .battle-hp-fill {
+    height: 100%; width: 100%;
+    background: linear-gradient(90deg, #ef4444, #f59e0b, #fde047);
+    transition: width 0.3s ease-out;
+  }
+  .battle-stage {
+    position: absolute; inset: 32px 10px 4px; z-index: 4;
+    display: flex; align-items: flex-end; justify-content: space-between;
+    pointer-events: none;
+  }
+  .fighter-slot {
+    position: relative; width: 104px; height: 90px;
+    display: flex; align-items: flex-end; justify-content: center;
+    transition: transform 0.16s ease;
+  }
+  .fighter-slot img.sprite-gif {
+    width: 100%; height: 100%; object-fit: contain;
+    filter: drop-shadow(0 4px 8px rgba(0,0,0,0.75));
+    transform-origin: bottom center;
+  }
+  #monsterImg {
+    transform: scale(var(--monster-scale, 0.76));
+  }
+  .fighter-slot.hurt-flash #monsterImg {
+    transform: scale(var(--monster-scale, 0.76));
+  }
+  .sprite-fallback {
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+    animation: idleFloat 2s ease-in-out infinite;
+  }
+  .sprite-fallback .emoji-char {
+    font-size: 46px; line-height: 1;
+    filter: drop-shadow(0 4px 10px rgba(0,0,0,0.8));
+  }
+  .sprite-fallback .char-tag {
+    margin-top: 2px; font-size: 10px; font-weight: 900;
+    background: rgba(15, 23, 42, 0.85); color: #e2e8f0;
+    padding: 1px 6px; border-radius: 99px; border: 1px solid rgba(255,255,255,0.25);
+  }
+  @keyframes idleFloat {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-5px); }
+  }
+  .fighter-slot.cast-right { transform: translateX(14px) scale(1.08); }
+  .fighter-slot.cast-left  { transform: translateX(-14px) scale(1.08); }
+  .fighter-slot.hurt-flash { animation: fighterHurt 0.42s ease-in-out; }
+  @keyframes fighterHurt {
+    0%, 100% { transform: translateX(0); filter: brightness(1); }
+    20% { transform: translateX(-8px) rotate(-6deg); filter: brightness(2.5) saturate(0.2); }
+    45% { transform: translateX(8px) rotate(6deg); filter: brightness(2.0); }
+    70% { transform: translateX(-5px); filter: brightness(1.4); }
+  }
+  #battleFxLayer {
+    position: absolute; inset: 0; z-index: 8; pointer-events: none; overflow: hidden;
+  }
+  .wave-projectile {
+    position: absolute; top: 58%; transform: translate(-50%, -50%);
+    width: 78px; height: 78px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .wave-projectile img {
+    max-width: 100%; max-height: 100%; object-fit: contain;
+    filter: drop-shadow(0 0 12px rgba(255,255,255,0.85));
+  }
+  .wave-fallback-good {
+    width: 56px; height: 22px; border-radius: 99px;
+    background: linear-gradient(90deg, rgba(56,189,248,0.1), #38bdf8, #fde047, #ffffff);
+    box-shadow: 0 0 18px #38bdf8, 0 0 28px #fde047;
+  }
+  .wave-fallback-bad {
+    width: 56px; height: 22px; border-radius: 99px;
+    background: linear-gradient(270deg, rgba(244,63,94,0.1), #e11d48, #a855f7, #ffffff);
+    box-shadow: 0 0 18px #f43f5e, 0 0 28px #a855f7;
+  }
+  .wave-fly-right { animation: flyLeftToRight 0.40s cubic-bezier(0.22, 0.85, 0.36, 1) forwards; }
+  .wave-fly-left  { animation: flyRightToLeft 0.40s cubic-bezier(0.22, 0.85, 0.36, 1) forwards; }
+  @keyframes flyLeftToRight {
+    0%   { left: 22%; opacity: 0.4; transform: translate(-50%, -50%) scale(0.65); }
+    25%  { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+    100% { left: 82%; opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+  }
+  @keyframes flyRightToLeft {
+    0%   { left: 78%; opacity: 0.4; transform: translate(-50%, -50%) scale(0.65); }
+    25%  { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+    100% { left: 18%; opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+  }
+  .battle-pop-text {
+    position: absolute; top: 42%; z-index: 10;
+    font-size: 16.5px; font-weight: 900; text-shadow: 0 2px 6px #000;
+    white-space: nowrap;
+    animation: floatUpPop 0.9s ease-out forwards;
+  }
+  @keyframes floatUpPop {
+    0%   { opacity: 1; transform: translate(-50%, 0) scale(0.88); }
+    35%  { opacity: 1; transform: translate(-50%, -14px) scale(1.15); }
+    100% { opacity: 0; transform: translate(-50%, -34px) scale(0.95); }
+  }
+
+  .canyon-stage {
+    position: relative;
+    flex: 1.08; min-height: 205px;
+    border-radius: 16px;
+    border: 2px solid rgba(251, 191, 36, 0.42);
+    overflow: hidden;
+    background: linear-gradient(180deg, rgba(27, 15, 48, 0.72) 0%, rgba(59, 23, 60, 0.65) 44%, rgba(107, 35, 51, 0.68) 78%, rgba(28, 8, 20, 0.85) 100%);
+    background-size: cover;
+    background-position: center;
+    box-shadow: inset 0 0 42px rgba(0,0,0,0.58), 0 8px 22px rgba(0,0,0,0.48);
+    display: flex; flex-direction: column; justify-content: flex-end;
+  }
+  .canyon-stage.has-canyon-bg {
+    background-color: rgba(20, 12, 38, 0.55);
+  }
+  .canyon-stage.shake { animation: stageShake 0.4s ease-in-out; }
+  @keyframes stageShake {
+    0%, 100% { transform: translate(0, 0); }
+    20% { transform: translate(-8px, 4px); }
+    40% { transform: translate(8px, -4px); }
+    60% { transform: translate(-6px, 3px); }
+    80% { transform: translate(6px, -2px); }
+  }
+
+  .canyon-sky {
+    position: absolute; inset: 0; pointer-events: none;
+    background:
+      radial-gradient(circle at 18% 22%, rgba(253, 224, 71, 0.14), transparent 28%),
+      radial-gradient(circle at 82% 26%, rgba(192, 132, 252, 0.16), transparent 32%);
+  }
+
+  .abyss-glow {
+    position: absolute; bottom: 0; left: 0; right: 0; height: 48px;
+    background: linear-gradient(180deg, rgba(224, 242, 254, 0) 0%, rgba(186, 230, 253, 0.32) 65%, rgba(125, 211, 252, 0.55) 100%);
+    pointer-events: none; z-index: 1;
+    animation: lavaBreath 2.6s ease-in-out infinite alternate;
+  }
+  @keyframes lavaBreath {
+    from { opacity: 0.72; }
+    to   { opacity: 1; }
+  }
+
+  .canyon-top-hud {
+    position: absolute; top: 8px; left: 12px; right: 12px;
+    z-index: 15;
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+    pointer-events: none;
+  }
+  .canyon-top-left {
+    display: flex; flex-direction: column; gap: 2px;
+    max-width: 340px;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(251, 191, 36, 0.45);
+    border-radius: 9px;
+    padding: 4px 10px;
+    pointer-events: auto;
+  }
+  .canyon-top-right {
+    display: flex; align-items: center; gap: 6px;
+    pointer-events: auto;
+  }
+
+  #canyonBanner {
+    padding: 4px 14px; border-radius: 99px;
+    font-size: 12px; font-weight: 900;
+    background: rgba(15, 23, 42, 0.85); border: 1.5px solid rgba(251, 191, 36, 0.55);
+    color: #fef3c7; white-space: nowrap;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.6);
+    transition: all 0.2s;
+    pointer-events: auto;
+  }
+  #canyonBanner.ok-state  { background: rgba(6, 95, 70, 0.92); border-color: #34d399; color: #a7f3d0; }
+  #canyonBanner.err-state { background: rgba(159, 18, 57, 0.94); border-color: #fda4af; color: #fff; }
+
+  #bridgeWalker {
+    position: absolute;
+    bottom: 84px;
+    left: 6.5%;
+    transform: translateX(-50%);
+    z-index: 12;
+    pointer-events: none;
+    display: flex; flex-direction: column; align-items: center;
+    transition: left 0.42s cubic-bezier(0.32, 1.18, 0.58, 1), bottom 0.45s ease-in, opacity 0.25s ease;
+  }
+  #bridgeWalker.instant-reset { transition: none !important; }
+  #bridgeWalker.hopping .walker-avatar { animation: walkerHop 0.40s ease; }
+  @keyframes walkerHop {
+    0%, 100% { transform: translateY(0); }
+    45%      { transform: translateY(-16px) scale(1.05); }
+  }
+  #bridgeWalker.falling {
+    bottom: -72px !important;
+    opacity: 0;
+    transition: bottom 0.68s cubic-bezier(0.55, 0.05, 0.85, 0.35), opacity 0.68s ease-in !important;
+  }
+  #bridgeWalker.falling .walker-avatar { animation: fallSpin 0.68s ease-in forwards; }
+  @keyframes fallSpin {
+    0%   { transform: rotate(0deg) scale(1); }
+    25%  { transform: translateY(-10px) rotate(-25deg) scale(1.1); }
+    100% { transform: rotate(240deg) scale(0.55); }
+  }
+  #bridgeWalker.respawn-pop .walker-avatar { animation: respawnFlash 0.55s ease-out; }
+  @keyframes respawnFlash {
+    0%   { transform: scale(0.3); opacity: 0; filter: brightness(2.5); }
+    60%  { transform: scale(1.18); opacity: 1; filter: brightness(1.6); }
+    100% { transform: scale(1); opacity: 1; filter: brightness(1); }
+  }
+
+  .walker-speech {
+    position: absolute; top: -22px; left: 50%; transform: translateX(-50%);
+    background: #fff; color: #881337; border: 2px solid #e11d48;
+    border-radius: 10px; padding: 1px 7px; font-size: 11px; font-weight: 900;
+    white-space: nowrap; opacity: 0; transition: opacity 0.15s;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.5);
+  }
+  .walker-speech.show { opacity: 1; }
+  .walker-speech.yay  { color: #065f46; border-color: #10b981; background: #ecfdf5; }
+
+  .walker-avatar {
+    font-size: 38px; line-height: 1;
+    filter: drop-shadow(0 4px 10px rgba(0,0,0,0.85));
+  }
+  .walker-avatar img { width: 54px; height: 54px; object-fit: contain; display: block; }
+
+  .bridge-deck-row {
+    position: relative; z-index: 5;
+    width: 100%; height: 124px;
+    display: grid;
+    grid-template-columns: 124px repeat(5, 1fr) 128px;
+    align-items: end;
+    gap: 4px;
+    padding: 0 2px;
+  }
+
+  .cliff {
+    height: 114px;
+    background: transparent;
+    position: relative;
+    display: flex; align-items: flex-end; justify-content: center;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .cliff img.cliff-art-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: bottom center;
+    filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
+  }
+  .cliff.right img.cliff-art-img {
+    transform: scaleX(-1);
+  }
+  .cliff-fallback-icon {
+    font-size: 38px;
+    line-height: 1;
+    margin-bottom: 18px;
+    filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.65));
+  }
+  .shrine-icon {
+    font-size: 38px;
+    line-height: 1;
+    margin-bottom: 22px;
+    filter: drop-shadow(0 0 12px rgba(250, 204, 21, 0.85));
+    animation: idleFloat 2.2s ease-in-out infinite;
+  }
+
+  .bridge-slot {
+    position: relative;
+    height: 112px;
+    min-width: 0;
+    display: flex; flex-direction: column; justify-content: flex-end;
+    padding-bottom: 4px;
+  }
+  .bridge-slot::after {
+    content: "";
+    position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 14px; height: 18px;
+    background: linear-gradient(180deg, rgba(148, 163, 184, 0.35), rgba(15, 23, 42, 0.1));
+    z-index: 0;
+  }
+
+  .slot-box {
+    position: relative; z-index: 2;
+    width: 100%; height: 96px;
+    border-radius: 12px;
+    border: 2px dashed rgba(251, 191, 36, 0.38);
+    background: rgba(15, 10, 30, 0.62);
+    background-size: 100% 100%;
+    background-position: center;
+    background-repeat: no-repeat;
+    padding: 8px 16px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; gap: 4px;
+    overflow: hidden;
+    transition: border-color 0.18s, background 0.18s, box-shadow 0.18s;
+    cursor: pointer;
+    will-change: transform;
+  }
+  .slot-box.has-slot-img {
+    border-style: solid;
+    background-color: rgba(15, 10, 30, 0.45);
+    padding: 10px 20px;
+  }
+
+  .bridge-slot.selected-target .slot-box {
+    border: 2.5px dashed #38bdf8;
+    background-color: rgba(14, 165, 233, 0.22);
+    box-shadow: 0 0 20px rgba(56, 189, 248, 0.55);
+  }
+  .bridge-slot.drag-hover .slot-box {
+    transform: scale(1.05);
+    background-color: rgba(56, 189, 248, 0.34) !important;
+    border: 2.5px solid #7dd3fc !important;
+    box-shadow: 0 0 24px rgba(56, 189, 248, 0.85) !important;
+  }
+
+  .bridge-slot:not(.draft):not(.locked) .slot-step-badge {
+    background: rgba(255, 255, 255, 0.16);
+    color: #fef9c3;
+    border: 1px solid rgba(254, 240, 138, 0.45);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+    max-width: 92%;
+    flex: 0 1 auto;
+  }
+
+  .bridge-slot.draft .slot-box {
+    border: 2.5px solid #818cf8;
+    background-color: rgba(49, 46, 129, 0.78);
+    box-shadow: 0 6px 16px rgba(0,0,0,0.55), 0 0 12px rgba(129, 140, 248, 0.42);
+    justify-content: center;
+    text-align: left;
+    padding: 9px 18px 7px;
+    gap: 3px;
+    cursor: grab;
+  }
+  .bridge-slot.draft .slot-box.has-slot-img,
+  .bridge-slot.locked .slot-box.has-slot-img {
+    padding: 11px 22px 9px;
+  }
+  .bridge-slot.draft .slot-box:hover { border-color: #c7d2fe; }
+  .bridge-slot.dragging-source .slot-box { opacity: 0.32; border-style: dashed; }
+
+  .bridge-slot.wrong-drop .slot-box {
+    border: 2.5px solid #f43f5e !important;
+    background-color: rgba(159, 18, 57, 0.86) !important;
+    box-shadow: 0 0 24px rgba(244, 63, 94, 0.9) !important;
+    animation: slabCollapse 0.65s ease-in forwards;
+  }
+  @keyframes slabCollapse {
+    0%   { transform: translateY(0) rotate(0deg); opacity: 1; }
+    25%  { transform: translateY(-4px) rotate(-5deg); opacity: 1; }
+    50%  { transform: translateY(6px) rotate(6deg); opacity: 0.9; }
+    100% { transform: translateY(72px) rotate(16deg); opacity: 0; }
+  }
+
+  .bridge-slot.locked .slot-box {
+    border: 2.5px solid #fde047;
+    background-color: rgba(180, 83, 9, 0.82);
+    box-shadow: 0 6px 18px rgba(0,0,0,0.6), 0 0 18px rgba(250, 204, 21, 0.5);
+    justify-content: center;
+    text-align: left;
+    padding: 9px 18px 7px;
+    gap: 3px;
+    cursor: default;
+  }
+
+  .slot-top-row {
+    width: 100%;
+    min-width: 0;
+    padding: 0 2px;
+    display: flex; align-items: center; justify-content: space-between; gap: 4px;
+    pointer-events: none;
+  }
+  .slot-step-badge {
+    font-size: 10px; font-weight: 900;
+    padding: 1.5px 6px; border-radius: 99px;
+    background: rgba(15, 23, 42, 0.78); color: #fde68a;
+    border: 1px solid rgba(251, 191, 36, 0.55);
+    white-space: nowrap; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+  }
+  .bridge-slot.draft .slot-step-badge {
+    background: rgba(30, 27, 75, 0.82); color: #e0e7ff; border-color: #818cf8;
+  }
+  .bridge-slot.locked .slot-step-badge {
+    background: #fde047; color: #1c1028; border-color: #fff;
+  }
+  .slot-remove-tag {
+    flex-shrink: 0;
+    font-size: 9.5px; font-weight: 900; color: #e2e8f0;
+    background: rgba(0,0,0,0.52); padding: 1px 5px; border-radius: 6px;
+  }
+  .slot-placeholder {
+    font-size: 10.5px; color: rgba(241, 245, 249, 0.85); font-weight: 800;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.9);
+    padding: 0 6px;
+    line-height: 1.25;
+    pointer-events: none;
+  }
+  .slot-slab-text {
+    width: calc(100% - 6px);
+    margin: 0 auto;
+    padding: 0 2px;
+    font-size: 10.6px; font-weight: 900; color: #fff; line-height: 1.25;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.92);
+    overflow-wrap: break-word;
+    word-break: break-word;
+    overflow: hidden;
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+    pointer-events: none;
+  }
+
+  .quarry-panel {
+    flex: 1.02; min-height: 0;
+    background: rgba(18, 28, 48, 0.42);
+    background-size: 100% 100%;
+    background-position: center;
+    background-repeat: no-repeat;
+    border: 1.5px solid rgba(254, 240, 138, 0.55);
+    border-radius: 14px;
+    padding: 12px 22px 10px;
+    display: flex; flex-direction: column; justify-content: center;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .quarry-panel.has-quarry-img {
+    border: none !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+    padding: 16px 34px 14px;
+  }
+  .quarry-panel.tray-drop-hover {
+    border-color: #38bdf8;
+    box-shadow: inset 0 0 24px rgba(56, 189, 248, 0.22);
+  }
+  .quarry-title {
+    font-size: 11.5px; font-weight: 900; color: #fef08a;
+    text-shadow: 0 1px 4px rgba(15, 23, 42, 0.95);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .quarry-hint {
+    font-size: 10.5px; font-weight: 800; color: #f8fafc;
+    text-shadow: 0 1px 4px rgba(15, 23, 42, 0.95);
+    white-space: nowrap;
+  }
+
+  .clear-btn {
+    background: rgba(15, 23, 42, 0.85); color: #f8fafc;
+    border: 1.5px solid rgba(254, 240, 138, 0.65); border-radius: 9px;
+    padding: 5px 10px; font-size: 11.5px; font-weight: 800; cursor: pointer;
+    white-space: nowrap;
+  }
+  .clear-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  #confirmBtn {
+    background: linear-gradient(135deg, #475569, #334155);
+    color: #94a3b8;
+    border: 2px solid rgba(148, 163, 184, 0.4);
+    border-radius: 10px;
+    padding: 6px 14px;
+    font-size: 12.5px; font-weight: 900;
+    cursor: not-allowed;
+    transition: all 0.22s;
+    white-space: nowrap;
+  }
+  #confirmBtn.ready {
+    background: linear-gradient(135deg, #f59e0b, #ea580c);
+    color: #fff;
+    border-color: #fef08a;
+    cursor: pointer;
+    box-shadow: 0 0 22px rgba(245, 158, 11, 0.78), 0 4px 14px rgba(0,0,0,0.5);
+    animation: confirmPulse 1.05s infinite alternate;
+  }
+  #confirmBtn.ready:active { transform: scale(0.95); }
+  @keyframes confirmPulse {
+    from { transform: scale(1); box-shadow: 0 0 14px rgba(245, 158, 11, 0.65); }
+    to   { transform: scale(1.04); box-shadow: 0 0 26px rgba(253, 224, 71, 0.95); }
+  }
+
+  .slabs-tray {
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
+    max-height: 100%;
+    overflow-y: auto;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-content: center;
+    gap: 7px 10px;
+    padding: 2px;
+  }
+
+  .slab-card {
+    position: relative;
+    flex: 0 0 302px;
+    width: 302px;
+    max-width: 100%;
+    height: 54px;
+    background: linear-gradient(135deg, rgba(51, 65, 85, 0.92) 0%, rgba(30, 41, 59, 0.95) 65%, rgba(15, 23, 42, 0.98) 100%);
+    background-size: cover; background-position: center; background-repeat: no-repeat;
+    border: 2px solid #94a3b8;
+    border-radius: 13px;
+    padding: 6px 12px 6px 36px;
+    cursor: grab;
+    box-shadow: 0 5px 14px rgba(0,0,0,0.48), inset 0 2px 5px rgba(255,255,255,0.14);
+    transition: border-color 0.14s, box-shadow 0.14s, opacity 0.14s;
+    display: flex; align-items: center;
+    will-change: transform;
+  }
+
+  .slab-card.has-slab-img {
+    border: none !important;
+    background-color: transparent !important;
+    background-size: 100% 100% !important;
+    padding: 6px 20px;
+    justify-content: center;
+    text-align: center;
+    box-shadow: none;
+  }
+  .slab-card.has-slab-img .slab-rune-icon {
+    display: none;
+  }
+  .slab-card.has-slab-img:hover {
+    border: none !important;
+    filter: brightness(1.06) drop-shadow(0 5px 12px rgba(250, 204, 21, 0.35));
+    box-shadow: none;
+  }
+
+  .slab-card:hover {
+    border-color: #fde047;
+    box-shadow: 0 8px 20px rgba(250, 204, 21, 0.28);
+  }
+  .slab-card.dragging-source { opacity: 0.28; border-style: dashed; }
+  .slab-card.hint-glow {
+    border: 2.5px solid #38bdf8 !important;
+    box-shadow: 0 0 22px rgba(56, 189, 248, 0.9);
+    animation: hintPulse 0.7s infinite alternate;
+  }
+  @keyframes hintPulse {
+    from { transform: scale(1); }
+    to   { transform: scale(1.025); }
+  }
+
+  .slab-rune-icon {
+    position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
+    font-size: 16px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.6));
+    pointer-events: none;
+  }
+  .slab-text {
+    font-size: 12.6px; font-weight: 800; color: #f8fafc; line-height: 1.28;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.92);
+    overflow: hidden;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    pointer-events: none;
+  }
+
+  .tray-empty-note {
+    width: 100%;
+    text-align: center;
+    padding: 12px;
+    color: #fde68a;
+    font-size: 14px; font-weight: 900;
+    background: rgba(15, 23, 42, 0.62);
+    border: 1.5px dashed rgba(254, 240, 138, 0.65);
+    border-radius: 12px;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  }
+
+  #dragGhost {
+    position: fixed;
+    top: 0; left: 0;
+    z-index: 9999;
+    pointer-events: none;
+    display: none;
+    background: linear-gradient(135deg, #4338ca 0%, #312e81 70%, #1e1b4b 100%);
+    border: 2.5px solid #fde047;
+    border-radius: 14px;
+    padding: 10px 14px 10px 36px;
+    color: #fff;
+    font-size: 13.5px; font-weight: 900; line-height: 1.35;
+    box-shadow: 0 16px 36px rgba(0,0,0,0.75), 0 0 22px rgba(250, 204, 21, 0.7);
+    transform: translate(-50%, -50%) scale(1.04) rotate(-1.5deg);
+    max-width: 300px;
+  }
+  #dragGhost .ghost-icon {
+    position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+    font-size: 18px;
+  }
+
+  #toast {
+    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+    z-index: 45; padding: 8px 20px; border-radius: 99px;
+    font-size: 13.5px; font-weight: 900; max-width: 92vw;
+    text-align: center; pointer-events: none;
+    opacity: 0; transition: opacity 0.2s;
+    box-shadow: 0 6px 22px rgba(0,0,0,0.75);
+  }
+  #toast.show { opacity: 1; }
+  #toast.good { background: rgba(16, 185, 129, 0.96); border: 2px solid #a7f3d0; color: #fff; }
+  #toast.bad  { background: rgba(225, 29, 72, 0.96); border: 2px solid #fecdd3; color: #fff; }
+  #toast.info { background: rgba(14, 165, 233, 0.96); border: 2px solid #bae6fd; color: #fff; }
+
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(6, 4, 16, 0.88);
+    z-index: 60; display: flex; align-items: center; justify-content: center; padding: 18px;
+  }
+  .modal-card {
+    background: #1b1130; border: 2px solid #fbbf24; border-radius: 20px;
+    max-width: 620px; width: 100%; max-height: 90vh; overflow-y: auto;
+    padding: 22px; text-align: center;
+    box-shadow: 0 12px 42px rgba(0,0,0,0.88);
+  }
+  .prep-card {
+    background: linear-gradient(180deg, rgba(22, 27, 68, 0.98) 0%, rgba(12, 16, 42, 0.99) 100%);
+    border: 2px solid #facc15;
+    border-radius: 18px;
+    max-width: 700px;
+    width: 100%;
+    padding: 22px 24px;
+    text-align: center;
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.85), inset 0 0 0 1px rgba(125, 211, 252, 0.25);
+  }
+  .prep-title {
+    font-size: 21px; font-weight: 900; color: #f8fafc;
+    margin-bottom: 6px;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .prep-subtitle {
+    font-size: 13px; font-weight: 800; color: #fde047;
+    margin-bottom: 16px; line-height: 1.5;
+  }
+  .prep-columns {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 18px;
+    text-align: left;
+  }
+  .prep-box {
+    background: rgba(15, 20, 48, 0.88);
+    border-radius: 12px;
+    padding: 12px 13px;
+    border: 1.5px solid #38bdf8;
+    min-height: 128px;
+  }
+  .prep-box.gold { border-color: #facc15; }
+  .prep-box.pink { border-color: #f472b6; }
+  .prep-box-head {
+    font-size: 13px; font-weight: 900; color: #f8fafc;
+    margin-bottom: 6px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .prep-box-body {
+    font-size: 12px; line-height: 1.55; color: #cbd5e1; font-weight: 700;
+  }
+  .prep-start-btn {
+    background: linear-gradient(180deg, #fde047 0%, #eab308 100%);
+    color: #1e1b4b;
+    border: 1.5px solid #fef08a;
+    border-radius: 10px;
+    padding: 10px 26px;
+    font-size: 15px; font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(250, 204, 21, 0.35);
+    display: inline-flex; align-items: center; gap: 8px;
+    transition: transform 0.12s ease, filter 0.12s ease;
+  }
+  .prep-start-btn:hover { filter: brightness(1.06); }
+  .prep-start-btn:active { transform: scale(0.96); }
+
+  .modal-card h2 { font-size: 23px; color: #fde047; margin-bottom: 8px; }
+  .modal-card p { font-size: 14.5px; line-height: 1.55; color: #e2e8f0; margin-bottom: 12px; }
+  .end-banner-img-wrap {
+    display: none; justify-content: center; margin-bottom: 10px;
+  }
+  .end-banner-img-wrap img {
+    max-width: 100%; max-height: 145px; object-fit: contain;
+    filter: drop-shadow(0 8px 20px rgba(0,0,0,0.5));
+  }
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px;
+  }
+  .stat-cell {
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(251,191,36,0.35);
+    border-radius: 10px; padding: 8px 6px;
+  }
+  .stat-val { font-size: 20px; font-weight: 900; color: #fde047; }
+  .stat-lbl { font-size: 11px; color: #cbd5e1; margin-top: 2px; }
+  .full-essay-box {
+    background: rgba(245, 158, 11, 0.12); border: 1.5px solid rgba(251, 191, 36, 0.55);
+    border-radius: 12px; padding: 12px 14px; text-align: left;
+    font-size: 14px; line-height: 1.65; color: #fffbeb; margin-bottom: 12px;
+  }
+  .scroll-box {
+    background: rgba(192, 132, 252, 0.14); border-left: 4px solid #c084fc;
+    padding: 11px 13px; border-radius: 8px; text-align: left; font-size: 13.5px;
+    margin-bottom: 16px; line-height: 1.5; color: #f3e8ff;
+  }
+  .primary-btn {
+    background: linear-gradient(135deg, #f59e0b, #d97706); color: #1c1028;
+    border: none; border-radius: 12px; padding: 11px 28px; font-size: 16px;
+    font-weight: 900; cursor: pointer; box-shadow: 0 4px 16px rgba(245, 158, 11, 0.45);
+  }
+  .modal-actions-row {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+  .secondary-btn {
+    background: rgba(30, 41, 82, 0.92);
+    color: #e2e8f0;
+    border: 1.5px solid rgba(148, 163, 184, 0.65);
+    border-radius: 12px;
+    padding: 11px 24px;
+    font-size: 15px;
+    font-weight: 900;
+    cursor: pointer;
+  }
+  .secondary-btn:hover {
+    border-color: #fde047;
+    color: #fff;
+  }
+
+  /* 自訂確認彈窗 */
+  #customConfirmOverlay { z-index: 85; }
+  .confirm-dialog-card {
+    position: relative;
+    width: 100%;
+    max-width: 440px;
+    min-height: 245px;
+    border-radius: 20px;
+    background: linear-gradient(180deg, rgba(24, 30, 68, 0.98) 0%, rgba(12, 16, 40, 0.99) 100%);
+    border: 2px solid #d4af37;
+    background-size: 100% 100%;
+    background-position: center;
+    background-repeat: no-repeat;
+    padding: 26px 26px 22px;
+    text-align: center;
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.78);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+  .confirm-dialog-card.has-frame-img {
+    background-color: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    padding: 36px 38px 30px;
+  }
+  .confirm-witch-wrap {
+    width: 84px;
+    height: 84px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 16px;
+    background: rgba(15, 23, 42, 0.55);
+    border: 1px solid rgba(250, 204, 21, 0.35);
+  }
+  .confirm-witch-img {
+    width: 78px;
+    height: 78px;
+    object-fit: contain;
+    display: none;
+  }
+  .confirm-witch-fallback {
+    font-size: 46px;
+    line-height: 1;
+  }
+  .confirm-dialog-title {
+    font-size: 20px;
+    font-weight: 900;
+    color: #fef08a;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+  }
+  .confirm-dialog-msg {
+    font-size: 14.5px;
+    font-weight: 800;
+    color: #f8fafc;
+    line-height: 1.5;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+  }
+  .confirm-dialog-btns {
+    display: flex;
+    gap: 14px;
+    justify-content: center;
+    margin-top: 6px;
+    width: 100%;
+  }
+  .confirm-btn-cancel {
+    background: rgba(30, 41, 82, 0.95);
+    color: #e2e8f0;
+    border: 1.5px solid rgba(148, 163, 184, 0.75);
+    border-radius: 12px;
+    padding: 9px 22px;
+    font-size: 14.5px;
+    font-weight: 900;
+    cursor: pointer;
+  }
+  .confirm-btn-ok {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: #1c1028;
+    border: 1.5px solid #fef08a;
+    border-radius: 12px;
+    padding: 9px 22px;
+    font-size: 14.5px;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .audio-popover {
+    position: fixed;
+    top: 58px;
+    right: 18px;
+    width: 248px;
+    background: linear-gradient(180deg, rgba(19, 25, 58, 0.97) 0%, rgba(11, 15, 38, 0.98) 100%);
+    border: 1.5px solid #d4af37;
+    border-radius: 12px;
+    padding: 12px 14px;
+    box-shadow: 0 12px 32px rgba(2, 6, 23, 0.85), inset 0 0 0 1px rgba(125, 211, 252, 0.25);
+    z-index: 95;
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+    pointer-events: auto;
+  }
+  .audio-popover.show { display: flex; }
+  .audio-pop-header {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 13px; font-weight: 900; color: #fde68a;
+    border-bottom: 1px solid rgba(212, 175, 55, 0.28);
+    padding-bottom: 6px;
+  }
+  .audio-slider-row { display: flex; flex-direction: column; gap: 4px; }
+  .audio-slider-label {
+    display: flex; justify-content: space-between;
+    font-size: 12px; font-weight: 800; color: #e2e8f0;
+  }
+  .audio-slider-row input[type="range"] {
+    width: 100%; accent-color: #facc15; cursor: pointer; height: 6px;
+  }
+  .audio-pop-actions { display: flex; justify-content: space-between; gap: 6px; margin-top: 2px; }
+  .audio-pop-btn {
+    flex: 1;
+    background: rgba(30, 41, 82, 0.9);
+    border: 1px solid rgba(212, 175, 55, 0.5);
+    color: #fef3c7;
+    border-radius: 7px;
+    padding: 5px 8px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .audio-pop-btn:hover { border-color: #fde047; color: #fff; }
+
+  @media (max-width: 900px) {
+    #hudTop { grid-template-columns: 1fr; gap: 6px; }
+    .sub-status-row { grid-template-columns: auto 1fr auto; }
+    #rpgBattleBox { height: 124px; }
+    .fighter-slot { width: 92px; height: 78px; }
+    .bridge-deck-row { grid-template-columns: 92px repeat(5, 1fr) 96px; gap: 3px; }
+    .slot-slab-text { font-size: 10px; }
+    #essayQuestionText { white-space: normal; font-size: 12.5px; }
+    #promptBanner { height: auto; min-height: 38px; }
+    .prep-columns { grid-template-columns: 1fr; }
+    .canyon-top-hud { flex-wrap: wrap; }
+    .canyon-top-left { max-width: 100%; }
+    .slabs-tray { max-width: 720px; }
+    .slab-card { flex: 0 0 225px; width: 225px; height: 50px; }
+    .quarry-panel.has-quarry-img { padding: 14px 20px 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="pageBgOverlay"></div>
+<div id="standaloneFxOverlay"></div>
+<div id="dragGhost"><span class="ghost-icon">🪨</span><span id="dragGhostText"></span></div>
+
+<div id="app">
+  <div id="hudTop">
+    <div class="hud-left">
+      <div class="top-bar magic-strip" id="topBar">
+        <div class="left-status" id="standaloneHeartsWrap">
+          <div class="hearts" id="heartsDisplay">❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️</div>
+        </div>
+
+        <div class="score-bar-panel" id="scoreBarPanel">
+          <div class="score-bar-header">
+            <span id="scoreLabelText">得分：0</span>
+            <span id="trophyStatusText">目標 🥉 8200 | 🥈 10200 | 🥇 12000</span>
+          </div>
+          <div class="score-bar-track-wrap" id="scoreBarTrackWrap">
+            <div class="score-bar-track">
+              <div class="score-bar-fill" id="scoreBarFill"></div>
+              <span class="trophy-node" id="trophyBronze" style="left:58.5%;" title="銅盃 8,200 分">🥉</span>
+              <span class="trophy-node" id="trophySilver" style="left:72.8%;" title="銀盃 10,200 分">🥈</span>
+              <span class="trophy-node" id="trophyGold"   style="left:85.7%;" title="金盃 12,000 分">🥇</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="controls-group" id="standaloneControls">
+          <select class="lesson-select" id="lessonSelect" onchange="selectLesson(this.value)"></select>
+          <button class="ui-btn" onclick="toggleAudioPopover(event)" id="standaloneMuteBtn" title="調整音樂與音效音量">🔊</button>
+          <button class="ui-btn" onclick="requestRestartConfirm('replay')" id="btnStandaloneReplay" title="重玩本關">🔄 重玩</button>
+          <button class="ui-btn" onclick="openStandaloneRecords()" id="btnStandaloneRecord" title="遊玩記錄">📜 記錄</button>
+          <button class="ui-btn" onclick="goStandaloneHome()" id="btnStandaloneHome" title="返回首頁">🏠 首頁</button>
+        </div>
+      </div>
+
+      <div class="magic-strip" id="promptBanner">
+        <div style="display:flex; align-items:center; gap:8px; min-width:0; width:100%;">
+          <span class="prompt-tag">🌉 第 3 關・魔導峽谷造橋</span>
+          <span id="essayQuestionText">載入考題中...</span>
+        </div>
+      </div>
+
+      <div class="sub-status-row magic-strip" id="subStatusRow">
+        <div class="sub-left">
+          <div class="pill-badge" id="comboBadge">COMBO 0</div>
+        </div>
+
+        <div class="sub-mid">
+          <span class="bridge-status-pill" id="lockBadge">🔒 已鎖定 0 / 5</span>
+          <span class="pill-badge double-pill" id="doubleBadge">✨ 一次全對 2x</span>
+        </div>
+
+        <div class="sub-right-items" id="itemSlotsContainer">
+          <button class="ui-btn active-toggle" id="modeBtn" onclick="toggleMode()" title="切換結構標籤顯示">🧭 結構標籤</button>
+          <button class="ui-btn hint-btn" id="hintBtn" onclick="useHint()" title="高亮正確石板並定位空槽">💡 透視 (2)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-right">
+      <div id="rpgBattleBox">
+        <div class="battle-bg-overlay"></div>
+        <div class="battle-hud">
+          <div class="battle-title-row">
+            <span id="battleBossName">👹 峽谷邏輯守門魔</span>
+            <span id="battleHpText">500 / 500 HP</span>
+          </div>
+          <div class="battle-hp-track">
+            <div class="battle-hp-fill" id="battleHpFill"></div>
+          </div>
+        </div>
+
+        <div class="battle-stage">
+          <div class="fighter-slot" id="witchSlot">
+            <img class="sprite-gif" id="witchImg" alt="Witch" style="display:none;">
+            <div class="sprite-fallback" id="witchFallback">
+              <span class="emoji-char">🧙‍♀️</span>
+              <span class="char-tag">見習魔女</span>
+            </div>
+          </div>
+          <div class="fighter-slot" id="monsterSlot">
+            <img class="sprite-gif" id="monsterImg" alt="Monster" style="display:none;">
+            <div class="sprite-fallback" id="monsterFallback">
+              <span class="emoji-char">👹</span>
+              <span class="char-tag">峽谷守門魔</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="battleFxLayer"></div>
+        <img id="battleFrameOverlay" class="battle-frame-overlay" alt="" style="display:none;">
+      </div>
+    </div>
+  </div>
+
+  <div class="canyon-stage" id="canyonStage">
+    <div class="canyon-sky"></div>
+    <div class="abyss-glow"></div>
+
+    <div class="canyon-top-hud">
+      <div class="canyon-top-left">
+        <span class="quarry-title">🪨 點擊或拖曳石板排上橋面；拖回下方收回</span>
+        <span class="quarry-hint" id="nextTargetHint">橋面進度：已放妥 0 / 5 塊（🔒 已鎖定 0 塊｜✏️ 待確認 0 塊）</span>
+      </div>
+
+      <div id="canyonBanner">🧱 先排好全部 5 塊石板再按「確認過橋」：全對雙倍分，排錯會墜落峽谷！</div>
+
+      <div class="canyon-top-right">
+        <button class="clear-btn" id="clearDraftBtn" onclick="clearUnverifiedSlabs()" disabled>🧹 收回未鎖定</button>
+        <button id="confirmBtn" onclick="confirmBridge()" disabled>⏳ 還差 5 塊石板</button>
+      </div>
+    </div>
+
+    <div id="bridgeWalker">
+      <div class="walker-speech" id="walkerSpeech">出發！</div>
+      <div class="walker-avatar" id="walkerAvatar">🧙‍♀️</div>
+    </div>
+
+    <div class="bridge-deck-row" id="bridgeDeckRow"></div>
+  </div>
+
+  <div class="quarry-panel" id="quarryPanel">
+    <div class="slabs-tray" id="slabsTray"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="prepModal" style="display:none;">
+  <div class="prep-card">
+    <div class="prep-title"><span>🌉</span><span id="prepLessonTitle">TEST・峽谷造橋測試關卡</span></div>
+    <div class="prep-subtitle" id="prepSubtitle">迎戰【峽谷邏輯守門魔】（500 HP）：先排滿全部 5 塊論點石板再按「確認過橋」，一次全對享 2x 雙倍分！</div>
+
+    <div class="prep-columns">
+      <div class="prep-box">
+        <div class="prep-box-head"><span>🪨</span><span>造橋排句規則</span></div>
+        <div class="prep-box-body">點擊石板放入空槽，或拖曳調整與對調位置；排錯石板會被收回並扣 1 顆心，正確石板會自動鎖定。</div>
+      </div>
+      <div class="prep-box gold">
+        <div class="prep-box-head"><span>💡</span><span>結構標籤與透視</span></div>
+        <div class="prep-box-body">可用「結構標籤」提示段落角色，或按「透視 (2)」高亮正確石板並定位目標橋格。</div>
+      </div>
+      <div class="prep-box pink">
+        <div class="prep-box-head"><span>🎵</span><span>魔導音訊啟動</span></div>
+        <div class="prep-box-body">點擊下方開始按鈕即解鎖並播放本關背景音樂與音效；隨時可於右上聲音鍵調整 0–100% 音量。</div>
+      </div>
+    </div>
+
+    <button class="prep-start-btn" onclick="dismissPrepModal()"><span>⚔️</span><span>開始造橋破陣</span></button>
+  </div>
+</div>
+
+<div class="audio-popover" id="standaloneAudioPopover" onclick="event.stopPropagation()">
+  <div class="audio-pop-header">
+    <span>🎚️ 音量控制</span>
+    <button onclick="closeAudioPopover()" style="background:none;border:none;color:#94a3b8;font-size:14px;cursor:pointer;font-weight:900;">✕</button>
+  </div>
+  <div class="audio-slider-row">
+    <div class="audio-slider-label">
+      <span>🎵 背景音樂</span>
+      <span id="bgmVolLabel">22%</span>
+    </div>
+    <input type="range" id="bgmVolSlider" min="0" max="100" value="22" oninput="onBgmVolumeChange(this.value)">
+  </div>
+  <div class="audio-slider-row">
+    <div class="audio-slider-label">
+      <span>🔔 遊戲音效</span>
+      <span id="sfxVolLabel">72%</span>
+    </div>
+    <input type="range" id="sfxVolSlider" min="0" max="100" value="72" oninput="onSfxVolumeChange(this.value)">
+  </div>
+  <div class="audio-pop-actions">
+    <button class="audio-pop-btn" id="popoverMuteToggleBtn" onclick="toggleStandaloneMute()">🔇 全部靜音</button>
+    <button class="audio-pop-btn" onclick="testSfxPreview()">🔊 試聽音效</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<div class="modal-overlay" id="endModal" style="display:none;">
+  <div class="modal-card">
+    <div class="end-banner-img-wrap" id="endBannerWrap"></div>
+    <h2 id="endTitle">🎉 峽谷金橋落成・魔女順利過關！</h2>
+    <p id="endDesc"></p>
+    <div class="stats-grid">
+      <div class="stat-cell">
+        <div class="stat-val" id="statScore">0</div>
+        <div class="stat-lbl">本關獲得積分</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-val" id="statAttempts">1 次</div>
+        <div class="stat-lbl">驗證次數</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-val" id="statBonus">2x 雙倍！</div>
+        <div class="stat-lbl">一次全對獎勵</div>
+      </div>
+    </div>
+    <div class="full-essay-box" id="fullEssaySummary"></div>
+    <div class="scroll-box" id="scrollSummary"></div>
+    <div class="modal-actions-row">
+      <button class="primary-btn" id="btnEndReplay" onclick="requestRestartConfirm('practiceEnd')">🔄 再建一次</button>
+      <button class="secondary-btn" id="btnEndHome" onclick="goStandaloneHome()">🏠 返回首頁</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="recordsModal" style="display:none;">
+  <div class="modal-card">
+    <h2>📜 遊玩記錄與戰績摘要</h2>
+    <div id="standaloneRecordsBody" style="text-align:left; font-size:14px; line-height:1.7; margin-bottom:16px;"></div>
+    <button class="primary-btn" onclick="closeStandaloneRecords()">關閉返回</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="customConfirmOverlay" style="display:none;">
+  <div class="confirm-dialog-card" id="customConfirmCard" onclick="event.stopPropagation()">
+    <div class="confirm-witch-wrap">
+      <img class="confirm-witch-img" id="confirmWitchImg" alt="小魔女">
+      <span class="confirm-witch-fallback" id="confirmWitchFallback">🧙‍♀️</span>
+    </div>
+    <div class="confirm-dialog-title" id="customConfirmTitle">確認操作</div>
+    <div class="confirm-dialog-msg" id="customConfirmMsg">確定要執行此操作嗎？</div>
+    <div class="confirm-dialog-btns">
+      <button type="button" class="confirm-btn-cancel" id="customConfirmCancelBtn" onclick="resolveCustomConfirm(false)">取消</button>
+      <button type="button" class="confirm-btn-ok" id="customConfirmOkBtn" onclick="resolveCustomConfirm(true)">確定</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const isEmbedded = window.self !== window.top;
+if (isEmbedded) {
+  document.body.classList.add("embedded");
+  document.getElementById("standaloneControls").style.display = "none";
+}
+
+const DEFAULT_BATTLE_ASSETS = {
+  bg: "./assets/bg/stage3_bridge_bg.png",
+  frame: "",
+  witchIdle: "./assets/sprites/witch_idle.gif",
+  witchWalk: "./assets/sprites/witch_walk.gif",
+  witchHurt: "./assets/sprites/witch_hurt.gif",
+  witchWave: "./assets/fx/witch_wave.gif",
+  monsterIdle: "./assets/sprites/monster_bridge.gif",
+  monsterHurt: "./assets/sprites/monster_bridge_hurt.gif",
+  monsterWave: "./assets/fx/monster_bridge_wave.gif",
+  monsterScale: 0.76
+};
+
+const DEFAULT_SCENE_ASSETS = {
+  pageBg: "./assets/bg/stage3_bridge_page_bg.png",
+  canyonBg: "./assets/bg/stage3_bridge_canyon_bg.png",
+  quarryBg: "./assets/bg/stage3_bridge_quarry_bg.png",
+  cliffLeft: "./assets/bridge/img/cliff_left.png",
+  cliffRight: "./assets/bridge/img/cliff_right.png",
+  slotEmpty: "./assets/bridge/img/slot_empty.png",
+  slotDraft: "./assets/bridge/img/slot_draft.png",
+  slotLocked: "./assets/bridge/img/slot_locked.png",
+  slabCard: "./assets/bridge/img/slab_card.png",
+  confirmDialogFrame: "./assets/images/ui/confirm_dialog_frame.png",
+  witchConfirmPracticeEnd: "./assets/images/ui/witch_confirm_practice_end.png",
+  witchConfirmReplay: "./assets/images/ui/witch_confirm_replay.png",
+  witchConfirmHome: "./assets/images/ui/witch_confirm_home.png"
+};
+
+const DEFAULT_AUDIO_ASSETS = {
+  bgm: {
+    bridge: "./assets/audio/bgm/bgm_stage3-bridge.mp3",
+    victory: "./assets/audio/bgm/bgm_victory.mp3",
+    defeat: "./assets/audio/bgm/bgm_defeat.mp3"
+  },
+  sfx: {
+    heal: "./assets/audio/sfx/sfx_heal.wav",
+    heartLoss: "./assets/audio/sfx/sfx_heart-loss.wav",
+    victory: "./assets/audio/sfx/sfx_victory.wav",
+    defeat: "./assets/audio/sfx/sfx_defeat.wav",
+    correct: "./assets/audio/sfx/sfx_correct.wav",
+    wrong: "./assets/audio/sfx/sfx_wrong.wav",
+    bridgePlace: "./assets/audio/sfx/sfx_bridge-place.wav",
+    bridgeRemove: "./assets/audio/sfx/sfx_bridge-remove.wav",
+    bridgeSwap: "./assets/audio/sfx/sfx_bridge-swap.wav",
+    bridgeStep: "./assets/audio/sfx/sfx_bridge-step.wav",
+    bridgeFall: "./assets/audio/sfx/sfx_bridge-fall.wav",
+    bridgeHint: "./assets/audio/sfx/sfx_bridge-hint.wav"
+  }
+};
+
+const DEFAULT_COMBO_GIFS = {
+  1: "./assets/shared/combo/combo_1.gif",
+  2: "./assets/shared/combo/combo_2.gif",
+  3: "./assets/shared/combo/combo_3.gif",
+  4: "./assets/shared/combo/combo_4.gif",
+  5: "./assets/shared/combo/combo_5.gif",
+  6: "./assets/shared/combo/combo_6.gif",
+  7: "./assets/shared/combo/combo_7.gif",
+  8: "./assets/shared/combo/combo_8.gif",
+  9: "./assets/shared/combo/combo_9.gif",
+  brilliant: "./assets/shared/combo/combo_brilliant.gif"
+};
+
+function resolveAllAssets(customSharedSkin = null, customAudio = null, customScene = null) {
+  const globalCfg = window.GAME_ASSETS || {};
+  const stageOverride = (globalCfg.stages && (globalCfg.stages.bridge || globalCfg.stages.stage3_bridge)) || {};
+  const def = globalCfg.defaults || {};
+  const shared = customSharedSkin || globalCfg.shared || {};
+  const audioCfg = customAudio || globalCfg.audio || {};
+  const sceneIn = customScene || {};
+
+  const stageMonsterWave = stageOverride.monsterWave || stageOverride.monsterWaveGif || "";
+  const sharedMonsterWave = def.monsterWave || stageOverride.monsterWaveGif || DEFAULT_BATTLE_ASSETS.monsterWave;
+  const rawScale = typeof stageOverride.monsterScale === "number" ? stageOverride.monsterScale : DEFAULT_BATTLE_ASSETS.monsterScale;
+  const monsterScale = Math.max(0.45, Math.min(1.2, rawScale));
+
+  return {
+    battle: {
+      bg: stageOverride.boxBg || stageOverride.bg || DEFAULT_BATTLE_ASSETS.bg,
+      frame: typeof shared.battleFrame === "string" ? shared.battleFrame : DEFAULT_BATTLE_ASSETS.frame,
+      witchIdle: def.witchIdle || DEFAULT_BATTLE_ASSETS.witchIdle,
+      witchWalk: stageOverride.witchWalk || def.witchWalk || DEFAULT_BATTLE_ASSETS.witchWalk,
+      witchHurt: def.witchHurt || DEFAULT_BATTLE_ASSETS.witchHurt,
+      witchWave: stageOverride.witchWave || stageOverride.witchWaveGif || def.witchWave || DEFAULT_BATTLE_ASSETS.witchWave,
+      monsterIdle: stageOverride.monsterIdle || stageOverride.monsterGif || DEFAULT_BATTLE_ASSETS.monsterIdle,
+      monsterHurt: stageOverride.monsterHurt || stageOverride.monsterHurtGif || DEFAULT_BATTLE_ASSETS.monsterHurt,
+      monsterWave: stageMonsterWave || sharedMonsterWave,
+      monsterScale
+    },
+    scene: {
+      pageBg: sceneIn.pageBg || stageOverride.pageBg || DEFAULT_SCENE_ASSETS.pageBg,
+      canyonBg: sceneIn.canyonBg || stageOverride.canyonBg || DEFAULT_SCENE_ASSETS.canyonBg,
+      quarryBg: sceneIn.quarryBg || stageOverride.quarryBg || DEFAULT_SCENE_ASSETS.quarryBg,
+      cliffLeft: sceneIn.cliffLeft || stageOverride.cliffLeft || DEFAULT_SCENE_ASSETS.cliffLeft,
+      cliffRight: sceneIn.cliffRight || stageOverride.cliffRight || DEFAULT_SCENE_ASSETS.cliffRight,
+      slotEmpty: sceneIn.slotEmpty || stageOverride.slotEmpty || DEFAULT_SCENE_ASSETS.slotEmpty,
+      slotDraft: sceneIn.slotDraft || stageOverride.slotDraft || DEFAULT_SCENE_ASSETS.slotDraft,
+      slotLocked: sceneIn.slotLocked || stageOverride.slotLocked || DEFAULT_SCENE_ASSETS.slotLocked,
+      slabCard: sceneIn.slabCard || stageOverride.slabCard || DEFAULT_SCENE_ASSETS.slabCard,
+      confirmDialogFrame: sceneIn.confirmDialogFrame || shared.confirmDialogFrame || DEFAULT_SCENE_ASSETS.confirmDialogFrame,
+      witchConfirmPracticeEnd: sceneIn.witchConfirmPracticeEnd || shared.witchConfirmPracticeEnd || DEFAULT_SCENE_ASSETS.witchConfirmPracticeEnd,
+      witchConfirmReplay: sceneIn.witchConfirmReplay || shared.witchConfirmReplay || DEFAULT_SCENE_ASSETS.witchConfirmReplay,
+      witchConfirmHome: sceneIn.witchConfirmHome || shared.witchConfirmHome || DEFAULT_SCENE_ASSETS.witchConfirmHome
+    },
+    shared: {
+      heartsFrame: shared.heartsFrame || "./assets/shared/ui_hearts-frame.png",
+      scoreFrame: shared.scoreFrame || "./assets/shared/ui_score-frame.png",
+      btnReplay: shared.btnReplay || "./assets/shared/btn_replay.png",
+      btnRecord: shared.btnRecord || "./assets/shared/btn_record.png",
+      btnHome: shared.btnHome || "./assets/shared/btn_home.png",
+      btnAudioOn: shared.btnAudioOn || "./assets/shared/btn_audio-on.png",
+      btnAudioOff: shared.btnAudioOff || "./assets/shared/btn_audio-off.png",
+      heartFull: shared.heartFull || "./assets/shared/icon_heart-full.png",
+      heartEmpty: shared.heartEmpty || "./assets/shared/icon_heart-empty.png",
+      trophyBronze: shared.trophyBronze || "./assets/shared/trophy_bronze.gif",
+      trophySilver: shared.trophySilver || "./assets/shared/trophy_silver.gif",
+      trophyGold: shared.trophyGold || "./assets/shared/trophy_gold.gif",
+      comboGifs: {
+        ...DEFAULT_COMBO_GIFS,
+        ...(shared.comboGifs || {})
+      },
+      fxHeal: typeof shared.fxHeal === "string" ? shared.fxHeal : "",
+      fxHeartLoss: typeof shared.fxHeartLoss === "string" ? shared.fxHeartLoss : "",
+      bannerVictory: typeof shared.bannerVictory === "string" ? shared.bannerVictory : "",
+      bannerDefeat: typeof shared.bannerDefeat === "string" ? shared.bannerDefeat : ""
+    },
+    audio: {
+      bgm: { ...DEFAULT_AUDIO_ASSETS.bgm, ...(audioCfg.bgm || {}) },
+      sfx: { ...DEFAULT_AUDIO_ASSETS.sfx, ...(audioCfg.sfx || {}) }
+    }
+  };
+}
+
+let allAssets = resolveAllAssets();
+
+const mediaState = {
+  witchWalk: false,
+  witchWave: false,
+  monsterWave: false,
+  witchHurt: false,
+  monsterHurt: false,
+  heartFull: false,
+  heartEmpty: false,
+  fxHeal: false,
+  fxHeartLoss: false,
+  bannerVictory: false,
+  bannerDefeat: false,
+  btnAudioOn: false,
+  btnAudioOff: false,
+  canyonBg: false,
+  quarryBg: false,
+  cliffLeft: false,
+  cliffRight: false,
+  slotEmpty: false,
+  slotDraft: false,
+  slotLocked: false,
+  slabCard: false,
+  confirmDialogFrame: false,
+  witchConfirmPracticeEnd: false,
+  witchConfirmReplay: false,
+  witchConfirmHome: false,
+  comboGifs: {}
+};
+
+let witchHurtTimer = null;
+let monsterHurtTimer = null;
+
+function probeImage(src, onResult) {
+  if (!src) { onResult(false, null); return; }
+  const img = new Image();
+  img.onload = () => onResult(true, img);
+  img.onerror = () => onResult(false, null);
+  img.src = src;
+}
+
+function preloadConfirmDialogAssets() {
+  const s = allAssets.scene || {};
+  probeImage(s.confirmDialogFrame, ok => {
+    mediaState.confirmDialogFrame = ok;
+    applyConfirmModalVisual();
+  });
+  probeImage(s.witchConfirmPracticeEnd, ok => { mediaState.witchConfirmPracticeEnd = ok; });
+  probeImage(s.witchConfirmReplay, ok => { mediaState.witchConfirmReplay = ok; });
+  probeImage(s.witchConfirmHome, ok => { mediaState.witchConfirmHome = ok; });
+}
+
+function applyConfirmModalVisual(witchType = null) {
+  const card = document.getElementById("customConfirmCard");
+  const img = document.getElementById("confirmWitchImg");
+  const fb = document.getElementById("confirmWitchFallback");
+  const s = allAssets.scene || {};
+
+  if (card) {
+    if (mediaState.confirmDialogFrame && s.confirmDialogFrame) {
+      card.style.backgroundImage = `url("${s.confirmDialogFrame}")`;
+      card.classList.add("has-frame-img");
+    } else {
+      card.style.backgroundImage = "";
+      card.classList.remove("has-frame-img");
+    }
+  }
+
+  if (!img || !fb) return;
+  const activeType = witchType || (pendingConfirmAction && pendingConfirmAction.witchType) || "home";
+  let targetSrc = "";
+  let isReady = false;
+  let emojiFallback = "🧙‍♀️";
+
+  if (activeType === "practiceEnd") {
+    targetSrc = s.witchConfirmPracticeEnd;
+    isReady = mediaState.witchConfirmPracticeEnd;
+    emojiFallback = "🎉";
+  } else if (activeType === "replay") {
+    targetSrc = s.witchConfirmReplay;
+    isReady = mediaState.witchConfirmReplay;
+    emojiFallback = "🔄";
+  } else {
+    targetSrc = s.witchConfirmHome;
+    isReady = mediaState.witchConfirmHome;
+    emojiFallback = "🏠";
+  }
+
+  fb.textContent = emojiFallback;
+  if (isReady && targetSrc) {
+    img.src = targetSrc;
+    img.style.display = "block";
+    fb.style.display = "none";
+  } else {
+    img.style.display = "none";
+    fb.style.display = "inline";
+  }
+}
+
+function hasOtherBlockingModalOpen() {
+  const ids = ["prepModal", "endModal", "recordsModal"];
+  return ids.some(id => {
+    const el = document.getElementById(id);
+    return el && el.style.display !== "none" && el.style.display !== "";
+  });
+}
+
+function cancelActiveDragState() {
+  dragState = null;
+  const ghost = document.getElementById("dragGhost");
+  if (ghost) ghost.style.display = "none";
+  document.querySelectorAll(".dragging-source").forEach(el => el.classList.remove("dragging-source"));
+  document.querySelectorAll(".drag-hover").forEach(el => el.classList.remove("drag-hover"));
+  const qp = document.getElementById("quarryPanel");
+  if (qp) qp.classList.remove("tray-drop-hover");
+}
+
+function openCustomConfirm({ title, message, witchType = "home", okText = "確定", cancelText = "取消", onConfirm = null, onCancel = null }) {
+  const overlay = document.getElementById("customConfirmOverlay");
+  if (!overlay) return;
+
+  cancelActiveDragState();
+  if (!isPaused) {
+    confirmModalPausedSim = true;
+    isPaused = true;
+  }
+
+  pendingConfirmAction = { witchType, onConfirm, onCancel };
+  const titleEl = document.getElementById("customConfirmTitle");
+  const msgEl = document.getElementById("customConfirmMsg");
+  const okBtn = document.getElementById("customConfirmOkBtn");
+  const cancelBtn = document.getElementById("customConfirmCancelBtn");
+
+  if (titleEl) titleEl.textContent = title || "確認操作";
+  if (msgEl) msgEl.textContent = message || "確定要繼續嗎？";
+  if (okBtn) okBtn.textContent = okText || "確定";
+  if (cancelBtn) cancelBtn.textContent = cancelText || "取消";
+
+  applyConfirmModalVisual(witchType);
+  overlay.style.display = "flex";
+  updateHud(false);
+}
+
+function closeCustomConfirm(clearPauseFlag = false) {
+  const overlay = document.getElementById("customConfirmOverlay");
+  if (overlay) overlay.style.display = "none";
+  pendingConfirmAction = null;
+
+  if (clearPauseFlag || confirmModalPausedSim) {
+    confirmModalPausedSim = false;
+    if (!gameOver && !isPrepLocked && !hasOtherBlockingModalOpen()) {
+      isPaused = false;
+    }
+  }
+  updateHud(false);
+}
+
+function resolveCustomConfirm(accepted) {
+  const act = pendingConfirmAction;
+  closeCustomConfirm(true);
+  if (accepted) {
+    if (act && typeof act.onConfirm === "function") act.onConfirm();
+  } else {
+    if (act && typeof act.onCancel === "function") act.onCancel();
+  }
+}
+
+let isAudioMuted = false;
+let bgmVolume = 0.22;
+let sfxVolume = 0.72;
+let bgmLockedByEnd = false;
+
+try {
+  isAudioMuted = localStorage.getItem("dse_csd_audio_muted") === "true";
+  const savedBgm = parseFloat(localStorage.getItem("dse_csd_bgm_vol"));
+  if (!Number.isNaN(savedBgm)) bgmVolume = Math.max(0, Math.min(1, savedBgm));
+  const savedSfx = parseFloat(localStorage.getItem("dse_csd_sfx_vol"));
+  if (!Number.isNaN(savedSfx)) sfxVolume = Math.max(0, Math.min(1, savedSfx));
+} catch (e) {}
+
+const failedAudioUrls = new Set();
+let standaloneBgmAudio = null;
+let standaloneEndBgmAudio = null;
+
+function syncVolumeSlidersUI() {
+  const bPct = Math.round(bgmVolume * 100);
+  const sPct = Math.round(sfxVolume * 100);
+  const bSlider = document.getElementById("bgmVolSlider");
+  const sSlider = document.getElementById("sfxVolSlider");
+  const bLbl = document.getElementById("bgmVolLabel");
+  const sLbl = document.getElementById("sfxVolLabel");
+  const mBtn = document.getElementById("popoverMuteToggleBtn");
+  if (bSlider) bSlider.value = bPct;
+  if (sSlider) sSlider.value = sPct;
+  if (bLbl) bLbl.textContent = `${bPct}%`;
+  if (sLbl) sLbl.textContent = `${sPct}%`;
+  if (mBtn) mBtn.textContent = isAudioMuted ? "🔊 解除靜音" : "🔇 全部靜音";
+}
+
+function toggleAudioPopover(e) {
+  if (e) e.stopPropagation();
+  const pop = document.getElementById("standaloneAudioPopover");
+  if (!pop) return;
+  syncVolumeSlidersUI();
+  pop.classList.toggle("show");
+}
+
+function closeAudioPopover() {
+  const pop = document.getElementById("standaloneAudioPopover");
+  if (pop) pop.classList.remove("show");
+}
+
+window.addEventListener("pointerdown", e => {
+  const pop = document.getElementById("standaloneAudioPopover");
+  const btn = document.getElementById("standaloneMuteBtn");
+  if (pop && pop.classList.contains("show") && !pop.contains(e.target) && (!btn || !btn.contains(e.target))) {
+    pop.classList.remove("show");
+  }
+});
+
+function onBgmVolumeChange(val) {
+  bgmVolume = Math.max(0, Math.min(1, Number(val) / 100));
+  try { localStorage.setItem("dse_csd_bgm_vol", String(bgmVolume)); } catch (e) {}
+  if (bgmVolume > 0 && isAudioMuted) {
+    isAudioMuted = false;
+    try { localStorage.setItem("dse_csd_audio_muted", "false"); } catch (e) {}
+    updateStandaloneMuteUI();
+  }
+  if (standaloneEndBgmAudio) {
+    standaloneEndBgmAudio.volume = Math.max(0, Math.min(1, bgmVolume * 1.35));
+  }
+  if (standaloneBgmAudio && !gameOver && !bgmLockedByEnd) {
+    standaloneBgmAudio.volume = bgmVolume;
+    if (!isAudioMuted && !isPaused && bgmVolume > 0 && standaloneBgmAudio.paused) {
+      standaloneBgmAudio.play().catch(() => {});
+    }
+  } else if (!isAudioMuted && !isPaused && bgmVolume > 0 && !gameOver && !bgmLockedByEnd) {
+    unlockStandaloneAudio();
+  }
+  syncVolumeSlidersUI();
+}
+
+function onSfxVolumeChange(val) {
+  sfxVolume = Math.max(0, Math.min(1, Number(val) / 100));
+  try { localStorage.setItem("dse_csd_sfx_vol", String(sfxVolume)); } catch (e) {}
+  if (sfxVolume > 0 && isAudioMuted) {
+    isAudioMuted = false;
+    try { localStorage.setItem("dse_csd_audio_muted", "false"); } catch (e) {}
+    updateStandaloneMuteUI();
+  }
+  syncVolumeSlidersUI();
+}
+
+function testSfxPreview() {
+  playSfx("bridgePlace", 1.0);
+}
+
+function updateStandaloneMuteUI() {
+  const btn = document.getElementById("standaloneMuteBtn");
+  if (btn) {
+    const sh = allAssets.shared;
+    const effectivelyMuted = isAudioMuted || (bgmVolume <= 0 && sfxVolume <= 0);
+    const src = effectivelyMuted ? sh.btnAudioOff : sh.btnAudioOn;
+    const ready = effectivelyMuted ? mediaState.btnAudioOff : mediaState.btnAudioOn;
+    if (ready && src) {
+      btn.classList.add("has-img-btn");
+      btn.innerHTML = `<img src="${src}" alt="${effectivelyMuted ? "靜音" : "聲音"}">`;
+    } else {
+      btn.classList.remove("has-img-btn");
+      btn.textContent = effectivelyMuted ? "🔇" : "🔊";
+    }
+  }
+  syncVolumeSlidersUI();
+}
+
+function toggleStandaloneMute() {
+  isAudioMuted = !isAudioMuted;
+  try { localStorage.setItem("dse_csd_audio_muted", String(isAudioMuted)); } catch (e) {}
+  updateStandaloneMuteUI();
+  if (isAudioMuted) {
+    if (standaloneBgmAudio) { try { standaloneBgmAudio.pause(); } catch (e) {} }
+    if (standaloneEndBgmAudio) { try { standaloneEndBgmAudio.pause(); } catch (e) {} }
+  } else if (!gameOver && !isPaused && !bgmLockedByEnd) {
+    unlockStandaloneAudio();
+  }
+}
+
+function unlockStandaloneAudio() {
+  if (isEmbedded || isPaused || isAudioMuted || bgmVolume <= 0 || gameOver || bgmLockedByEnd) return;
+
+  const bgmSrc = allAssets.audio && allAssets.audio.bgm && allAssets.audio.bgm.bridge;
+  if (!bgmSrc || failedAudioUrls.has(bgmSrc)) return;
+
+  if (!standaloneBgmAudio) {
+    const a = new Audio(bgmSrc);
+    a.loop = true;
+    a.volume = bgmVolume;
+    a.onerror = () => {
+      failedAudioUrls.add(bgmSrc);
+      standaloneBgmAudio = null;
+    };
+    standaloneBgmAudio = a;
+  }
+  if (standaloneBgmAudio) {
+    standaloneBgmAudio.volume = bgmVolume;
+    if (standaloneBgmAudio.paused) {
+      standaloneBgmAudio.play().catch(() => {});
+    }
+  }
+}
+
+["pointerdown", "keydown"].forEach(evt => {
+  window.addEventListener(evt, () => unlockStandaloneAudio(), { passive: true });
+});
+
+function playSfxChain(keys, volume = 1.0) {
+  if (isAudioMuted || sfxVolume <= 0 || isPaused) return;
+  const keyList = Array.isArray(keys) ? keys : [keys];
+  const sfxMap = (allAssets.audio && allAssets.audio.sfx) || {};
+
+  function tryIdx(idx) {
+    if (idx >= keyList.length) return;
+    const key = keyList[idx];
+    const src = sfxMap[key];
+    if (!src || failedAudioUrls.has(src)) {
+      tryIdx(idx + 1);
+      return;
+    }
+    let advanced = false;
+    const next = () => {
+      if (advanced) return;
+      advanced = true;
+      failedAudioUrls.add(src);
+      tryIdx(idx + 1);
+    };
+    try {
+      const audio = new Audio(src);
+      audio.volume = Math.max(0, Math.min(1, sfxVolume * volume));
+      audio.onerror = next;
+      const p = audio.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(() => {
+          if (!advanced) {
+            advanced = true;
+            tryIdx(idx + 1);
+          }
+        });
+      }
+    } catch (e) {
+      next();
+    }
+  }
+  tryIdx(0);
+}
+
+function playSfx(key, volume = 1.0) {
+  playSfxChain([key], volume);
+}
+
+function stopStandaloneEndBgm() {
+  if (standaloneEndBgmAudio) {
+    try {
+      standaloneEndBgmAudio.pause();
+      standaloneEndBgmAudio.currentTime = 0;
+    } catch (e) {}
+    standaloneEndBgmAudio = null;
+  }
+}
+
+function lockAndStopStageBgm() {
+  bgmLockedByEnd = true;
+  if (standaloneBgmAudio) {
+    try {
+      standaloneBgmAudio.pause();
+      standaloneBgmAudio.currentTime = 0;
+    } catch (e) {}
+  }
+}
+
+function playStandaloneEndBgm(bgmKey, sfxFallbackKey) {
+  if (isEmbedded || !gameOver) return;
+  lockAndStopStageBgm();
+  stopStandaloneEndBgm();
+  if (isAudioMuted) return;
+
+  const bgmSrc = allAssets.audio && allAssets.audio.bgm && allAssets.audio.bgm[bgmKey];
+  if (bgmSrc && !failedAudioUrls.has(bgmSrc) && bgmVolume > 0) {
+    try {
+      const a = new Audio(bgmSrc);
+      a.loop = false;
+      a.volume = Math.max(0, Math.min(1, bgmVolume * 1.35));
+      a.onerror = () => {
+        failedAudioUrls.add(bgmSrc);
+        standaloneEndBgmAudio = null;
+        if (sfxFallbackKey) playSfx(sfxFallbackKey, 0.85);
+      };
+      standaloneEndBgmAudio = a;
+      const p = a.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(() => {
+          if (sfxFallbackKey) playSfx(sfxFallbackKey, 0.85);
+        });
+      }
+      return;
+    } catch (e) {}
+  }
+  if (sfxFallbackKey) playSfx(sfxFallbackKey, 0.85);
+}
+
+const MAX_HEARTS = 10;
+
+function updateHeartsDisplay() {
+  const el = document.getElementById("heartsDisplay");
+  if (!el) return;
+  if (mediaState.heartFull && mediaState.heartEmpty) {
+    let html = "";
+    for (let i = 0; i < MAX_HEARTS; i++) {
+      const src = i < hearts ? allAssets.shared.heartFull : allAssets.shared.heartEmpty;
+      html += `<img class="heart-icon-img" src="${src}" alt="${i < hearts ? "滿心" : "空心"}">`;
+    }
+    el.innerHTML = html;
+  } else {
+    el.textContent = "❤️".repeat(Math.max(0, hearts)) + "🖤".repeat(Math.max(0, MAX_HEARTS - hearts));
+  }
+}
+
+function updateScoreBarUI() {
+  const maxBar = 12000;
+  const pct = Math.min(100, Math.max(0, (score / maxBar) * 100));
+  const fillEl = document.getElementById("scoreBarFill");
+  const lblEl = document.getElementById("scoreLabelText");
+  if (fillEl) fillEl.style.width = `${pct}%`;
+  if (lblEl) lblEl.textContent = `得分：${score.toLocaleString()}`;
+
+  const bEarned = score >= 8200;
+  const sEarned = score >= 10200;
+  const gEarned = score >= 12000;
+
+  const bNode = document.getElementById("trophyBronze");
+  const sNode = document.getElementById("trophySilver");
+  const gNode = document.getElementById("trophyGold");
+  if (bNode) bNode.classList.toggle("earned", bEarned);
+  if (sNode) sNode.classList.toggle("earned", sEarned);
+  if (gNode) gNode.classList.toggle("earned", gEarned);
+
+  const statusEl = document.getElementById("trophyStatusText");
+  if (statusEl) {
+    if (gEarned) statusEl.textContent = "已解鎖 🥇 金盃";
+    else if (sEarned) statusEl.textContent = "已解鎖 🥈 銀盃";
+    else if (bEarned) statusEl.textContent = "已解鎖 🥉 銅盃";
+    else statusEl.textContent = "目標 🥉 8200 | 🥈 10200 | 🥇 12000";
+  }
+}
+
+function renderComboBadge(animate = false) {
+  const cb = document.getElementById("comboBadge");
+  if (!cb) return;
+
+  cb.classList.remove("combo-tier-sm", "combo-tier-md", "combo-tier-lg");
+
+  if (combo <= 0) {
+    cb.classList.remove("has-combo-gif", "combo-pop-anim");
+    cb.textContent = "COMBO 0";
+    return;
+  }
+
+  const tierClass = combo >= 7 ? "combo-tier-lg" : (combo >= 4 ? "combo-tier-md" : "combo-tier-sm");
+  cb.classList.add(tierClass);
+
+  const gifKey = combo > 9 ? "brilliant" : String(combo);
+  const gifSrc = allAssets.shared.comboGifs && allAssets.shared.comboGifs[gifKey];
+
+  if (gifSrc && mediaState.comboGifs[gifKey]) {
+    cb.classList.add("has-combo-gif");
+    const altTxt = combo > 9 ? `BRILLIANT x${combo}` : `COMBO x${combo}`;
+    cb.innerHTML = `<img class="combo-gif-img" src="${gifSrc}?c=${combo}" alt="${altTxt}">`;
+  } else {
+    cb.classList.remove("has-combo-gif");
+    cb.textContent = combo > 9 ? `✨ BRILLIANT x${combo}` : `🔥 COMBO x${combo}`;
+  }
+
+  if (animate) {
+    cb.classList.remove("combo-pop-anim");
+    void cb.offsetWidth;
+    cb.classList.add("combo-pop-anim");
+  }
+}
+
+function applySharedPanelsAndButtons() {
+  const sh = allAssets.shared;
+
+  const heartsWrap = document.getElementById("standaloneHeartsWrap");
+  if (heartsWrap && sh.heartsFrame) {
+    probeImage(sh.heartsFrame, ok => {
+      if (ok) {
+        heartsWrap.style.borderImageSource = `url("${sh.heartsFrame}")`;
+        heartsWrap.classList.add("nine-slice-hearts");
+      }
+    });
+  }
+
+  const trackWrap = document.getElementById("scoreBarTrackWrap");
+  if (trackWrap && sh.scoreFrame) {
+    probeImage(sh.scoreFrame, ok => {
+      if (ok) {
+        trackWrap.style.borderImageSource = `url("${sh.scoreFrame}")`;
+        trackWrap.classList.add("nine-slice-bar");
+      }
+    });
+  }
+
+  const topNavBtns = [
+    { id: "btnStandaloneReplay", src: sh.btnReplay, alt: "重玩" },
+    { id: "btnStandaloneRecord", src: sh.btnRecord, alt: "記錄" },
+    { id: "btnStandaloneHome",   src: sh.btnHome,   alt: "首頁" }
+  ];
+  topNavBtns.forEach(item => {
+    const btn = document.getElementById(item.id);
+    if (!btn || !item.src) return;
+    probeImage(item.src, ok => {
+      if (ok) {
+        btn.classList.add("has-img-btn");
+        btn.innerHTML = `<img src="${item.src}" alt="${item.alt}">`;
+      }
+    });
+  });
+
+  probeImage(sh.btnAudioOn, ok => { mediaState.btnAudioOn = ok; updateStandaloneMuteUI(); });
+  probeImage(sh.btnAudioOff, ok => { mediaState.btnAudioOff = ok; updateStandaloneMuteUI(); });
+  probeImage(sh.heartFull, ok => { mediaState.heartFull = ok; updateHeartsDisplay(); });
+  probeImage(sh.heartEmpty, ok => { mediaState.heartEmpty = ok; updateHeartsDisplay(); });
+  probeImage(sh.fxHeal, ok => { mediaState.fxHeal = ok; });
+  probeImage(sh.fxHeartLoss, ok => { mediaState.fxHeartLoss = ok; });
+  probeImage(sh.bannerVictory, ok => { mediaState.bannerVictory = ok; });
+  probeImage(sh.bannerDefeat, ok => { mediaState.bannerDefeat = ok; });
+
+  const trophyDefs = [
+    { id: "trophyBronze", src: sh.trophyBronze, emoji: "🥉", alt: "銅盃" },
+    { id: "trophySilver", src: sh.trophySilver, emoji: "🥈", alt: "銀盃" },
+    { id: "trophyGold",   src: sh.trophyGold,   emoji: "🥇", alt: "金盃" }
+  ];
+  trophyDefs.forEach(item => {
+    const node = document.getElementById(item.id);
+    if (!node) return;
+    probeImage(item.src, ok => {
+      if (ok) node.innerHTML = `<img src="${item.src}" alt="${item.alt}">`;
+      else node.textContent = item.emoji;
+    });
+  });
+
+  const comboMap = sh.comboGifs || {};
+  Object.keys(comboMap).forEach(k => {
+    probeImage(comboMap[k], ok => {
+      mediaState.comboGifs[k] = ok;
+      if (combo > 0) renderComboBadge(false);
+    });
+  });
+
+  preloadConfirmDialogAssets();
+}
+
+function setWalkerWalking(_walking = true) {
+  const avatar = document.getElementById("walkerAvatar");
+  if (!avatar) return;
+  const b = allAssets.battle || {};
+  const walkSrc = (mediaState.witchWalk && b.witchWalk) ? b.witchWalk : b.witchIdle;
+  if (walkSrc) {
+    avatar.innerHTML = `<img src="${walkSrc}" alt="Witch">`;
+  } else {
+    avatar.textContent = "🧙‍♀️";
+  }
+}
+
+function applyAllAssets(customBattle = null, customScene = null, customSharedSkin = null, customAudio = null) {
+  if (customSharedSkin || customAudio || customScene) {
+    const resolved = resolveAllAssets(
+      customSharedSkin || allAssets.shared,
+      customAudio || allAssets.audio,
+      customScene || allAssets.scene
+    );
+    allAssets.shared = resolved.shared;
+    allAssets.audio = resolved.audio;
+    allAssets.scene = resolved.scene;
+  }
+  if (customBattle) {
+    const nextMonsterWave =
+      customBattle.monsterWave ||
+      customBattle.monsterWaveGif ||
+      allAssets.battle.monsterWave;
+    const nextWitchWave =
+      customBattle.witchWave ||
+      customBattle.witchWaveGif ||
+      allAssets.battle.witchWave;
+    const nextWitchWalk =
+      customBattle.witchWalk ||
+      allAssets.battle.witchWalk;
+    const nextScale =
+      typeof customBattle.monsterScale === "number"
+        ? Math.max(0.45, Math.min(1.2, customBattle.monsterScale))
+        : allAssets.battle.monsterScale;
+    allAssets.battle = {
+      ...allAssets.battle,
+      ...customBattle,
+      bg: customBattle.boxBg || customBattle.bg || allAssets.battle.bg,
+      witchIdle: customBattle.witchIdle || customBattle.witchGif || allAssets.battle.witchIdle,
+      witchWalk: nextWitchWalk,
+      witchHurt: customBattle.witchHurt || customBattle.witchHurtGif || allAssets.battle.witchHurt,
+      witchWave: nextWitchWave,
+      monsterIdle: customBattle.monsterIdle || customBattle.monsterGif || allAssets.battle.monsterIdle,
+      monsterHurt: customBattle.monsterHurt || customBattle.monsterHurtGif || allAssets.battle.monsterHurt,
+      monsterWave: nextMonsterWave,
+      monsterScale: nextScale,
+      frame: typeof customBattle.frame === "string" ? customBattle.frame : allAssets.battle.frame
+    };
+  }
+  if (customScene) {
+    allAssets.scene = {
+      ...allAssets.scene,
+      pageBg: customScene.pageBg || allAssets.scene.pageBg,
+      canyonBg: customScene.canyonBg || allAssets.scene.canyonBg,
+      quarryBg: customScene.quarryBg || allAssets.scene.quarryBg,
+      cliffLeft: customScene.cliffLeft || allAssets.scene.cliffLeft,
+      cliffRight: customScene.cliffRight || allAssets.scene.cliffRight,
+      slotEmpty: customScene.slotEmpty || allAssets.scene.slotEmpty,
+      slotDraft: customScene.slotDraft || allAssets.scene.slotDraft,
+      slotLocked: customScene.slotLocked || allAssets.scene.slotLocked,
+      slabCard: customScene.slabCard || allAssets.scene.slabCard,
+      confirmDialogFrame: customScene.confirmDialogFrame || allAssets.scene.confirmDialogFrame,
+      witchConfirmPracticeEnd: customScene.witchConfirmPracticeEnd || allAssets.scene.witchConfirmPracticeEnd,
+      witchConfirmReplay: customScene.witchConfirmReplay || allAssets.scene.witchConfirmReplay,
+      witchConfirmHome: customScene.witchConfirmHome || allAssets.scene.witchConfirmHome
+    };
+  }
+
+  const b = allAssets.battle;
+  const s = allAssets.scene;
+
+  document.documentElement.style.setProperty("--monster-scale", String(b.monsterScale || 0.76));
+
+  if (!isEmbedded) {
+    probeImage(s.pageBg, ok => {
+      if (ok) {
+        document.body.style.backgroundImage = `url("${s.pageBg}")`;
+        document.body.classList.add("has-page-bg");
+      }
+    });
+  }
+
+  probeImage(s.canyonBg, ok => {
+    mediaState.canyonBg = ok;
+    const cStage = document.getElementById("canyonStage");
+    if (cStage) {
+      if (ok) {
+        cStage.style.backgroundImage = `url("${s.canyonBg}")`;
+        cStage.classList.add("has-canyon-bg");
+      } else {
+        cStage.style.backgroundImage = "";
+        cStage.classList.remove("has-canyon-bg");
+      }
+    }
+  });
+
+  probeImage(s.quarryBg, ok => {
+    mediaState.quarryBg = ok;
+    const qPanel = document.getElementById("quarryPanel");
+    if (qPanel) {
+      if (ok && s.quarryBg) {
+        qPanel.style.backgroundImage = `url("${s.quarryBg}")`;
+        qPanel.classList.add("has-quarry-img");
+      } else {
+        qPanel.style.backgroundImage = "";
+        qPanel.classList.remove("has-quarry-img");
+      }
+    }
+  });
+
+  [
+    ["cliffLeft", s.cliffLeft],
+    ["cliffRight", s.cliffRight],
+    ["slotEmpty", s.slotEmpty],
+    ["slotDraft", s.slotDraft],
+    ["slotLocked", s.slotLocked],
+    ["slabCard", s.slabCard]
+  ].forEach(([key, src]) => {
+    probeImage(src, ok => {
+      mediaState[key] = ok;
+      renderBridge();
+      renderTray();
+    });
+  });
+
+  const box = document.getElementById("rpgBattleBox");
+  probeImage(b.bg, ok => {
+    box.style.backgroundImage = ok
+      ? `url("${b.bg}")`
+      : "linear-gradient(135deg, #3b0764 0%, #4c1d95 50%, #1e1b4b 100%)";
+  });
+
+  const frameImg = document.getElementById("battleFrameOverlay");
+  probeImage(b.frame, ok => {
+    if (ok && b.frame) {
+      frameImg.src = b.frame;
+      frameImg.style.display = "block";
+      box.classList.add("has-frame");
+    } else {
+      frameImg.style.display = "none";
+      box.classList.remove("has-frame");
+    }
+  });
+
+  const wImg = document.getElementById("witchImg");
+  const wFb = document.getElementById("witchFallback");
+  wImg.onload = () => {
+    wImg.style.display = "block";
+    wFb.style.display = "none";
+    setWalkerWalking(true);
+  };
+  wImg.onerror = () => {
+    wImg.style.display = "none";
+    wFb.style.display = "flex";
+    setWalkerWalking(true);
+  };
+  wImg.src = b.witchIdle;
+  probeImage(b.witchWalk, ok => {
+    mediaState.witchWalk = ok;
+    setWalkerWalking(true);
+  });
+  probeImage(b.witchHurt, ok => { mediaState.witchHurt = ok; });
+
+  const mImg = document.getElementById("monsterImg");
+  const mFb = document.getElementById("monsterFallback");
+  mImg.onload = () => { mImg.style.display = "block"; mFb.style.display = "none"; };
+  mImg.onerror = () => { mImg.style.display = "none"; mFb.style.display = "flex"; };
+  mImg.src = b.monsterIdle;
+  probeImage(b.monsterHurt, ok => { mediaState.monsterHurt = ok; });
+
+  probeImage(b.witchWave, ok => { mediaState.witchWave = ok; });
+  probeImage(b.monsterWave, ok => { mediaState.monsterWave = ok; });
+
+  applySharedPanelsAndButtons();
+}
+
+function triggerWitchAttack(dmg, labelOverride = null) {
+  const box = document.getElementById("rpgBattleBox");
+  const witchSlot = document.getElementById("witchSlot");
+  const monsterSlot = document.getElementById("monsterSlot");
+  const mImg = document.getElementById("monsterImg");
+  const fxLayer = document.getElementById("battleFxLayer");
+
+  box.classList.remove("hit-good", "hit-bad");
+  void box.offsetWidth;
+  box.classList.add("hit-good");
+  setTimeout(() => box.classList.remove("hit-good"), 560);
+
+  witchSlot.classList.add("cast-right");
+  setTimeout(() => witchSlot.classList.remove("cast-right"), 280);
+
+  const proj = document.createElement("div");
+  proj.className = "wave-projectile wave-fly-right";
+  proj.innerHTML = mediaState.witchWave
+    ? `<img src="${allAssets.battle.witchWave}?t=${Date.now()}" alt="wave">`
+    : `<div class="wave-fallback-good"></div>`;
+  fxLayer.appendChild(proj);
+
+  setTimeout(() => {
+    proj.remove();
+    monsterSlot.classList.remove("hurt-flash");
+    void monsterSlot.offsetWidth;
+    monsterSlot.classList.add("hurt-flash");
+
+    if (mediaState.monsterHurt && mImg && mImg.style.display !== "none") {
+      clearTimeout(monsterHurtTimer);
+      mImg.src = `${allAssets.battle.monsterHurt}?t=${Date.now()}`;
+      monsterHurtTimer = setTimeout(() => {
+        mImg.src = allAssets.battle.monsterIdle;
+      }, 540);
+    }
+
+    const pop = document.createElement("div");
+    pop.className = "battle-pop-text";
+    pop.style.left = "74%";
+    pop.style.color = "#fde047";
+    pop.textContent = labelOverride || `⚡ -${dmg} HP`;
+    fxLayer.appendChild(pop);
+    setTimeout(() => pop.remove(), 920);
+  }, 360);
+}
+
+function triggerMonsterAttack(scorePenalty) {
+  const box = document.getElementById("rpgBattleBox");
+  const witchSlot = document.getElementById("witchSlot");
+  const monsterSlot = document.getElementById("monsterSlot");
+  const wImg = document.getElementById("witchImg");
+  const fxLayer = document.getElementById("battleFxLayer");
+
+  box.classList.remove("hit-good", "hit-bad");
+  void box.offsetWidth;
+  box.classList.add("hit-bad");
+  setTimeout(() => box.classList.remove("hit-bad"), 600);
+
+  monsterSlot.classList.add("cast-left");
+  setTimeout(() => monsterSlot.classList.remove("cast-left"), 280);
+
+  const proj = document.createElement("div");
+  proj.className = "wave-projectile wave-fly-left";
+  proj.innerHTML = mediaState.monsterWave
+    ? `<img src="${allAssets.battle.monsterWave}?t=${Date.now()}" alt="monster attack wave">`
+    : `<div class="wave-fallback-bad"></div>`;
+  fxLayer.appendChild(proj);
+
+  setTimeout(() => {
+    proj.remove();
+    witchSlot.classList.remove("hurt-flash");
+    void witchSlot.offsetWidth;
+    witchSlot.classList.add("hurt-flash");
+
+    if (mediaState.witchHurt && wImg && wImg.style.display !== "none") {
+      clearTimeout(witchHurtTimer);
+      wImg.src = `${allAssets.battle.witchHurt}?t=${Date.now()}`;
+      witchHurtTimer = setTimeout(() => {
+        wImg.src = allAssets.battle.witchIdle;
+      }, 540);
+    }
+
+    const pop = document.createElement("div");
+    pop.className = "battle-pop-text";
+    pop.style.left = "28%";
+    pop.style.color = "#fb7185";
+    pop.textContent = `💥 失誤 -${scorePenalty}分`;
+    fxLayer.appendChild(pop);
+    setTimeout(() => pop.remove(), 950);
+  }, 360);
+}
+
+let standaloneFxTimer = null;
+function showStandaloneHeartFx(type) {
+  if (isEmbedded) return;
+  const el = document.getElementById("standaloneFxOverlay");
+  if (!el) return;
+  const isHeal = type === "heal";
+  const imgSrc = isHeal ? allAssets.shared.fxHeal : allAssets.shared.fxHeartLoss;
+  const ready = isHeal ? mediaState.fxHeal : mediaState.fxHeartLoss;
+  if (!ready || !imgSrc) return;
+
+  el.innerHTML = `<img src="${imgSrc}?t=${Date.now()}" alt="${isHeal ? "加心" : "扣心"}">`;
+  el.classList.add("show");
+  clearTimeout(standaloneFxTimer);
+  standaloneFxTimer = setTimeout(() => el.classList.remove("show"), 900);
+}
+
+const FALLBACK_LESSONS = [
+  {
+    "id": 1,
+    "theme": "一",
+    "chapter": "測試課次",
+    "section": "TEST",
+    "title": "峽谷造橋測試關卡",
+    "boss_name": "峽谷邏輯守門魔",
+    "stage3_bridge": {
+      "prompt": "先將全部 5 塊石板自由排上橋面，確認順序無誤後再按「確認過橋」！",
+      "essay_question": "測試短文章論證結構排列：請依邏輯順序排妥 5 塊石板。",
+      "slabs": [
+        { "order": 1, "role": "1. 標示語與立場", "text": "首先，測試第一段立場論點。" },
+        { "order": 2, "role": "2. 核心主題句", "text": "其次，測試第二段核心概念。" },
+        { "order": 3, "role": "3. 史實/政策論證", "text": "再次，測試第三段論據說明。" },
+        { "order": 4, "role": "4. 深入引申說明", "text": "此外，測試第四段延伸分析。" },
+        { "order": 5, "role": "5. 緊扣題旨小結", "text": "由此可見，測試第五段總結呼應。" }
+      ]
+    },
+    "final_scroll": {
+      "universal_example": "請以實際載入之課次內容為準。",
+      "exam_warning": "注意論點層次與因果邏輯順序。"
+    }
+  }
+];
+
+let SCORE_PER_SLAB = 380;
+let PENALTY_PER_WRONG = 320;
+const HP_PER_SLAB = 100;
+
+function applyBridgeRules(rulesObj) {
+  const sc = (rulesObj && rulesObj.scoring) || {};
+  if (typeof sc.baseSlabScore === "number") SCORE_PER_SLAB = sc.baseSlabScore;
+  if (typeof sc.wrongPenalty === "number") PENALTY_PER_WRONG = sc.wrongPenalty;
+}
+
+if (window.GAME_RULES && window.GAME_RULES.scoring && window.GAME_RULES.scoring.bridge) {
+  applyBridgeRules({ scoring: window.GAME_RULES.scoring.bridge });
+}
+
+let lessons = [...FALLBACK_LESSONS];
+let currentLesson = lessons[0];
+let hearts = MAX_HEARTS;
+let score = 0;
+let combo = 0;
+let attempts = 0;
+let firstTryEligible = true;
+let hintsLeft = 2;
+let showRoleGuides = true;
+let gameOver = false;
+let isAnimating = false;
+let isPrepLocked = false;
+let isPaused = false;
+let confirmModalPausedSim = false;
+let pendingConfirmAction = null;
+
+let orderedSlabs = [];
+let trayOrderUids = [];
+let bridgeSlots = [];
+let selectedSlotIdx = -1;
+
+let maxHp = 500;
+let bossHp = 500;
+let toastTimer = null;
+
+function shuffle(arr) {
+  const c = [...arr];
+  for (let i = c.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [c[i], c[j]] = [c[j], c[i]];
+  }
+  return c;
+}
+
+function wait(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+function showToast(msg, type = "info") {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.className = `show ${type}`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = ""; }, 2600);
+}
+
+function setCanyonBanner(text, stateClass = "") {
+  const b = document.getElementById("canyonBanner");
+  b.textContent = text;
+  b.className = stateClass;
+}
+
+function setWalkerSpeech(text, isYay = false) {
+  const sp = document.getElementById("walkerSpeech");
+  if (!text) {
+    sp.className = "walker-speech";
+    return;
+  }
+  sp.textContent = text;
+  sp.className = "walker-speech show" + (isYay ? " yay" : "");
+}
+
+function getSlabByUid(uid) {
+  return orderedSlabs.find(s => s.uid === uid) || null;
+}
+
+function isSlabOnBridge(uid) {
+  return bridgeSlots.some(slot => slot.slabUid === uid);
+}
+
+function findNextEmptySlot() {
+  if (selectedSlotIdx >= 0 && selectedSlotIdx < bridgeSlots.length) {
+    const s = bridgeSlots[selectedSlotIdx];
+    if (!s.locked && !s.slabUid) return selectedSlotIdx;
+  }
+  return bridgeSlots.findIndex(slot => !slot.locked && !slot.slabUid);
+}
+
+function captureSlabRects() {
+  const map = new Map();
+  document.querySelectorAll("[data-slab-uid]").forEach(el => {
+    const uid = el.dataset.slabUid;
+    if (uid) map.set(uid, el.getBoundingClientRect());
+  });
+  return map;
+}
+
+function playFlipTransitions(prevRects) {
+  if (!prevRects || prevRects.size === 0) return;
+  document.querySelectorAll("[data-slab-uid]").forEach(el => {
+    const uid = el.dataset.slabUid;
+    const oldRect = prevRects.get(uid);
+    if (!oldRect) return;
+    const newRect = el.getBoundingClientRect();
+    const dx = oldRect.left - newRect.left;
+    const dy = oldRect.top - newRect.top;
+    const sx = oldRect.width / Math.max(1, newRect.width);
+    const sy = oldRect.height / Math.max(1, newRect.height);
+
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(sx - 1) < 0.02) return;
+
+    el.style.transition = "none";
+    el.style.transformOrigin = "top left";
+    el.style.transform = `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`;
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        el.style.transition = "transform 0.28s cubic-bezier(0.22, 1, 0.36, 1)";
+        el.style.transform = "";
+        setTimeout(() => {
+          el.style.transition = "";
+          el.style.transformOrigin = "";
+        }, 300);
+      });
+    });
+  });
+}
+
+function rerenderWithFlip(animateCombo = false) {
+  const prevRects = captureSlabRects();
+  renderBridge();
+  renderTray();
+  updateHud(animateCombo);
+  playFlipTransitions(prevRects);
+}
+
+let dragState = null;
+
+function startPointerDrag(e, info) {
+  if (isPrepLocked || isAnimating || gameOver || isPaused) return;
+  if (e.button !== undefined && e.button !== 0) return;
+
+  const slab = getSlabByUid(info.uid);
+  if (!slab) return;
+
+  dragState = {
+    active: true,
+    moved: false,
+    from: info.from,
+    uid: info.uid,
+    fromSlotIdx: info.slotIdx ?? -1,
+    startX: e.clientX,
+    startY: e.clientY,
+    hoverSlotIdx: -1,
+    hoverTray: false
+  };
+}
+
+function findHoveredBridgeSlot(clientX, clientY) {
+  const slotEls = document.querySelectorAll(".bridge-slot");
+  let bestIdx = -1;
+  let bestDist = Infinity;
+
+  slotEls.forEach((el, idx) => {
+    if (bridgeSlots[idx]?.locked) return;
+    const r = el.getBoundingClientRect();
+    const padX = 16;
+    const padY = 26;
+    if (
+      clientX >= r.left - padX &&
+      clientX <= r.right + padX &&
+      clientY >= r.top - padY &&
+      clientY <= r.bottom + padY
+    ) {
+      const cx = (r.left + r.right) / 2;
+      const cy = (r.top + r.bottom) / 2;
+      const dist = Math.hypot(clientX - cx, clientY - cy);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestIdx = idx;
+      }
+    }
+  });
+  return bestIdx;
+}
+
+function isOverTrayArea(clientX, clientY) {
+  const trayEl = document.getElementById("quarryPanel");
+  if (!trayEl) return false;
+  const r = trayEl.getBoundingClientRect();
+  return clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom;
+}
+
+window.addEventListener("pointermove", e => {
+  if (!dragState || !dragState.active) return;
+  if (isPrepLocked || isAnimating || gameOver || isPaused) {
+    cancelActiveDragState();
+    return;
+  }
+  const dx = e.clientX - dragState.startX;
+  const dy = e.clientY - dragState.startY;
+
+  if (!dragState.moved) {
+    if (Math.hypot(dx, dy) < 7) return;
+    dragState.moved = true;
+
+    const slab = getSlabByUid(dragState.uid);
+    const ghost = document.getElementById("dragGhost");
+    document.getElementById("dragGhostText").textContent = slab ? slab.text : "";
+    ghost.style.display = "block";
+
+    if (dragState.from === "tray") {
+      const cardEl = document.querySelector(`.slab-card[data-slab-uid="${dragState.uid}"]`);
+      if (cardEl) cardEl.classList.add("dragging-source");
+    } else if (dragState.from === "bridge") {
+      const slotEl = document.querySelector(`.bridge-slot[data-index="${dragState.fromSlotIdx}"]`);
+      if (slotEl) slotEl.classList.add("dragging-source");
+    }
+  }
+
+  const ghost = document.getElementById("dragGhost");
+  ghost.style.left = e.clientX + "px";
+  ghost.style.top = e.clientY + "px";
+
+  const hoverIdx = findHoveredBridgeSlot(e.clientX, e.clientY);
+  dragState.hoverSlotIdx = hoverIdx;
+  document.querySelectorAll(".bridge-slot").forEach((el, i) => {
+    el.classList.toggle("drag-hover", i === hoverIdx);
+  });
+
+  const overTray = (dragState.from === "bridge" && hoverIdx === -1 && isOverTrayArea(e.clientX, e.clientY));
+  dragState.hoverTray = overTray;
+  document.getElementById("quarryPanel").classList.toggle("tray-drop-hover", overTray);
+});
+
+window.addEventListener("pointerup", e => {
+  if (!dragState || !dragState.active) return;
+  const ds = dragState;
+  cancelActiveDragState();
+
+  if (isPrepLocked || isAnimating || gameOver || isPaused) return;
+
+  if (!ds.moved) {
+    if (ds.from === "tray") {
+      const targetIdx = findNextEmptySlot();
+      if (targetIdx !== -1) placeSlabIntoSlot(ds.uid, targetIdx);
+    } else if (ds.from === "bridge") {
+      const slotData = bridgeSlots[ds.fromSlotIdx];
+      if (slotData && !slotData.locked && slotData.slabUid) {
+        slotData.slabUid = null;
+        selectedSlotIdx = ds.fromSlotIdx;
+        playSfx("bridgeRemove", 0.65);
+        rerenderWithFlip();
+      }
+    }
+    return;
+  }
+
+  const targetIdx = ds.hoverSlotIdx;
+  if (targetIdx !== -1 && !bridgeSlots[targetIdx]?.locked) {
+    if (ds.from === "tray") {
+      placeSlabIntoSlot(ds.uid, targetIdx);
+    } else if (ds.from === "bridge" && ds.fromSlotIdx !== targetIdx) {
+      const srcSlot = bridgeSlots[ds.fromSlotIdx];
+      const dstSlot = bridgeSlots[targetIdx];
+      if (srcSlot && !srcSlot.locked && dstSlot && !dstSlot.locked) {
+        const tmp = dstSlot.slabUid;
+        dstSlot.slabUid = srcSlot.slabUid;
+        srcSlot.slabUid = tmp;
+        selectedSlotIdx = -1;
+        playSfx("bridgeSwap", 0.7);
+        rerenderWithFlip();
+      }
+    }
+  } else if (ds.from === "bridge" && ds.hoverTray) {
+    const srcSlot = bridgeSlots[ds.fromSlotIdx];
+    if (srcSlot && !srcSlot.locked && srcSlot.slabUid) {
+      srcSlot.slabUid = null;
+      playSfx("bridgeRemove", 0.65);
+      rerenderWithFlip();
+    }
+  }
+});
+
+function populateSelect() {
+  const sel = document.getElementById("lessonSelect");
+  if (!sel) return;
+  sel.innerHTML = "";
+  lessons.forEach((l, idx) => {
+    if (!l || !l.stage3_bridge) return;
+    const opt = document.createElement("option");
+    opt.value = idx;
+    opt.textContent = `${l.section || ("第" + l.id + "課")} ${l.title}`;
+    sel.appendChild(opt);
+  });
+}
+
+function selectLesson(idx) {
+  currentLesson = lessons[idx] || lessons[0];
+  restartCurrent(false);
+}
+
+function toggleMode() {
+  if (isPrepLocked || isAnimating || gameOver || isPaused) return;
+  showRoleGuides = !showRoleGuides;
+  const btn = document.getElementById("modeBtn");
+  if (btn) {
+    btn.textContent = showRoleGuides ? "🧭 結構標籤" : "🔥 盲排模式";
+    btn.classList.toggle("active-toggle", showRoleGuides);
+  }
+  playSfx("bridgePlace", 0.55);
+  renderBridge();
+}
+
+function syncPrepModalContent() {
+  const modal = document.getElementById("prepModal");
+  if (!modal) return;
+  const sec = currentLesson.section || (`第${currentLesson.id || 1}課`);
+  const title = currentLesson.title || "峽谷造橋關卡";
+  const boss = currentLesson.boss_name || "峽谷邏輯守門魔";
+  const slabCount = orderedSlabs.length || 5;
+  const hp = maxHp || slabCount * HP_PER_SLAB;
+
+  const titleEl = document.getElementById("prepLessonTitle");
+  const subEl = document.getElementById("prepSubtitle");
+  if (titleEl) titleEl.textContent = `${sec}・${title}`;
+  if (subEl) subEl.textContent = `迎戰【${boss}】（${hp} HP）：先排滿全部 ${slabCount} 塊論點石板再按「確認過橋」，一次全對享 2x 雙倍分！`;
+}
+
+function dismissPrepModal() {
+  isPrepLocked = false;
+  confirmModalPausedSim = false;
+  isPaused = false;
+  const modal = document.getElementById("prepModal");
+  if (modal) modal.style.display = "none";
+  unlockStandaloneAudio();
+  playSfx("bridgePlace", 0.65);
+  updateHud(false);
+}
+
+function requestRestartConfirm(witchType = "replay") {
+  if (isEmbedded) {
+    restartCurrent(false);
+    return;
+  }
+  openCustomConfirm({
+    title: witchType === "practiceEnd" ? "再建一次智慧橋？" : "重新開始本關？",
+    message: witchType === "practiceEnd"
+      ? "確定要重置本關進度與積分，再挑戰一次魔導峽谷造橋戰嗎？"
+      : "確定要放棄目前排句進度並重新開始本關嗎？",
+    witchType: witchType === "practiceEnd" ? "practiceEnd" : "replay",
+    okText: "確定重玩",
+    cancelText: "繼續造橋",
+    onConfirm: () => restartCurrent(false)
+  });
+}
+
+function restartCurrent(showPrep = false) {
+  closeCustomConfirm(true);
+  cancelActiveDragState();
+  bgmLockedByEnd = false;
+  stopStandaloneEndBgm();
+  if (!isEmbedded && !isAudioMuted && bgmVolume > 0 && standaloneBgmAudio && standaloneBgmAudio.paused) {
+    standaloneBgmAudio.play().catch(() => {});
+  }
+
+  if (!currentLesson || !currentLesson.stage3_bridge || !Array.isArray(currentLesson.stage3_bridge.slabs) || currentLesson.stage3_bridge.slabs.length === 0) {
+    currentLesson = FALLBACK_LESSONS[0];
+  }
+  const bData = currentLesson.stage3_bridge;
+
+  hearts = MAX_HEARTS;
+  score = 0;
+  combo = 0;
+  attempts = 0;
+  firstTryEligible = true;
+  hintsLeft = 2;
+  selectedSlotIdx = -1;
+  gameOver = false;
+  isAnimating = false;
+  confirmModalPausedSim = false;
+
+  orderedSlabs = [...bData.slabs]
+    .sort((a, b) => a.order - b.order)
+    .map((s, idx) => ({
+      uid: "slab_" + idx,
+      order: s.order,
+      role: s.role || `第 ${idx + 1} 步`,
+      text: s.text,
+      hinted: false
+    }));
+
+  let shuffled = shuffle(orderedSlabs.map(s => s.uid));
+  if (shuffled.length > 1 && shuffled.every((u, i) => u === orderedSlabs[i].uid)) {
+    [shuffled[0], shuffled[1]] = [shuffled[1], shuffled[0]];
+  }
+  trayOrderUids = shuffled;
+
+  bridgeSlots = orderedSlabs.map(() => ({
+    slabUid: null,
+    locked: false,
+    wrongDrop: false
+  }));
+
+  maxHp = orderedSlabs.length * HP_PER_SLAB;
+  bossHp = maxHp;
+
+  document.getElementById("endModal").style.display = "none";
+  document.getElementById("essayQuestionText").textContent = bData.essay_question || "請排列正確短文章答題結構：";
+  document.getElementById("battleBossName").textContent = `👹 ${currentLesson.boss_name || "峽谷邏輯守門魔"}`;
+
+  setWalkerWalking(true);
+  resetWalkerToStart(true);
+  setWalkerSpeech("");
+  setCanyonBanner(`🧱 先排好全部 ${orderedSlabs.length} 塊石板再按「確認過橋」：全對雙倍分，排錯會墜落峽谷！`);
+
+  renderBridge();
+  renderTray();
+  syncPrepModalContent();
+
+  if (showPrep && !isEmbedded) {
+    isPrepLocked = true;
+    isPaused = true;
+    updateHud(false);
+    document.getElementById("prepModal").style.display = "flex";
+  } else {
+    isPrepLocked = false;
+    isPaused = false;
+    updateHud(false);
+    document.getElementById("prepModal").style.display = "none";
+  }
+}
+
+function updateHud(animateCombo = false) {
+  updateHeartsDisplay();
+  updateScoreBarUI();
+  renderComboBadge(animateCombo);
+
+  const dbl = document.getElementById("doubleBadge");
+  if (firstTryEligible) {
+    dbl.textContent = "✨ 一次全對 2x";
+    dbl.className = "pill-badge double-pill";
+  } else {
+    dbl.textContent = "✨ 2x 已用";
+    dbl.className = "pill-badge double-pill lost";
+  }
+
+  const lockedCount = bridgeSlots.filter(s => s.locked).length;
+  const filledCount = bridgeSlots.filter(s => s.slabUid !== null).length;
+  const draftCount = bridgeSlots.filter(s => !s.locked && s.slabUid !== null).length;
+  const total = orderedSlabs.length;
+
+  document.getElementById("lockBadge").textContent = `🔒 已鎖定 ${lockedCount} / ${total}`;
+  document.getElementById("nextTargetHint").textContent =
+    `橋面進度：已放妥 ${filledCount} / ${total} 塊（🔒 已鎖定 ${lockedCount} 塊｜✏️ 待確認 ${draftCount} 塊）`;
+
+  document.getElementById("battleHpText").textContent = `${Math.max(0, bossHp)} / ${maxHp} HP`;
+  const hpPct = maxHp > 0 ? (bossHp / maxHp) * 100 : 0;
+  document.getElementById("battleHpFill").style.width = `${Math.max(0, hpPct)}%`;
+
+  const lockedUi = isPrepLocked || gameOver || isAnimating || isPaused;
+
+  const modeBtn = document.getElementById("modeBtn");
+  if (modeBtn) modeBtn.disabled = lockedUi;
+
+  const hb = document.getElementById("hintBtn");
+  hb.textContent = `💡 透視 (${hintsLeft})`;
+  hb.disabled = hintsLeft <= 0 || lockedUi;
+
+  document.getElementById("clearDraftBtn").disabled = draftCount === 0 || lockedUi;
+
+  const cBtn = document.getElementById("confirmBtn");
+  const allFilled = filledCount === total;
+  if (isAnimating) {
+    cBtn.disabled = true;
+    cBtn.className = "";
+    cBtn.textContent = "🧙‍♀️ 魔女檢驗中...";
+  } else if (allFilled && !lockedUi) {
+    cBtn.disabled = false;
+    cBtn.className = "ready";
+    cBtn.textContent = firstTryEligible ? "⚔️ 確認過橋（一次對 2x 分！）" : "⚔️ 確認過橋！";
+  } else {
+    cBtn.disabled = true;
+    cBtn.className = "";
+    cBtn.textContent = `⏳ 還差 ${total - filledCount} 塊石板`;
+  }
+}
+
+function getBridgeGridTemplate(n, isCompact) {
+  if (isCompact) {
+    return `92px repeat(${n}, 1fr) 96px`;
+  }
+  return `124px repeat(${n}, 1fr) 128px`;
+}
+
+function renderBridge() {
+  const row = document.getElementById("bridgeDeckRow");
+  if (!row || !orderedSlabs.length) return;
+  const n = orderedSlabs.length;
+  const isCompact = window.innerWidth <= 900;
+  row.style.gridTemplateColumns = getBridgeGridTemplate(n, isCompact);
+
+  row.innerHTML = "";
+
+  const leftCliff = document.createElement("div");
+  leftCliff.className = "cliff left";
+  if (mediaState.cliffLeft && allAssets.scene.cliffLeft) {
+    leftCliff.innerHTML = `<img class="cliff-art-img" src="${allAssets.scene.cliffLeft}" alt="">`;
+  } else {
+    leftCliff.innerHTML = `<span class="cliff-fallback-icon">🪨</span>`;
+  }
+  row.appendChild(leftCliff);
+
+  bridgeSlots.forEach((slotData, idx) => {
+    const slot = document.createElement("div");
+    slot.className = "bridge-slot";
+    if (slotData.locked) slot.classList.add("locked");
+    else if (slotData.wrongDrop) slot.classList.add("wrong-drop");
+    else if (slotData.slabUid) slot.classList.add("draft");
+    else if (idx === selectedSlotIdx) slot.classList.add("selected-target");
+    slot.dataset.index = idx;
+
+    const box = document.createElement("div");
+    box.className = "slot-box";
+
+    let slotImgUrl = "";
+    if (slotData.locked && mediaState.slotLocked) slotImgUrl = allAssets.scene.slotLocked;
+    else if (slotData.slabUid && mediaState.slotDraft) slotImgUrl = allAssets.scene.slotDraft;
+    else if (!slotData.slabUid && mediaState.slotEmpty) slotImgUrl = allAssets.scene.slotEmpty;
+
+    if (slotImgUrl) {
+      box.style.backgroundImage = `url("${slotImgUrl}")`;
+      box.classList.add("has-slot-img");
+    }
+
+    if (slotData.slabUid) {
+      box.dataset.slabUid = slotData.slabUid;
+    }
+
+    const guideLabel = showRoleGuides ? orderedSlabs[idx].role : `第 ${idx + 1} 步`;
+
+    if (slotData.locked) {
+      const slab = getSlabByUid(slotData.slabUid);
+      box.innerHTML = `
+        <div class="slot-top-row">
+          <span class="slot-step-badge">🔒 ${orderedSlabs[idx].role}</span>
+        </div>
+        <div class="slot-slab-text">${slab ? slab.text : ""}</div>
+      `;
+    } else if (slotData.slabUid) {
+      const slab = getSlabByUid(slotData.slabUid);
+      box.innerHTML = `
+        <div class="slot-top-row">
+          <span class="slot-step-badge">${guideLabel}</span>
+          <span class="slot-remove-tag">✕ 收回</span>
+        </div>
+        <div class="slot-slab-text">${slab ? slab.text : ""}</div>
+      `;
+      box.addEventListener("pointerdown", e => {
+        startPointerDrag(e, { from: "bridge", slotIdx: idx, uid: slotData.slabUid });
+      });
+    } else {
+      box.innerHTML = `
+        <span class="slot-step-badge">${guideLabel}</span>
+        <div class="slot-placeholder">${idx === selectedSlotIdx ? "✨ 點底部石板放入" : "空槽（可點選或拖入）"}</div>
+      `;
+      box.addEventListener("pointerdown", e => {
+        if (isPrepLocked || isAnimating || gameOver || isPaused) return;
+        selectedSlotIdx = (selectedSlotIdx === idx) ? -1 : idx;
+        playSfx("bridgePlace", 0.5);
+        renderBridge();
+      });
+    }
+
+    slot.appendChild(box);
+    row.appendChild(slot);
+  });
+
+  const rightCliff = document.createElement("div");
+  rightCliff.className = "cliff right";
+  if (mediaState.cliffRight && allAssets.scene.cliffRight) {
+    rightCliff.innerHTML = `<img class="cliff-art-img" src="${allAssets.scene.cliffRight}" alt="">`;
+  } else if (mediaState.cliffLeft && allAssets.scene.cliffLeft) {
+    rightCliff.innerHTML = `<img class="cliff-art-img" src="${allAssets.scene.cliffLeft}" alt="">`;
+  } else {
+    rightCliff.innerHTML = `<span class="shrine-icon">🪨</span>`;
+  }
+  row.appendChild(rightCliff);
+}
+
+function renderTray() {
+  const tray = document.getElementById("slabsTray");
+  if (!tray) return;
+  tray.innerHTML = "";
+
+  const available = trayOrderUids
+    .filter(uid => !isSlabOnBridge(uid))
+    .map(uid => getSlabByUid(uid))
+    .filter(Boolean);
+
+  if (available.length === 0) {
+    tray.innerHTML = `<div class="tray-empty-note">✨ 全部石板已排上橋面！可直接拖曳橋上石板微調位置，確認無誤後點擊「⚔️ 確認過橋」！</div>`;
+    return;
+  }
+
+  available.forEach(slab => {
+    const card = document.createElement("div");
+    card.className = "slab-card" + (slab.hinted ? " hint-glow" : "") + (mediaState.slabCard ? " has-slab-img" : "");
+    if (mediaState.slabCard && allAssets.scene.slabCard) {
+      card.style.backgroundImage = `url("${allAssets.scene.slabCard}")`;
+    }
+    card.dataset.slabUid = slab.uid;
+    card.innerHTML = `
+      <span class="slab-rune-icon">🪨</span>
+      <span class="slab-text">${slab.text}</span>
+    `;
+
+    card.addEventListener("pointerdown", e => {
+      startPointerDrag(e, { from: "tray", uid: slab.uid });
+    });
+    tray.appendChild(card);
+  });
+}
+
+function placeSlabIntoSlot(uid, targetIdx) {
+  if (isPrepLocked || isAnimating || gameOver || isPaused) return;
+  const slot = bridgeSlots[targetIdx];
+  if (!slot || slot.locked) return;
+  bridgeSlots.forEach(s => { if (!s.locked && s.slabUid === uid) s.slabUid = null; });
+  slot.slabUid = uid;
+  const slab = getSlabByUid(uid);
+  if (slab) slab.hinted = false;
+
+  if (selectedSlotIdx === targetIdx) selectedSlotIdx = -1;
+
+  playSfx("bridgePlace", 0.7);
+  rerenderWithFlip();
+}
+
+function clearUnverifiedSlabs() {
+  if (isPrepLocked || isAnimating || gameOver || isPaused) return;
+  bridgeSlots.forEach(s => {
+    if (!s.locked) s.slabUid = null;
+  });
+  selectedSlotIdx = -1;
+  playSfx("bridgeRemove", 0.65);
+  rerenderWithFlip();
+}
+
+function getWalkerLeftPct(stepPos) {
+  const n = orderedSlabs.length;
+  const isCompact = window.innerWidth <= 900;
+  const startPct = isCompact ? 5.8 : 6.0;
+  const endPct = isCompact ? 94.2 : 94.0;
+  if (stepPos <= 0) return startPct;
+  if (stepPos > n) return endPct;
+  const spanStart = isCompact ? 14.5 : 15.5;
+  const spanWidth = isCompact ? 71.0 : 69.0;
+  return spanStart + ((stepPos - 0.5) / n) * spanWidth;
+}
+
+function moveWalkerTo(stepPos, withHop = true) {
+  const walker = document.getElementById("bridgeWalker");
+  walker.classList.remove("instant-reset", "falling", "respawn-pop");
+  walker.style.bottom = "84px";
+  walker.style.opacity = "1";
+  walker.style.left = getWalkerLeftPct(stepPos) + "%";
+  if (withHop) {
+    walker.classList.remove("hopping");
+    void walker.offsetWidth;
+    walker.classList.add("hopping");
+  }
+}
+
+function resetWalkerToStart(instant = false) {
+  const walker = document.getElementById("bridgeWalker");
+  if (instant) walker.classList.add("instant-reset");
+  walker.classList.remove("falling", "hopping", "respawn-pop");
+  walker.style.left = getWalkerLeftPct(0) + "%";
+  walker.style.bottom = "84px";
+  walker.style.opacity = "1";
+  if (instant) {
+    void walker.offsetWidth;
+    walker.classList.remove("instant-reset");
+  }
+}
+
+async function confirmBridge() {
+  if (isPrepLocked || isAnimating || gameOver || isPaused) return;
+  if (bridgeSlots.some(s => s.slabUid === null)) return;
+
+  isAnimating = true;
+  attempts++;
+  selectedSlotIdx = -1;
+  setWalkerWalking(true);
+  updateHud();
+
+  const n = orderedSlabs.length;
+  const results = bridgeSlots.map((slot, idx) => ({
+    idx,
+    wasLocked: slot.locked,
+    isCorrect: slot.slabUid === orderedSlabs[idx].uid
+  }));
+
+  const newlyCorrect = results.filter(r => !r.wasLocked && r.isCorrect);
+  const wrongOnes = results.filter(r => !r.isCorrect);
+  const allCorrect = wrongOnes.length === 0;
+
+  setCanyonBanner("🧙‍♀️ 魔女踏上石橋檢驗邏輯結構...", "");
+  setWalkerSpeech("出發測試！", true);
+
+  if (allCorrect) {
+    combo += 1;
+    const isFirstTryDouble = (attempts === 1 && firstTryEligible);
+    let gainedScore = newlyCorrect.length * SCORE_PER_SLAB;
+    if (isFirstTryDouble) gainedScore *= 2;
+    if (firstTryEligible) {
+      gainedScore = Math.min(3000, gainedScore);
+    }
+
+    bridgeSlots.forEach(s => { s.locked = true; s.wrongDrop = false; });
+    renderBridge();
+
+    const dmg = bossHp;
+    bossHp = 0;
+    score += gainedScore;
+    updateHud(true);
+
+    playSfx("correct", 0.8);
+    triggerWitchAttack(
+      dmg,
+      isFirstTryDouble ? `🌟 2x 雙倍暴擊 -${dmg}` : `⚡ 破陣 -${dmg}`
+    );
+
+    if (isEmbedded) {
+      window.parent.postMessage({ type: "HIT_BOSS", damage: dmg, scoreDelta: gainedScore, firstTryDouble: isFirstTryDouble }, "*");
+    }
+
+    setCanyonBanner(
+      isFirstTryDouble
+        ? `🌟 一次就對・雙倍積分 +${gainedScore}！魔女帥氣過橋！`
+        : `✅ 邏輯橋全數穩固 (+${gainedScore} 分)！魔女直奔彼岸！`,
+      "ok-state"
+    );
+
+    for (let step = 1; step <= n; step++) {
+      moveWalkerTo(step, true);
+      playSfx("bridgeStep", 0.72);
+      await wait(320);
+    }
+    setWalkerSpeech("抵達彼岸！✨", true);
+    moveWalkerTo(n + 1, true);
+    playSfx("bridgeStep", 0.78);
+    await wait(780);
+
+    isAnimating = false;
+    finishVictory(isFirstTryDouble, gainedScore);
+  } else {
+    combo = 0;
+    firstTryEligible = false;
+    const firstWrongIdx = wrongOnes[0].idx;
+
+    for (let step = 1; step <= firstWrongIdx + 1; step++) {
+      moveWalkerTo(step, true);
+      playSfx("bridgeStep", 0.65);
+      await wait(300);
+    }
+
+    setWalkerSpeech("啊！踩空啦！😱", false);
+    setCanyonBanner(`💥 第 ${firstWrongIdx + 1} 格邏輯斷裂！魔女墜落峽谷，錯誤石板被收回！`, "err-state");
+
+    const stageEl = document.getElementById("canyonStage");
+    stageEl.classList.remove("shake");
+    void stageEl.offsetWidth;
+    stageEl.classList.add("shake");
+
+    results.forEach(r => {
+      if (r.isCorrect) bridgeSlots[r.idx].locked = true;
+      else bridgeSlots[r.idx].wrongDrop = true;
+    });
+    renderBridge();
+
+    const walker = document.getElementById("bridgeWalker");
+    setWalkerWalking(true);
+    walker.classList.add("falling");
+    playSfx("bridgeFall", 0.85);
+    playSfx("wrong", 0.75);
+
+    const earnedPts = newlyCorrect.length * SCORE_PER_SLAB;
+    const penaltyPts = wrongOnes.length * PENALTY_PER_WRONG;
+    const netDelta = earnedPts - penaltyPts;
+
+    if (newlyCorrect.length > 0) {
+      const dmg = newlyCorrect.length * HP_PER_SLAB;
+      bossHp = Math.max(0, bossHp - dmg);
+      triggerWitchAttack(dmg, `✨ 鎖定${newlyCorrect.length}塊 -${dmg}`);
+      if (isEmbedded) window.parent.postMessage({ type: "HIT_BOSS", damage: dmg, scoreDelta: earnedPts }, "*");
+    }
+
+    const heartsLost = 1;
+    hearts = Math.max(0, hearts - heartsLost);
+    score = Math.max(0, score + netDelta);
+
+    if (!isEmbedded) {
+      setTimeout(() => playSfx("heartLoss", 0.72), 110);
+      showStandaloneHeartFx("loss");
+    }
+
+    setTimeout(() => {
+      triggerMonsterAttack(penaltyPts);
+      if (isEmbedded) {
+        window.parent.postMessage({
+          type: "LOSE_HEART",
+          heartsLost,
+          scorePenalty: penaltyPts,
+          eventId: `bridge:${attempts}:${firstWrongIdx}:${Date.now()}`
+        }, "*");
+      }
+    }, newlyCorrect.length > 0 ? 280 : 60);
+
+    updateHud(false);
+    showToast(
+      `❌ 錯 ${wrongOnes.length} 塊（-${penaltyPts}分）｜✅ 保留鎖定 ${results.filter(r => r.isCorrect).length} 塊！`,
+      "bad"
+    );
+
+    await wait(860);
+
+    bridgeSlots.forEach(s => {
+      if (!s.locked) {
+        s.slabUid = null;
+        s.wrongDrop = false;
+      }
+    });
+    rerenderWithFlip(false);
+
+    if (hearts <= 0) {
+      isAnimating = false;
+      finishDefeat();
+      return;
+    }
+
+    setWalkerWalking(true);
+    resetWalkerToStart(true);
+    walker.classList.add("respawn-pop");
+    setWalkerSpeech("再試一次！💪", true);
+    setCanyonBanner(`🔄 魔女回到原地！對的已留下鎖定，請把剩餘 ${wrongOnes.length} 塊重新排對！`, "");
+
+    await wait(520);
+    walker.classList.remove("respawn-pop");
+    setTimeout(() => setWalkerSpeech(""), 1100);
+
+    isAnimating = false;
+    updateHud(false);
+  }
+}
+
+function useHint() {
+  if (hintsLeft <= 0 || isPrepLocked || gameOver || isAnimating || isPaused) return;
+  const targetIdx = bridgeSlots.findIndex(s => !s.locked);
+  if (targetIdx === -1) return;
+
+  hintsLeft--;
+  const correctSlab = orderedSlabs[targetIdx];
+  orderedSlabs.forEach(s => { s.hinted = false; });
+  correctSlab.hinted = true;
+
+  bridgeSlots.forEach((s, i) => {
+    if (!s.locked && s.slabUid === correctSlab.uid && i !== targetIdx) {
+      s.slabUid = null;
+    }
+  });
+  selectedSlotIdx = targetIdx;
+
+  playSfx("bridgeHint", 0.78);
+  showToast(`💡 透視提示：藍光石板應放入第 ${targetIdx + 1} 格【${correctSlab.role}】！`, "info");
+  rerenderWithFlip();
+}
+
+function showEndBanner(isWin) {
+  const wrap = document.getElementById("endBannerWrap");
+  if (!wrap) return;
+  const ready = isWin ? mediaState.bannerVictory : mediaState.bannerDefeat;
+  const src = isWin ? allAssets.shared.bannerVictory : allAssets.shared.bannerDefeat;
+  if (ready && src) {
+    wrap.innerHTML = `<img src="${src}" alt="${isWin ? "通關成功" : "通關失敗"}">`;
+    wrap.style.display = "flex";
+  } else {
+    wrap.innerHTML = "";
+    wrap.style.display = "none";
+  }
+}
+
+function finishVictory(wasFirstTryDouble, finalGain) {
+  gameOver = true;
+  isPaused = true;
+  confirmModalPausedSim = false;
+  lockAndStopStageBgm();
+  if (isEmbedded) {
+    window.parent.postMessage({
+      type: "STAGE_CLEAR",
+      stage: 3,
+      mode: "bridge",
+      lessonId: currentLesson.id,
+      score,
+      firstTryDouble: wasFirstTryDouble,
+      attempts
+    }, "*");
+    return;
+  }
+  playStandaloneEndBgm("victory", "victory");
+  showEndBanner(true);
+  const scroll = currentLesson.final_scroll || {};
+  const assembledEssay = orderedSlabs.map(s => s.text).join("");
+  document.getElementById("endTitle").textContent = wasFirstTryDouble
+    ? "🌟 一次全對・雙倍積分完美過橋！"
+    : "🎉 峽谷金橋落成・滿分短文通關！";
+  document.getElementById("endDesc").textContent = wasFirstTryDouble
+    ? `太神啦！一次就排出完全正確的 6–8 分短文結構，獲得雙倍獎勵 ${score} 分！`
+    : `魔女經過 ${attempts} 次檢驗成功橫越峽谷並擊敗守門魔，共獲得 ${score} 分，再通讀一次完整範文：`;
+  document.getElementById("statScore").textContent = `${score} 分`;
+  document.getElementById("statAttempts").textContent = `${attempts} 次`;
+  document.getElementById("statBonus").textContent = wasFirstTryDouble ? "🌟 2x 達成！" : "無（曾失誤）";
+  document.getElementById("fullEssaySummary").innerHTML =
+    `<strong style="color:#fde047;">📝 完整 6–8 分標準答題範文：</strong><br>${assembledEssay}`;
+  document.getElementById("scrollSummary").innerHTML =
+    `<strong>📜 考場萬用金句：</strong>${scroll.universal_example || ""}<br><br>` +
+    `<strong>⚠️ 防失分警告：</strong>${scroll.exam_warning || ""}`;
+  document.getElementById("endModal").style.display = "flex";
+}
+
+function finishDefeat() {
+  gameOver = true;
+  isPaused = true;
+  confirmModalPausedSim = false;
+  lockAndStopStageBgm();
+  if (isEmbedded) {
+    window.parent.postMessage({ type: "GAME_OVER", score }, "*");
+    return;
+  }
+  playStandaloneEndBgm("defeat", "defeat");
+  showEndBanner(false);
+  document.getElementById("endTitle").textContent = "💔 墜谷次數過多・挑戰失敗";
+  document.getElementById("endDesc").textContent = "按「確認過橋」前先由左至右通讀一遍五句是否順暢，別盲目亂猜喔！";
+  document.getElementById("statScore").textContent = `${score} 分`;
+  document.getElementById("statAttempts").textContent = `${attempts} 次`;
+  document.getElementById("statBonus").textContent = "挑戰失敗";
+  document.getElementById("fullEssaySummary").innerHTML =
+    `<strong style="color:#fde047;">💡 排句秘訣：</strong>先抓開頭標示語（首先）與結尾總結語（由此可見／因此／綜上所述），中間按「先定原則 ➔ 史實例證 ➔ 深入引申」排列！`;
+  document.getElementById("scrollSummary").innerHTML =
+    `<strong>⚠️ 本課提醒：</strong>${currentLesson.final_scroll?.exam_warning || ""}`;
+  document.getElementById("endModal").style.display = "flex";
+}
+
+function openStandaloneRecords() {
+  cancelActiveDragState();
+  isPaused = true;
+  updateHud(false);
+  const body = document.getElementById("standaloneRecordsBody");
+  let coins = 0;
+  let career = 0;
+  let recordExtraHtml = "";
+  try {
+    const w = JSON.parse(localStorage.getItem("dse_csd_wallet") || "{}");
+    coins = w.coins || 0;
+    career = parseInt(localStorage.getItem("dse_csd_total_score") || "0", 10) || 0;
+    const keys = ["dse_csd_records", "dse_csd_progress", "csd_rpg_records"];
+    for (const k of keys) {
+      const raw = localStorage.getItem(k);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          recordExtraHtml = `<div>📌 已儲存戰績筆數：<strong>${parsed.length}</strong> 筆</div>`;
+          break;
+        } else if (parsed && typeof parsed === "object" && Object.keys(parsed).length > 0) {
+          recordExtraHtml = `<div>📌 進度紀錄項目：<strong>${Object.keys(parsed).length}</strong> 項</div>`;
+          break;
+        }
+      }
+    }
+  } catch (e) {}
+  body.innerHTML = `
+    <div>🪙 累積魔導金幣：<strong>${coins}</strong> 枚</div>
+    <div>⭐ 歷史累計總積分：<strong>${career.toLocaleString()}</strong> 分</div>
+    <div>🌉 本局目前得分：<strong>${score.toLocaleString()}</strong> 分（驗證 ${attempts} 次）</div>
+    ${recordExtraHtml}
+    <div style="margin-top:8px; color:#94a3b8; font-size:12.5px;">提示：由主控大廳（index.html）進入四關連戰可累計獎盃與轉動幸運輪盤！</div>
+  `;
+  document.getElementById("recordsModal").style.display = "flex";
+}
+
+function closeStandaloneRecords() {
+  document.getElementById("recordsModal").style.display = "none";
+  if (!gameOver && !isPrepLocked && !hasOtherBlockingModalOpen()) {
+    isPaused = false;
+    updateHud(false);
+  }
+}
+
+function goStandaloneHome() {
+  if (isEmbedded) {
+    window.parent.postMessage({ type: "GO_HOME" }, "*");
+    return;
+  }
+  openCustomConfirm({
+    title: "返回主選單首頁",
+    message: "確定要離開目前關卡並返回主選單首頁嗎？",
+    witchType: "home",
+    okText: "返回首頁",
+    cancelText: "留在關卡",
+    onConfirm: () => {
+      stopStandaloneEndBgm();
+      lockAndStopStageBgm();
+      window.location.href = "./index.html";
+    }
+  });
+}
+
+window.addEventListener("resize", () => {
+  renderBridge();
+});
+
+window.addEventListener("message", e => {
+  if (!e.data) return;
+  if (typeof e.data.audioMuted === "boolean") {
+    isAudioMuted = e.data.audioMuted;
+  }
+  if (typeof e.data.sfxVolume === "number") {
+    sfxVolume = Math.max(0, Math.min(1, e.data.sfxVolume));
+  }
+  if (typeof e.data.bgmVolume === "number") {
+    bgmVolume = Math.max(0, Math.min(1, e.data.bgmVolume));
+  }
+  if (e.data.rules) {
+    applyBridgeRules(e.data.rules);
+  }
+  if (typeof e.data.sharedHearts === "number") {
+    hearts = Math.max(0, Math.min(MAX_HEARTS, e.data.sharedHearts));
+  }
+  updateStandaloneMuteUI();
+
+  if (e.data.type === "LOAD_LESSON" && e.data.lesson) {
+    currentLesson = e.data.lesson;
+    const inheritedScore = typeof e.data.currentTotalScore === "number" ? e.data.currentTotalScore : score;
+    if (e.data.battleAssets || e.data.sceneAssets || e.data.sharedSkin || e.data.audioAssets) {
+      applyAllAssets(e.data.battleAssets, e.data.sceneAssets, e.data.sharedSkin, e.data.audioAssets);
+    }
+    restartCurrent(false);
+    score = inheritedScore;
+    if (typeof e.data.sharedHearts === "number") {
+      hearts = Math.max(0, Math.min(MAX_HEARTS, e.data.sharedHearts));
+    }
+    updateHud(false);
+  } else if (e.data.type === "UPDATE_BATTLE_ASSETS") {
+    applyAllAssets(e.data.battleAssets, e.data.sceneAssets, e.data.sharedSkin, e.data.audioAssets);
+    updateHud(false);
+  } else if (e.data.type === "SYNC_STATE") {
+    if (typeof e.data.currentTotalScore === "number") {
+      score = e.data.currentTotalScore;
+    }
+    if (typeof e.data.sharedHearts === "number") {
+      hearts = Math.max(0, Math.min(MAX_HEARTS, e.data.sharedHearts));
+    }
+    if (e.data.battleAssets || e.data.sceneAssets || e.data.sharedSkin || e.data.audioAssets) {
+      applyAllAssets(e.data.battleAssets || null, e.data.sceneAssets || null, e.data.sharedSkin || null, e.data.audioAssets || null);
+    }
+    updateHud(false);
+  } else if (e.data.type === "AUDIO_STATE") {
+    if (e.data.audioAssets) {
+      applyAllAssets(null, null, null, e.data.audioAssets);
+    }
+  }
+});
+
+updateStandaloneMuteUI();
+applyAllAssets();
+populateSelect();
+restartCurrent(!isEmbedded);
+</script>
+</body>
+</html>

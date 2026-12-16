@@ -1,0 +1,3630 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>DSE 公民科：第 2 關・高鐵雲端三跑道（魔女對決＋動態換膚版）</title>
+<script src="./assets_config.js" onerror="/* optional */"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    font-family: "PingFang HK", "Microsoft JhengHei", sans-serif;
+    background: linear-gradient(180deg, #051026 0%, #0b2350 42%, #123775 72%, #081838 100%);
+    color: #fff;
+    touch-action: none;
+  }
+  body.embedded .top-bar { display: none !important; }
+  body.embedded #heartsDisplay { display: none !important; }
+
+  #pageBgLayer {
+    position: fixed;
+    inset: -6%;
+    width: 112%;
+    height: 112%;
+    z-index: 1;
+    pointer-events: none;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    transform: translate3d(0, 0, 0) scale(1.03);
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), filter 0.32s ease;
+    will-change: transform, filter;
+  }
+  #pageBgLayer.fever-zoom {
+    transform: translate3d(0, 8px, 0) scale(1.09);
+    filter: saturate(1.18) contrast(1.06);
+  }
+
+  #pageBgOverlay {
+    position: fixed; inset: 0; pointer-events: none; z-index: 2;
+    background: linear-gradient(180deg, rgba(5, 16, 38, 0.04) 0%, rgba(8, 24, 56, 0.14) 100%);
+  }
+
+  #gameCanvas {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; z-index: 3;
+    transform: rotate(0deg) scale(1);
+    transform-origin: 50% 82%;
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+  }
+
+  #sceneSpritesLayer {
+    position: fixed; inset: 0; z-index: 4; pointer-events: none; overflow: hidden;
+    transform: rotate(0deg) scale(1);
+    transform-origin: 50% 82%;
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+  }
+  .scene-gif-sprite {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    object-fit: contain;
+    display: none;
+    filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.52));
+    will-change: left, top, transform;
+  }
+  .runner-orb-gif {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    object-fit: contain;
+    pointer-events: none;
+    z-index: 5;
+    will-change: left, top, width, height;
+  }
+
+  #standaloneFxOverlay {
+    position: fixed;
+    top: 158px;
+    left: 50%;
+    transform: translateX(-50%) scale(0.75);
+    z-index: 40;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s ease, transform 0.25s cubic-bezier(.2,1.5,.4,1);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  #standaloneFxOverlay.show {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+  #standaloneFxOverlay img {
+    max-width: 160px;
+    max-height: 120px;
+    object-fit: contain;
+    filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.65));
+  }
+
+  #hudTop {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 12;
+    padding: 8px 14px 4px;
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 10px;
+    align-items: start;
+    pointer-events: none;
+  }
+
+  .hud-left {
+    display: flex; flex-direction: column; gap: 5px;
+    min-width: 0;
+  }
+
+  .magic-strip {
+    position: relative;
+    border-radius: 8px;
+    background: linear-gradient(180deg, rgba(19, 25, 58, 0.92) 0%, rgba(11, 15, 38, 0.95) 100%);
+    border: 1.5px solid #d4af37;
+    box-shadow:
+      inset 0 0 0 1px rgba(125, 211, 252, 0.25),
+      inset 0 1px 0 rgba(254, 240, 138, 0.28),
+      0 4px 12px rgba(2, 6, 23, 0.65);
+  }
+  .magic-strip::before,
+  .magic-strip::after {
+    content: "✦";
+    position: absolute;
+    font-size: 9px;
+    line-height: 1;
+    color: #fde68a;
+    text-shadow: 0 0 6px rgba(250, 204, 21, 0.85);
+    pointer-events: none;
+    z-index: 3;
+  }
+  .magic-strip::before { top: 2px; left: 4px; }
+  .magic-strip::after  { bottom: 2px; right: 4px; }
+
+  .top-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    height: 48px;
+    pointer-events: auto; flex-wrap: nowrap;
+    padding: 4px 14px;
+  }
+
+  .left-status {
+    position: relative;
+    display: flex; align-items: center; justify-content: center; gap: 4px; flex-shrink: 0;
+    height: 34px;
+    padding: 4px 10px;
+    border-radius: 7px;
+    background: rgba(8, 12, 28, 0.85);
+    border: 1.5px solid rgba(212, 175, 55, 0.75);
+    box-shadow: inset 0 0 0 1px rgba(125, 211, 252, 0.25);
+  }
+  .left-status.nine-slice-hearts {
+    border-style: solid;
+    border-width: 5px 14px;
+    border-image-slice: 16 42 fill;
+    border-image-repeat: stretch;
+    background: transparent;
+    box-shadow: none;
+    padding: 0 4px;
+  }
+
+  .hearts {
+    display: flex; align-items: center; gap: 2px;
+    font-size: 15px; letter-spacing: 1px;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.65));
+    white-space: nowrap;
+  }
+  .hearts img.heart-icon-img {
+    width: 18px; height: 18px; object-fit: contain; display: block;
+  }
+
+  .score-bar-panel {
+    flex: 1; min-width: 180px; max-width: 340px;
+    display: flex; flex-direction: column; justify-content: center; gap: 3px;
+  }
+  .score-bar-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 0 4px;
+    font-size: 11px; font-weight: 900; color: #fde047;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.95);
+  }
+  .score-bar-track-wrap {
+    position: relative;
+    width: 100%;
+    height: 16px;
+    display: flex;
+    align-items: center;
+    padding: 0 6px;
+    border-radius: 6px;
+    background: rgba(8, 12, 28, 0.85);
+    border: 1px solid rgba(212, 175, 55, 0.55);
+  }
+  .score-bar-track-wrap.nine-slice-bar {
+    border-style: solid;
+    border-width: 4px 14px;
+    border-image-slice: 16 42 fill;
+    border-image-repeat: stretch;
+    background: transparent;
+    padding: 0;
+  }
+  .score-bar-track {
+    position: relative;
+    width: 100%; height: 8px;
+    background: rgba(15, 23, 42, 0.92);
+    border-radius: 99px;
+    overflow: visible;
+  }
+  .score-bar-fill {
+    height: 100%; width: 0%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #38bdf8, #a855f7, #facc15);
+    transition: width 0.25s ease-out;
+  }
+  .trophy-node {
+    position: absolute; top: 50%; transform: translate(-50%, -50%);
+    font-size: 13px; line-height: 1;
+    filter: grayscale(1) brightness(0.55);
+    transition: transform 0.25s cubic-bezier(0.2, 1.5, 0.4, 1), filter 0.25s;
+    z-index: 2;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .trophy-node img {
+    width: 22px; height: 22px; object-fit: contain; display: block;
+  }
+  .trophy-node.earned {
+    filter: none;
+    transform: translate(-50%, -50%) scale(1.25);
+  }
+
+  .controls-group { display: flex; gap: 5px; align-items: center; flex-wrap: nowrap; flex-shrink: 0; }
+  select.lesson-select {
+    background: rgba(15, 23, 42, 0.92); color: #e0e7ff;
+    border: 1px solid rgba(212, 175, 55, 0.5); border-radius: 7px;
+    padding: 4px 8px; font-size: 12px; font-weight: 700; cursor: pointer;
+    max-width: 155px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  button.ui-btn {
+    background: rgba(15, 23, 42, 0.92); color: #e0e7ff;
+    border: 1px solid rgba(212, 175, 55, 0.5); border-radius: 7px;
+    padding: 4px 8px; font-size: 12px; font-weight: 800; cursor: pointer;
+    white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  }
+  button.ui-btn:hover { border-color: #fde047; color: #fff; }
+  button.ui-btn:active { transform: scale(0.95); }
+  button.ui-btn.has-img-btn {
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    height: 30px;
+  }
+  button.ui-btn.has-img-btn img {
+    height: 30px; width: auto; object-fit: contain; display: block;
+    filter: drop-shadow(0 2px 5px rgba(0,0,0,0.55));
+  }
+
+  #promptBanner {
+    height: 40px;
+    padding: 6px 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: linear-gradient(180deg, rgba(26, 31, 74, 0.93) 0%, rgba(16, 20, 52, 0.96) 100%);
+  }
+  .prompt-tag {
+    display: inline-block;
+    background: linear-gradient(135deg, #38bdf8, #0284c7);
+    color: #fff;
+    border: 1px solid rgba(254, 240, 138, 0.45);
+    font-size: 11px; font-weight: 900; padding: 2px 8px; border-radius: 5px;
+    white-space: nowrap;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.6);
+  }
+  #promptText {
+    font-size: 14.5px; font-weight: 800; color: #fff; line-height: 1.3;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.92);
+  }
+
+  .sub-status-row {
+    display: grid;
+    grid-template-columns: minmax(130px, 1fr) auto minmax(140px, 1fr);
+    align-items: center;
+    gap: 10px;
+    height: 40px;
+    padding: 4px 16px;
+    pointer-events: auto;
+    overflow: visible;
+    z-index: 25;
+  }
+  .sub-left, .sub-mid, .sub-right-items {
+    display: flex; align-items: center; gap: 8px; min-width: 0;
+  }
+  .sub-left {
+    position: relative;
+    justify-content: flex-start;
+    overflow: visible;
+    z-index: 30;
+  }
+  .sub-mid {
+    justify-content: center;
+    white-space: nowrap;
+  }
+  .sub-right-items {
+    justify-content: flex-end;
+    gap: 6px;
+  }
+
+  .pill-badge {
+    background: rgba(30, 41, 82, 0.85);
+    border: 1px solid rgba(212, 175, 55, 0.65);
+    color: #fef3c7; padding: 2px 10px; border-radius: 6px;
+    font-size: 12px; font-weight: 900; transition: all 0.22s cubic-bezier(.2,1.5,.4,1); white-space: nowrap;
+    display: inline-flex; align-items: center; justify-content: center;
+    transform-origin: left center;
+    pointer-events: none;
+  }
+  .pill-badge.has-combo-gif {
+    position: relative;
+    z-index: 35;
+    background: transparent !important;
+    background-image: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    overflow: visible;
+  }
+  .pill-badge.has-combo-gif img.combo-gif-img {
+    width: auto;
+    max-width: none;
+    object-fit: contain;
+    display: block;
+    transition: height 0.22s cubic-bezier(.2,1.5,.4,1), filter 0.22s ease;
+  }
+
+  .pill-badge.has-combo-gif.combo-tier-sm {
+    height: 44px;
+    margin-left: -4px;
+  }
+  .pill-badge.has-combo-gif.combo-tier-sm img.combo-gif-img {
+    height: 44px;
+    filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.8));
+  }
+  .pill-badge:not(.has-combo-gif).combo-tier-sm {
+    font-size: 13px;
+    padding: 3px 11px;
+  }
+
+  .pill-badge.has-combo-gif.combo-tier-md {
+    height: 62px;
+    margin-left: -6px;
+  }
+  .pill-badge.has-combo-gif.combo-tier-md img.combo-gif-img {
+    height: 62px;
+    filter: drop-shadow(0 4px 12px rgba(245, 158, 11, 0.65)) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.85));
+  }
+  .pill-badge:not(.has-combo-gif).combo-tier-md {
+    font-size: 15.5px;
+    padding: 5px 14px;
+    box-shadow: 0 4px 14px rgba(245, 158, 11, 0.75);
+  }
+
+  .pill-badge.has-combo-gif.combo-tier-lg {
+    height: 82px;
+    margin-left: -8px;
+  }
+  .pill-badge.has-combo-gif.combo-tier-lg img.combo-gif-img {
+    height: 82px;
+    filter: drop-shadow(0 0 16px rgba(250, 204, 21, 0.9)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.9));
+  }
+  .pill-badge:not(.has-combo-gif).combo-tier-lg {
+    font-size: 18px;
+    padding: 6px 16px;
+    box-shadow: 0 0 20px rgba(250, 204, 21, 0.9);
+  }
+
+  .combo-pop-anim {
+    animation: comboPop 0.3s cubic-bezier(.2,1.65,.4,1);
+  }
+  @keyframes comboPop {
+    0%   { transform: scale(0.68); }
+    55%  { transform: scale(1.22); }
+    100% { transform: scale(1); }
+  }
+  .pill-badge.fever {
+    background-image: linear-gradient(135deg, #f59e0b, #ef4444);
+    border-color: #fef08a; color: #fff;
+    box-shadow: 0 0 12px rgba(245, 158, 11, 0.85);
+    transform: scale(1.05);
+  }
+  .pill-badge.slowmo {
+    background-image: linear-gradient(135deg, rgba(56, 189, 248, 0.35), rgba(14, 116, 144, 0.55));
+    border-color: #7dd3fc; color: #e0f2fe;
+  }
+  .pill-badge.shield-ready {
+    background-image: linear-gradient(135deg, #06b6d4, #2563eb);
+    border-color: #a5f3fc; color: #fff;
+    box-shadow: 0 0 12px rgba(34, 211, 238, 0.85);
+  }
+  .gimmick-legend {
+    font-size: 11px; font-weight: 800; color: #fde68a; white-space: nowrap;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.95);
+  }
+
+  .hud-right {
+    pointer-events: none;
+  }
+  #rpgBattleBox {
+    position: relative;
+    width: 100%;
+    height: 138px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    border: 1.5px solid #d4af37;
+    overflow: hidden;
+    background-color: #091633;
+    background-size: cover;
+    background-position: center;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.6), inset 0 0 0 1px rgba(125, 211, 252, 0.25);
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  #rpgBattleBox.has-frame {
+    border-color: transparent;
+  }
+  #rpgBattleBox.rage {
+    border-color: #fb7185;
+    box-shadow: 0 0 22px rgba(244, 63, 94, 0.72);
+  }
+  #rpgBattleBox.hit-good {
+    border-color: #fde047;
+    box-shadow: 0 0 24px rgba(250, 204, 21, 0.85);
+  }
+  #rpgBattleBox.hit-bad {
+    border-color: #f43f5e;
+    box-shadow: 0 0 26px rgba(244, 63, 94, 0.92);
+  }
+  .battle-frame-overlay {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+    pointer-events: none;
+    z-index: 12;
+  }
+  .battle-bg-overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(6, 16, 38, 0.62) 0%, rgba(6, 16, 38, 0.20) 50%, rgba(6, 16, 38, 0.74) 100%);
+    z-index: 1; pointer-events: none;
+  }
+  .battle-hud {
+    position: relative; z-index: 5;
+    padding: 6px 12px 2px;
+    display: flex; flex-direction: column; gap: 3px;
+  }
+  .battle-title-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 4px;
+    font-size: 11.5px; font-weight: 900; color: #fef08a;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.95);
+  }
+  .rage-tag {
+    display: none; background: #e11d48; color: #fff;
+    font-size: 9.5px; font-weight: 900; padding: 1px 5px; border-radius: 5px;
+    margin-left: 4px; animation: blink 0.65s infinite alternate;
+  }
+  #rpgBattleBox.rage .rage-tag { display: inline-block; }
+  @keyframes blink { from { opacity: 0.6; } to { opacity: 1; } }
+
+  .battle-hp-track {
+    position: relative; width: 100%; height: 8px;
+    background: rgba(0,0,0,0.55); border-radius: 99px;
+    border: 1px solid rgba(255,255,255,0.28); overflow: hidden;
+  }
+  .battle-hp-fill {
+    height: 100%; width: 100%;
+    background: linear-gradient(90deg, #0ea5e9, #38bdf8, #fde047);
+    transition: width 0.24s ease-out;
+  }
+  #rpgBattleBox.rage .battle-hp-fill {
+    background: linear-gradient(90deg, #e11d48, #f97316, #fde047);
+  }
+  .hp-half-mark {
+    position: absolute; left: 50%; top: 0; bottom: 0; width: 2px;
+    background: rgba(255,255,255,0.68); z-index: 2;
+  }
+  .battle-stage {
+    position: absolute; inset: 32px 10px 4px; z-index: 4;
+    display: flex; align-items: flex-end; justify-content: space-between;
+    pointer-events: none;
+  }
+  .fighter-slot {
+    position: relative; width: 108px; height: 94px;
+    display: flex; align-items: flex-end; justify-content: center;
+    transition: transform 0.16s ease;
+  }
+  .fighter-slot img.sprite-gif {
+    width: 100%; height: 100%; object-fit: contain;
+    filter: drop-shadow(0 4px 8px rgba(0,0,0,0.75));
+  }
+  .sprite-fallback {
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+    animation: idleFloat 2s ease-in-out infinite;
+  }
+  .sprite-fallback .emoji-char {
+    font-size: 46px; line-height: 1;
+    filter: drop-shadow(0 4px 10px rgba(0,0,0,0.8));
+  }
+  .sprite-fallback .char-tag {
+    margin-top: 2px; font-size: 10px; font-weight: 900;
+    background: rgba(15, 23, 42, 0.85); color: #e2e8f0;
+    padding: 1px 6px; border-radius: 99px; border: 1px solid rgba(255,255,255,0.25);
+  }
+  @keyframes idleFloat {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-5px); }
+  }
+  .fighter-slot.cast-right { transform: translateX(14px) scale(1.08); }
+  .fighter-slot.cast-left  { transform: translateX(-14px) scale(1.08); }
+  .fighter-slot.hurt-flash { animation: fighterHurt 0.42s ease-in-out; }
+  @keyframes fighterHurt {
+    0%, 100% { transform: translateX(0); filter: brightness(1); }
+    20% { transform: translateX(-8px) rotate(-6deg); filter: brightness(2.2); }
+    45% { transform: translateX(8px) rotate(6deg); filter: brightness(1.8); }
+    70% { transform: translateX(-5px); filter: brightness(1.3); }
+  }
+  #battleFxLayer {
+    position: absolute; inset: 0; z-index: 8; pointer-events: none; overflow: hidden;
+  }
+  .wave-projectile {
+    position: absolute; top: 58%; transform: translate(-50%, -50%);
+    width: 82px; height: 82px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .wave-projectile img {
+    max-width: 100%; max-height: 100%; object-fit: contain;
+    filter: drop-shadow(0 0 12px rgba(255,255,255,0.85));
+  }
+  .wave-fallback-good {
+    width: 58px; height: 22px; border-radius: 99px;
+    background: linear-gradient(90deg, rgba(56,189,248,0.1), #38bdf8, #fde047, #ffffff);
+    box-shadow: 0 0 18px #38bdf8, 0 0 28px #fde047;
+  }
+  .wave-fallback-mega {
+    width: 78px; height: 32px; border-radius: 99px;
+    background: linear-gradient(90deg, rgba(245,158,11,0.2), #f59e0b, #fde047, #ffffff);
+    box-shadow: 0 0 24px #fde047, 0 0 36px #f97316;
+  }
+  .wave-fallback-runner-bad {
+    width: 62px; height: 24px; border-radius: 99px;
+    background: linear-gradient(270deg, rgba(244,63,94,0.12), #f43f5e, #fb923c, #ffffff);
+    box-shadow: 0 0 18px #f43f5e, 0 0 28px #fb923c;
+  }
+  .wave-fly-right { animation: flyLeftToRight 0.36s cubic-bezier(0.22, 0.85, 0.36, 1) forwards; }
+  .wave-fly-left  { animation: flyRightToLeft 0.36s cubic-bezier(0.22, 0.85, 0.36, 1) forwards; }
+  @keyframes flyLeftToRight {
+    0%   { left: 22%; opacity: 0.4; transform: translate(-50%, -50%) scale(0.65); }
+    25%  { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+    100% { left: 82%; opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+  }
+  @keyframes flyRightToLeft {
+    0%   { left: 78%; opacity: 0.4; transform: translate(-50%, -50%) scale(0.65); }
+    25%  { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+    100% { left: 18%; opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+  }
+  .battle-pop-text {
+    position: absolute; top: 42%; z-index: 10;
+    font-size: 16px; font-weight: 900; text-shadow: 0 2px 6px #000;
+    white-space: nowrap;
+    animation: floatUpPop 0.88s ease-out forwards;
+  }
+  @keyframes floatUpPop {
+    0%   { opacity: 1; transform: translate(-50%, 0) scale(0.88); }
+    35%  { opacity: 1; transform: translate(-50%, -14px) scale(1.15); }
+    100% { opacity: 0; transform: translate(-50%, -34px) scale(0.95); }
+  }
+
+  #warningBanner {
+    position: fixed; top: 156px; left: 50%; transform: translateX(-50%);
+    z-index: 14; display: none; pointer-events: none;
+    background: rgba(225, 29, 72, 0.94); border: 2px solid #fecdd3;
+    color: #fff; padding: 5px 18px; border-radius: 99px;
+    font-size: 13.5px; font-weight: 900; letter-spacing: 0.5px;
+    box-shadow: 0 0 22px rgba(244, 63, 94, 0.85);
+    animation: warnPop 0.45s infinite alternate;
+  }
+  @keyframes warnPop {
+    from { transform: translateX(-50%) scale(0.97); }
+    to   { transform: translateX(-50%) scale(1.04); }
+  }
+
+  #feedbackToast {
+    position: fixed; bottom: 44px; left: 50%; transform: translateX(-50%);
+    z-index: 15; padding: 8px 20px; border-radius: 99px;
+    font-size: 14.5px; font-weight: 900; white-space: nowrap; max-width: 94vw;
+    overflow: hidden; text-overflow: ellipsis;
+    pointer-events: none; opacity: 0; transition: opacity 0.2s;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.65);
+  }
+  #feedbackToast.show { opacity: 1; }
+  #feedbackToast.good   { background: rgba(16, 185, 129, 0.94); border: 2px solid #a7f3d0; color: #fff; }
+  #feedbackToast.crit   { background: linear-gradient(135deg, #f59e0b, #ea580c); border: 2px solid #fef08a; color: #fff; }
+  #feedbackToast.shield { background: rgba(6, 182, 212, 0.95); border: 2px solid #cffafe; color: #fff; }
+  #feedbackToast.bad    { background: rgba(225, 29, 72, 0.95); border: 2px solid #fecdd3; color: #fff; }
+
+  .lane-hint {
+    position: fixed; bottom: 10px; z-index: 8; pointer-events: none;
+    font-size: 11.5px; font-weight: 800; color: #ffffff;
+    background: rgba(15, 23, 42, 0.68); padding: 4px 10px; border-radius: 8px;
+    border: 1px solid rgba(212, 175, 55, 0.45);
+    text-shadow: 0 1px 3px rgba(0,0,0,0.75);
+  }
+  #hintL { left: 14px; }
+  #hintR { right: 14px; }
+
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(4, 12, 28, 0.78);
+    backdrop-filter: blur(4px);
+    z-index: 50; display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-card {
+    background: linear-gradient(180deg, rgba(16, 24, 54, 0.96) 0%, rgba(9, 15, 36, 0.98) 100%);
+    border: 2px solid #d4af37;
+    border-radius: 20px;
+    max-width: 780px; width: 100%; max-height: 90vh; overflow-y: auto;
+    padding: 26px 28px; text-align: center;
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.85), inset 0 0 0 1px rgba(125, 211, 252, 0.22);
+  }
+  .modal-card h2 {
+    font-size: 24px; color: #fde68a; margin-bottom: 8px;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .modal-sub {
+    font-size: 14px; color: #e2e8f0; margin-bottom: 18px; line-height: 1.5;
+  }
+  .intro-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 22px;
+    text-align: left;
+  }
+  .intro-feature-card {
+    background: rgba(15, 23, 42, 0.78);
+    border: 1.5px solid rgba(148, 163, 184, 0.35);
+    border-radius: 12px;
+    padding: 14px 14px 16px;
+  }
+  .intro-feature-card.cyan  { border-color: rgba(56, 189, 248, 0.55); }
+  .intro-feature-card.amber { border-color: rgba(250, 204, 21, 0.55); }
+  .intro-feature-card.rose  { border-color: rgba(251, 113, 133, 0.55); }
+  .intro-card-title {
+    font-size: 14px; font-weight: 900; margin-bottom: 6px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .intro-feature-card.cyan .intro-card-title  { color: #7dd3fc; }
+  .intro-feature-card.amber .intro-card-title { color: #fde047; }
+  .intro-feature-card.rose .intro-card-title  { color: #fda4af; }
+  .intro-card-desc {
+    font-size: 13px; line-height: 1.55; color: #e2e8f0;
+  }
+  .launch-cta-btn {
+    background: linear-gradient(90deg, #facc15 0%, #f97316 55%, #f43f5e 100%);
+    color: #fff;
+    border: 1.5px solid rgba(254, 240, 138, 0.75);
+    border-radius: 12px;
+    padding: 12px 34px;
+    font-size: 16px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 6px 22px rgba(249, 115, 22, 0.5);
+    transition: transform 0.14s ease, box-shadow 0.14s ease;
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .launch-cta-btn:hover { transform: translateY(-1px) scale(1.02); }
+  .launch-cta-btn:active { transform: scale(0.97); }
+
+  .modal-card p { font-size: 15px; line-height: 1.6; color: #e0f2fe; margin-bottom: 14px; }
+  .end-banner-img-wrap {
+    display: none;
+    justify-content: center;
+    margin-bottom: 10px;
+  }
+  .end-banner-img-wrap img {
+    max-width: 100%;
+    max-height: 150px;
+    object-fit: contain;
+    filter: drop-shadow(0 8px 20px rgba(0,0,0,0.5));
+  }
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px;
+  }
+  .stat-cell {
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(125,211,252,0.28);
+    border-radius: 10px; padding: 8px 4px;
+  }
+  .stat-val { font-size: 19px; font-weight: 900; color: #fde047; }
+  .stat-lbl { font-size: 10.5px; color: #bae6fd; margin-top: 2px; }
+
+  .scroll-box {
+    background: rgba(56, 189, 248, 0.12); border-left: 4px solid #38bdf8;
+    padding: 12px; border-radius: 8px; text-align: left; font-size: 14px;
+    margin-bottom: 16px; line-height: 1.5;
+  }
+  .primary-btn {
+    background: linear-gradient(135deg, #38bdf8, #0284c7); color: #fff;
+    border: none; border-radius: 12px; padding: 12px 28px; font-size: 16px;
+    font-weight: 900; cursor: pointer; box-shadow: 0 4px 16px rgba(56, 189, 248, 0.45);
+  }
+  .modal-actions-row {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+  .secondary-btn {
+    background: rgba(30, 41, 82, 0.92);
+    color: #e2e8f0;
+    border: 1.5px solid rgba(148, 163, 184, 0.65);
+    border-radius: 12px;
+    padding: 12px 24px;
+    font-size: 15px;
+    font-weight: 900;
+    cursor: pointer;
+  }
+  .secondary-btn:hover {
+    border-color: #fde047;
+    color: #fff;
+  }
+
+  /* 自訂確認彈窗 */
+  #customConfirmOverlay { z-index: 85; }
+  .confirm-dialog-card {
+    position: relative;
+    width: 100%;
+    max-width: 440px;
+    min-height: 245px;
+    border-radius: 20px;
+    background: linear-gradient(180deg, rgba(24, 30, 68, 0.98) 0%, rgba(12, 16, 40, 0.99) 100%);
+    border: 2px solid #d4af37;
+    background-size: 100% 100%;
+    background-position: center;
+    background-repeat: no-repeat;
+    padding: 26px 26px 22px;
+    text-align: center;
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.78);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+  .confirm-dialog-card.has-frame-img {
+    background-color: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    padding: 36px 38px 30px;
+  }
+  .confirm-witch-wrap {
+    width: 84px;
+    height: 84px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 16px;
+    background: rgba(15, 23, 42, 0.55);
+    border: 1px solid rgba(250, 204, 21, 0.35);
+  }
+  .confirm-witch-img {
+    width: 78px;
+    height: 78px;
+    object-fit: contain;
+    display: none;
+  }
+  .confirm-witch-fallback {
+    font-size: 46px;
+    line-height: 1;
+  }
+  .confirm-dialog-title {
+    font-size: 20px;
+    font-weight: 900;
+    color: #fef08a;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+  }
+  .confirm-dialog-msg {
+    font-size: 14.5px;
+    font-weight: 800;
+    color: #f8fafc;
+    line-height: 1.5;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+  }
+  .confirm-dialog-btns {
+    display: flex;
+    gap: 14px;
+    justify-content: center;
+    margin-top: 6px;
+    width: 100%;
+  }
+  .confirm-btn-cancel {
+    background: rgba(30, 41, 82, 0.95);
+    color: #e2e8f0;
+    border: 1.5px solid rgba(148, 163, 184, 0.75);
+    border-radius: 12px;
+    padding: 9px 22px;
+    font-size: 14.5px;
+    font-weight: 900;
+    cursor: pointer;
+  }
+  .confirm-btn-ok {
+    background: linear-gradient(135deg, #38bdf8, #0284c7);
+    color: #ffffff;
+    border: 1.5px solid #fef08a;
+    border-radius: 12px;
+    padding: 9px 22px;
+    font-size: 14.5px;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .shake { animation: screenShake 0.34s ease-in-out; }
+  @keyframes screenShake {
+    0%, 100% { transform: translate(0, 0); }
+    20% { transform: translate(-9px, 5px); }
+    40% { transform: translate(9px, -5px); }
+    60% { transform: translate(-6px, -3px); }
+    80% { transform: translate(6px, 3px); }
+  }
+
+  .audio-popover {
+    position: fixed;
+    top: 58px;
+    right: 18px;
+    width: 248px;
+    background: linear-gradient(180deg, rgba(19, 25, 58, 0.97) 0%, rgba(11, 15, 38, 0.98) 100%);
+    border: 1.5px solid #d4af37;
+    border-radius: 12px;
+    padding: 12px 14px;
+    box-shadow: 0 12px 32px rgba(2, 6, 23, 0.85), inset 0 0 0 1px rgba(125, 211, 252, 0.25);
+    z-index: 95;
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+    pointer-events: auto;
+  }
+  .audio-popover.show { display: flex; }
+  .audio-pop-header {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 13px; font-weight: 900; color: #fde68a;
+    border-bottom: 1px solid rgba(212, 175, 55, 0.28);
+    padding-bottom: 6px;
+  }
+  .audio-slider-row {
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .audio-slider-label {
+    display: flex; justify-content: space-between;
+    font-size: 12px; font-weight: 800; color: #e2e8f0;
+  }
+  .audio-slider-row input[type="range"] {
+    width: 100%;
+    accent-color: #facc15;
+    cursor: pointer;
+    height: 6px;
+  }
+  .audio-pop-actions {
+    display: flex; justify-content: space-between; gap: 6px; margin-top: 2px;
+  }
+  .audio-pop-btn {
+    flex: 1;
+    background: rgba(30, 41, 82, 0.9);
+    border: 1px solid rgba(212, 175, 55, 0.5);
+    color: #fef3c7;
+    border-radius: 7px;
+    padding: 5px 8px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .audio-pop-btn:hover { border-color: #fde047; color: #fff; }
+
+  @media (max-width: 860px) {
+    #hudTop { grid-template-columns: 1fr; gap: 6px; }
+    .sub-status-row { grid-template-columns: auto 1fr; }
+    .sub-right-items { display: none; }
+    #rpgBattleBox { height: 120px; }
+    .fighter-slot { width: 92px; height: 80px; }
+    .lane-hint { display: none; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .intro-cards-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div id="pageBgLayer"></div>
+<div id="pageBgOverlay"></div>
+<div id="standaloneFxOverlay"></div>
+<canvas id="gameCanvas"></canvas>
+
+<div id="sceneSpritesLayer">
+  <img id="sceneBossGif" class="scene-gif-sprite" alt="Cloud Boss">
+  <img id="sceneHeroGif" class="scene-gif-sprite" alt="Cloud Witch">
+  <div id="runnerOrbGifLayer"></div>
+</div>
+
+<div id="hudTop">
+  <div class="hud-left">
+    <div class="top-bar magic-strip" id="topBar">
+      <div class="left-status" id="standaloneHeartsWrap">
+        <div class="hearts" id="heartsDisplay">❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️</div>
+      </div>
+
+      <div class="score-bar-panel" id="scoreBarPanel">
+        <div class="score-bar-header">
+          <span id="scoreLabelText">得分：0</span>
+          <span id="trophyStatusText">目標 🥉 8200 | 🥈 10200 | 🥇 12000</span>
+        </div>
+        <div class="score-bar-track-wrap" id="scoreBarTrackWrap">
+          <div class="score-bar-track">
+            <div class="score-bar-fill" id="scoreBarFill"></div>
+            <span class="trophy-node" id="trophyBronze" style="left:58.5%;" title="銅盃 8,200 分">🥉</span>
+            <span class="trophy-node" id="trophySilver" style="left:72.8%;" title="銀盃 10,200 分">🥈</span>
+            <span class="trophy-node" id="trophyGold"   style="left:85.7%;" title="金盃 12,000 分">🥇</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls-group" id="standaloneControls">
+        <select class="lesson-select" id="lessonSelect" onchange="selectLesson(this.value)"></select>
+        <button class="ui-btn" onclick="toggleAudioPopover(event)" id="standaloneMuteBtn" title="調整音樂與音效音量">🔊</button>
+        <button class="ui-btn" onclick="requestRestartConfirm('replay')" id="btnStandaloneReplay" title="重玩本關">🔄 重玩</button>
+        <button class="ui-btn" onclick="openStandaloneRecords()" id="btnStandaloneRecord" title="遊玩記錄">📜 記錄</button>
+        <button class="ui-btn" onclick="goStandaloneHome()" id="btnStandaloneHome" title="返回首頁">🏠 首頁</button>
+      </div>
+    </div>
+
+    <div class="magic-strip" id="promptBanner">
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <span class="prompt-tag">🚄 第 2 關・雲端星軌跑道</span>
+        <span id="promptText">載入題目中...</span>
+      </div>
+    </div>
+
+    <div class="sub-status-row magic-strip" id="subStatusRow">
+      <div class="sub-left">
+        <div class="pill-badge" id="comboBadge">COMBO 0</div>
+      </div>
+      <div class="sub-mid">
+        <div class="pill-badge slowmo" id="slowmoBadge" style="display:none;">🐢 減速護航 -30%</div>
+        <span class="gimmick-legend">⚡ 吃球集盾 ｜ 👑 2x 暴擊門 ｜ 🔥 半血雷擊封鎖</span>
+      </div>
+      <div class="sub-right-items" id="itemSlotsContainer">
+        <div class="pill-badge" id="shieldBadge">⚡ 充能 ○○○</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud-right">
+    <div id="rpgBattleBox">
+      <div class="battle-bg-overlay"></div>
+      <div class="battle-hud">
+        <div class="battle-title-row">
+          <span>
+            <span id="battleBossName">🛸 雲端幻影魔</span>
+            <span class="rage-tag">🔥 半血狂暴</span>
+          </span>
+          <span id="battleHpText">1800 / 1800 HP</span>
+        </div>
+        <div class="battle-hp-track">
+          <div class="battle-hp-fill" id="battleHpFill"></div>
+          <div class="hp-half-mark"></div>
+        </div>
+      </div>
+
+      <div class="battle-stage">
+        <div class="fighter-slot" id="witchSlot">
+          <img class="sprite-gif" id="witchImg" alt="Witch" style="display:none;">
+          <div class="sprite-fallback" id="witchFallback">
+            <span class="emoji-char">🧙‍♀️</span>
+            <span class="char-tag">星軌魔女</span>
+          </div>
+        </div>
+        <div class="fighter-slot" id="monsterSlot">
+          <img class="sprite-gif" id="monsterImg" alt="Monster" style="display:none;">
+          <div class="sprite-fallback" id="monsterFallback">
+            <span class="emoji-char">🛸</span>
+            <span class="char-tag">雲端幻影魔</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="battleFxLayer"></div>
+      <img id="battleFrameOverlay" class="battle-frame-overlay" alt="" style="display:none;">
+    </div>
+  </div>
+</div>
+
+<div class="audio-popover" id="standaloneAudioPopover" onclick="event.stopPropagation()">
+  <div class="audio-pop-header">
+    <span>🎚️ 音量控制</span>
+    <button onclick="closeAudioPopover()" style="background:none;border:none;color:#94a3b8;font-size:14px;cursor:pointer;font-weight:900;">✕</button>
+  </div>
+  <div class="audio-slider-row">
+    <div class="audio-slider-label">
+      <span>🎵 背景音樂</span>
+      <span id="bgmVolLabel">22%</span>
+    </div>
+    <input type="range" id="bgmVolSlider" min="0" max="100" value="22" oninput="onBgmVolumeChange(this.value)">
+  </div>
+  <div class="audio-slider-row">
+    <div class="audio-slider-label">
+      <span>🔔 遊戲音效</span>
+      <span id="sfxVolLabel">72%</span>
+    </div>
+    <input type="range" id="sfxVolSlider" min="0" max="100" value="72" oninput="onSfxVolumeChange(this.value)">
+  </div>
+  <div class="audio-pop-actions">
+    <button class="audio-pop-btn" id="popoverMuteToggleBtn" onclick="toggleStandaloneMute()">🔇 全部靜音</button>
+    <button class="audio-pop-btn" onclick="testSfxPreview()">🔊 試聽音效</button>
+  </div>
+</div>
+
+<div id="warningBanner">⚠️ 魔王軌跡鎖定！避開紅色雷擊跑道並看清正解！ ⚠️</div>
+<div class="lane-hint" id="hintL">👆 點擊空域 / 左右滑動切道・吃晶球集護盾</div>
+<div class="lane-hint" id="hintR">👑 2x 暴擊門亦可能藏陷阱，看清再衝！</div>
+<div id="feedbackToast"></div>
+
+<div class="modal-overlay" id="startModal" style="display:none;">
+  <div class="modal-card">
+    <h2 id="introTitle">🚄 TEST 雲端三跑道對決</h2>
+    <div class="modal-sub" id="introSubtitle">迎戰魔王【雲端幻影魔】（1800 HP）：衝破正確知識閘門，閃避干擾陷阱與雷擊封鎖！</div>
+    <div class="intro-cards-grid">
+      <div class="intro-feature-card cyan">
+        <div class="intro-card-title">⚡ 三道切道 &amp; 護盾晶球</div>
+        <div class="intro-card-desc">點擊畫面左右／中間或左右滑動切換飛行路線，吃下充能球集滿 3 顆可啟動護盾抵擋一次傷害。</div>
+      </div>
+      <div class="intro-feature-card amber">
+        <div class="intro-card-title">👑 2x 暴擊門 &amp; 連擊加成</div>
+        <div class="intro-card-desc">衝破正確要點可累積 COMBO 並提高傷害與得分，但 2x 暴擊門亦可能藏有陷阱，看清再衝！</div>
+      </div>
+      <div class="intro-feature-card rose">
+        <div class="intro-card-title">🔥 雷擊封鎖 &amp; 減速護航</div>
+        <div class="intro-card-desc">魔王血量降低後會鎖定危險跑道發射雷擊；若連續失誤兩次會自動減速 30% 護航。</div>
+      </div>
+    </div>
+    <button class="launch-cta-btn" onclick="dismissStartModal()">🚄 衝刺迎戰雲端魔王</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="endModal" style="display:none;">
+  <div class="modal-card">
+    <div class="end-banner-img-wrap" id="endBannerWrap"></div>
+    <h2 id="endTitle">🎉 高鐵雲端破陣・魔王擊破！</h2>
+    <p id="endDesc"></p>
+    <div class="stats-grid">
+      <div class="stat-cell">
+        <div class="stat-val" id="statScore">0</div>
+        <div class="stat-lbl">本關總積分</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-val" id="statCombo">0</div>
+        <div class="stat-lbl">最高連擊</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-val" id="statOrbs">0</div>
+        <div class="stat-lbl">收集晶球</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-val" id="statCrits">0</div>
+        <div class="stat-lbl">2x 暴擊命中</div>
+      </div>
+    </div>
+    <div class="scroll-box" id="scrollSummary"></div>
+    <div class="modal-actions-row">
+      <button class="primary-btn" id="btnEndReplay" onclick="requestRestartConfirm('practiceEnd')">🔄 再戰一局</button>
+      <button class="secondary-btn" id="btnEndHome" onclick="goStandaloneHome()">🏠 返回首頁</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="recordsModal" style="display:none;">
+  <div class="modal-card">
+    <h2>📜 遊玩記錄與戰績摘要</h2>
+    <div id="standaloneRecordsBody" style="text-align:left; font-size:14px; line-height:1.7; margin-bottom:16px;"></div>
+    <button class="primary-btn" onclick="closeStandaloneRecords()">關閉返回</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="customConfirmOverlay" style="display:none;">
+  <div class="confirm-dialog-card" id="customConfirmCard" onclick="event.stopPropagation()">
+    <div class="confirm-witch-wrap">
+      <img class="confirm-witch-img" id="confirmWitchImg" alt="小魔女">
+      <span class="confirm-witch-fallback" id="confirmWitchFallback">🧙‍♀️</span>
+    </div>
+    <div class="confirm-dialog-title" id="customConfirmTitle">確認操作</div>
+    <div class="confirm-dialog-msg" id="customConfirmMsg">確定要執行此操作嗎？</div>
+    <div class="confirm-dialog-btns">
+      <button type="button" class="confirm-btn-cancel" id="customConfirmCancelBtn" onclick="resolveCustomConfirm(false)">取消</button>
+      <button type="button" class="confirm-btn-ok" id="customConfirmOkBtn" onclick="resolveCustomConfirm(true)">確定</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const isEmbedded = window.self !== window.top;
+if (isEmbedded) {
+  document.body.classList.add("embedded");
+  document.getElementById("standaloneControls").style.display = "none";
+}
+
+const DEFAULT_BATTLE_ASSETS = {
+  bg: "./assets/bg/stage2_runner_box_bg.png",
+  frame: "",
+  witchIdle: "./assets/sprites/witch_idle.gif",
+  witchHurt: "./assets/sprites/witch_hurt.gif",
+  witchWave: "./assets/fx/witch_wave.gif",
+  monsterIdle: "./assets/sprites/monster_runner.gif",
+  monsterHurt: "./assets/sprites/monster_runner_hurt.gif",
+  monsterWave: "./assets/fx/runner_monster_wave.gif"
+};
+
+const DEFAULT_SCENE_ASSETS = {
+  pageBg: "./assets/bg/stage2_runner_page_bg.png",
+  bossSprite: "./assets/sprites/runner_boss.gif",
+  heroSprite: "./assets/sprites/runner_hero.gif",
+  orbs: {
+    charge: "./assets/runner/img/orb_charge.gif",
+    heal: "./assets/runner/img/orb_heal.gif"
+  },
+  gates: {
+    normal: "./assets/runner/img/gate_normal.png",
+    crit2x: "./assets/runner/img/gate_crit2x.png",
+    locked: "./assets/runner/img/gate_locked.png"
+  },
+  confirmDialogFrame: "./assets/images/ui/confirm_dialog_frame.png",
+  witchConfirmPracticeEnd: "./assets/images/ui/witch_confirm_practice_end.png",
+  witchConfirmReplay: "./assets/images/ui/witch_confirm_replay.png",
+  witchConfirmHome: "./assets/images/ui/witch_confirm_home.png"
+};
+
+const DEFAULT_AUDIO_ASSETS = {
+  bgm: {
+    runner: "./assets/audio/bgm/bgm_stage2-runner.mp3",
+    victory: "./assets/audio/bgm/bgm_victory.mp3",
+    defeat: "./assets/audio/bgm/bgm_defeat.mp3"
+  },
+  sfx: {
+    heal: "./assets/audio/sfx/sfx_heal.wav",
+    heartLoss: "./assets/audio/sfx/sfx_heart-loss.wav",
+    victory: "./assets/audio/sfx/sfx_victory.wav",
+    defeat: "./assets/audio/sfx/sfx_defeat.wav",
+    correct: "./assets/audio/sfx/sfx_correct.wav",
+    wrong: "./assets/audio/sfx/sfx_wrong.wav",
+    moveLeft: "./assets/audio/sfx/sfx_runner-lane.wav",
+    moveRight: "./assets/audio/sfx/sfx_runner-lane.wav",
+    combo: "./assets/audio/sfx/sfx_tetris-combo.wav",
+    shield: "./assets/audio/sfx/sfx_runner-shield.wav",
+    lock: "./assets/audio/sfx/sfx_runner-lock.wav",
+    slowmo: "./assets/audio/sfx/sfx_tetris-slowmo.wav"
+  }
+};
+
+const DEFAULT_COMBO_GIFS = {
+  1: "./assets/shared/combo/combo_1.gif",
+  2: "./assets/shared/combo/combo_2.gif",
+  3: "./assets/shared/combo/combo_3.gif",
+  4: "./assets/shared/combo/combo_4.gif",
+  5: "./assets/shared/combo/combo_5.gif",
+  6: "./assets/shared/combo/combo_6.gif",
+  7: "./assets/shared/combo/combo_7.gif",
+  8: "./assets/shared/combo/combo_8.gif",
+  9: "./assets/shared/combo/combo_9.gif",
+  brilliant: "./assets/shared/combo/combo_brilliant.gif"
+};
+
+function resolveAllAssets(customSharedSkin = null, customAudio = null, customScene = null) {
+  const globalCfg = window.GAME_ASSETS || {};
+  const stageOverride = (globalCfg.stages && (globalCfg.stages.runner || globalCfg.stages.stage2_runner)) || {};
+  const def = globalCfg.defaults || {};
+  const shared = customSharedSkin || globalCfg.shared || {};
+  const audioCfg = customAudio || globalCfg.audio || {};
+  const sceneCfg = customScene || globalCfg.scene || {};
+  const stageSprites = stageOverride.sprites || {};
+
+  const runnerDedicatedMonsterWave =
+    stageOverride.monsterWaveGif ||
+    stageOverride.monsterWave ||
+    stageSprites.runnerWave ||
+    DEFAULT_BATTLE_ASSETS.monsterWave;
+
+  return {
+    battle: {
+      bg: stageOverride.boxBg || stageOverride.bg || DEFAULT_BATTLE_ASSETS.bg,
+      frame: typeof shared.battleFrame === "string" ? shared.battleFrame : DEFAULT_BATTLE_ASSETS.frame,
+      witchIdle: def.witchIdle || DEFAULT_BATTLE_ASSETS.witchIdle,
+      witchHurt: def.witchHurt || DEFAULT_BATTLE_ASSETS.witchHurt,
+      witchWave: def.witchWave || DEFAULT_BATTLE_ASSETS.witchWave,
+      monsterIdle: stageOverride.monsterIdle || stageOverride.monsterGif || DEFAULT_BATTLE_ASSETS.monsterIdle,
+      monsterHurt: stageOverride.monsterHurt || DEFAULT_BATTLE_ASSETS.monsterHurt,
+      monsterWave: runnerDedicatedMonsterWave
+    },
+    scene: {
+      pageBg: sceneCfg.pageBg || stageOverride.pageBg || DEFAULT_SCENE_ASSETS.pageBg,
+      bossSprite: sceneCfg.bossSprite || stageOverride.bossSprite || stageSprites.runnerBoss || DEFAULT_SCENE_ASSETS.bossSprite,
+      heroSprite: sceneCfg.heroSprite || stageOverride.heroSprite || stageSprites.runnerHero || DEFAULT_SCENE_ASSETS.heroSprite,
+      orbs: {
+        ...DEFAULT_SCENE_ASSETS.orbs,
+        ...(stageOverride.orbs || {}),
+        ...(sceneCfg.orbs || {})
+      },
+      gates: {
+        ...DEFAULT_SCENE_ASSETS.gates,
+        ...(stageOverride.gates || {}),
+        ...(sceneCfg.gates || {})
+      },
+      confirmDialogFrame: sceneCfg.confirmDialogFrame || shared.confirmDialogFrame || DEFAULT_SCENE_ASSETS.confirmDialogFrame,
+      witchConfirmPracticeEnd: sceneCfg.witchConfirmPracticeEnd || shared.witchConfirmPracticeEnd || DEFAULT_SCENE_ASSETS.witchConfirmPracticeEnd,
+      witchConfirmReplay: sceneCfg.witchConfirmReplay || shared.witchConfirmReplay || DEFAULT_SCENE_ASSETS.witchConfirmReplay,
+      witchConfirmHome: sceneCfg.witchConfirmHome || shared.witchConfirmHome || DEFAULT_SCENE_ASSETS.witchConfirmHome
+    },
+    shared: {
+      heartsFrame: shared.heartsFrame || "./assets/shared/ui_hearts-frame.png",
+      scoreFrame: shared.scoreFrame || "./assets/shared/ui_score-frame.png",
+      btnReplay: shared.btnReplay || "./assets/shared/btn_replay.png",
+      btnRecord: shared.btnRecord || "./assets/shared/btn_record.png",
+      btnHome: shared.btnHome || "./assets/shared/btn_home.png",
+      btnAudioOn: shared.btnAudioOn || "./assets/shared/btn_audio-on.png",
+      btnAudioOff: shared.btnAudioOff || "./assets/shared/btn_audio-off.png",
+      heartFull: shared.heartFull || "./assets/shared/icon_heart-full.png",
+      heartEmpty: shared.heartEmpty || "./assets/shared/icon_heart-empty.png",
+      trophyBronze: shared.trophyBronze || "./assets/shared/trophy_bronze.gif",
+      trophySilver: shared.trophySilver || "./assets/shared/trophy_silver.gif",
+      trophyGold: shared.trophyGold || "./assets/shared/trophy_gold.gif",
+      comboGifs: {
+        ...DEFAULT_COMBO_GIFS,
+        ...(shared.comboGifs || {})
+      },
+      fxHeal: typeof shared.fxHeal === "string" ? shared.fxHeal : "",
+      fxHeartLoss: typeof shared.fxHeartLoss === "string" ? shared.fxHeartLoss : "",
+      bannerVictory: typeof shared.bannerVictory === "string" ? shared.bannerVictory : "",
+      bannerDefeat: typeof shared.bannerDefeat === "string" ? shared.bannerDefeat : ""
+    },
+    audio: {
+      bgm: { ...DEFAULT_AUDIO_ASSETS.bgm, ...(audioCfg.bgm || {}) },
+      sfx: { ...DEFAULT_AUDIO_ASSETS.sfx, ...(audioCfg.sfx || {}) }
+    }
+  };
+}
+
+let allAssets = resolveAllAssets();
+
+const mediaState = {
+  witchWave: false,
+  monsterWave: false,
+  witchHurt: false,
+  monsterHurt: false,
+  sceneBoss: false,
+  sceneHero: false,
+  heartFull: false,
+  heartEmpty: false,
+  fxHeal: false,
+  fxHeartLoss: false,
+  bannerVictory: false,
+  bannerDefeat: false,
+  btnAudioOn: false,
+  btnAudioOff: false,
+  confirmDialogFrame: false,
+  witchConfirmPracticeEnd: false,
+  witchConfirmReplay: false,
+  witchConfirmHome: false,
+  comboGifs: {},
+  orbGifUrls: { charge: "", heal: "" },
+  gateImgs: { normal: null, crit2x: null, locked: null }
+};
+
+let witchHurtTimer = null;
+let monsterHurtTimer = null;
+
+function probeImage(src, onResult) {
+  if (!src) { onResult(false, null); return; }
+  const img = new Image();
+  img.onload = () => onResult(true, img);
+  img.onerror = () => onResult(false, null);
+  img.src = src;
+}
+
+function preloadConfirmDialogAssets() {
+  const s = allAssets.scene || {};
+  probeImage(s.confirmDialogFrame, ok => {
+    mediaState.confirmDialogFrame = ok;
+    applyConfirmModalVisual();
+  });
+  probeImage(s.witchConfirmPracticeEnd, ok => { mediaState.witchConfirmPracticeEnd = ok; });
+  probeImage(s.witchConfirmReplay, ok => { mediaState.witchConfirmReplay = ok; });
+  probeImage(s.witchConfirmHome, ok => { mediaState.witchConfirmHome = ok; });
+}
+
+function applyConfirmModalVisual(witchType = null) {
+  const card = document.getElementById("customConfirmCard");
+  const img = document.getElementById("confirmWitchImg");
+  const fb = document.getElementById("confirmWitchFallback");
+  const s = allAssets.scene || {};
+
+  if (card) {
+    if (mediaState.confirmDialogFrame && s.confirmDialogFrame) {
+      card.style.backgroundImage = `url("${s.confirmDialogFrame}")`;
+      card.classList.add("has-frame-img");
+    } else {
+      card.style.backgroundImage = "";
+      card.classList.remove("has-frame-img");
+    }
+  }
+
+  if (!img || !fb) return;
+  const activeType = witchType || (pendingConfirmAction && pendingConfirmAction.witchType) || "home";
+  let targetSrc = "";
+  let isReady = false;
+  let emojiFallback = "🧙‍♀️";
+
+  if (activeType === "practiceEnd") {
+    targetSrc = s.witchConfirmPracticeEnd;
+    isReady = mediaState.witchConfirmPracticeEnd;
+    emojiFallback = "🎉";
+  } else if (activeType === "replay") {
+    targetSrc = s.witchConfirmReplay;
+    isReady = mediaState.witchConfirmReplay;
+    emojiFallback = "🔄";
+  } else {
+    targetSrc = s.witchConfirmHome;
+    isReady = mediaState.witchConfirmHome;
+    emojiFallback = "🏠";
+  }
+
+  fb.textContent = emojiFallback;
+  if (isReady && targetSrc) {
+    img.src = targetSrc;
+    img.style.display = "block";
+    fb.style.display = "none";
+  } else {
+    img.style.display = "none";
+    fb.style.display = "inline";
+  }
+}
+
+function hasOtherBlockingModalOpen() {
+  const ids = ["startModal", "endModal", "recordsModal"];
+  return ids.some(id => {
+    const el = document.getElementById(id);
+    return el && el.style.display !== "none" && el.style.display !== "";
+  });
+}
+
+function openCustomConfirm({ title, message, witchType = "home", okText = "確定", cancelText = "取消", onConfirm = null, onCancel = null }) {
+  const overlay = document.getElementById("customConfirmOverlay");
+  if (!overlay) return;
+
+  swipeStartX = null;
+  if (!isPaused) {
+    confirmModalPausedSim = true;
+    isPaused = true;
+  }
+
+  pendingConfirmAction = { witchType, onConfirm, onCancel };
+  const titleEl = document.getElementById("customConfirmTitle");
+  const msgEl = document.getElementById("customConfirmMsg");
+  const okBtn = document.getElementById("customConfirmOkBtn");
+  const cancelBtn = document.getElementById("customConfirmCancelBtn");
+
+  if (titleEl) titleEl.textContent = title || "確認操作";
+  if (msgEl) msgEl.textContent = message || "確定要繼續嗎？";
+  if (okBtn) okBtn.textContent = okText || "確定";
+  if (cancelBtn) cancelBtn.textContent = cancelText || "取消";
+
+  applyConfirmModalVisual(witchType);
+  overlay.style.display = "flex";
+}
+
+function closeCustomConfirm(clearPauseFlag = false) {
+  const overlay = document.getElementById("customConfirmOverlay");
+  if (overlay) overlay.style.display = "none";
+  pendingConfirmAction = null;
+
+  if (clearPauseFlag || confirmModalPausedSim) {
+    confirmModalPausedSim = false;
+    if (!gameOver && !hasOtherBlockingModalOpen()) {
+      isPaused = false;
+    }
+  }
+}
+
+function resolveCustomConfirm(accepted) {
+  const act = pendingConfirmAction;
+  closeCustomConfirm(true);
+  if (accepted) {
+    if (act && typeof act.onConfirm === "function") act.onConfirm();
+  } else {
+    if (act && typeof act.onCancel === "function") act.onCancel();
+  }
+}
+
+function preloadRunnerStageSprites() {
+  const orbCfg = allAssets.scene.orbs || {};
+  ["charge", "heal"].forEach(key => {
+    const src = orbCfg[key] || "";
+    probeImage(src, ok => {
+      mediaState.orbGifUrls[key] = ok ? src : "";
+    });
+  });
+
+  const gateCfg = allAssets.scene.gates || {};
+  ["normal", "crit2x", "locked"].forEach(key => {
+    probeImage(gateCfg[key], (ok, img) => {
+      mediaState.gateImgs[key] = ok ? img : null;
+    });
+  });
+  preloadConfirmDialogAssets();
+}
+
+function clearOrbGifLayer() {
+  const layer = document.getElementById("runnerOrbGifLayer");
+  if (layer) layer.innerHTML = "";
+}
+
+function syncOrbGifDom(orbRenderList) {
+  const layer = document.getElementById("runnerOrbGifLayer");
+  if (!layer) return;
+
+  const activeKeys = new Set();
+  orbRenderList.forEach(item => {
+    if (!item.gifUrl) return;
+    const domId = `runner_orb_${item.uid}`;
+    activeKeys.add(domId);
+    let img = document.getElementById(domId);
+    if (!img) {
+      img = document.createElement("img");
+      img.id = domId;
+      img.className = "runner-orb-gif";
+      img.alt = item.kind;
+      img.src = item.gifUrl;
+      layer.appendChild(img);
+    } else if (img.getAttribute("src") !== item.gifUrl) {
+      img.src = item.gifUrl;
+    }
+    img.style.left = `${item.x.toFixed(1)}px`;
+    img.style.top = `${item.y.toFixed(1)}px`;
+    img.style.width = `${item.size.toFixed(1)}px`;
+    img.style.height = `${item.size.toFixed(1)}px`;
+  });
+
+  Array.from(layer.children).forEach(child => {
+    if (!activeKeys.has(child.id)) child.remove();
+  });
+}
+
+let isAudioMuted = false;
+let bgmVolume = 0.22;
+let sfxVolume = 0.72;
+try {
+  isAudioMuted = localStorage.getItem("dse_csd_audio_muted") === "true";
+  const savedBgm = parseFloat(localStorage.getItem("dse_csd_bgm_vol"));
+  if (!Number.isNaN(savedBgm)) bgmVolume = Math.max(0, Math.min(1, savedBgm));
+  const savedSfx = parseFloat(localStorage.getItem("dse_csd_sfx_vol"));
+  if (!Number.isNaN(savedSfx)) sfxVolume = Math.max(0, Math.min(1, savedSfx));
+} catch (e) {}
+
+const failedAudioUrls = new Set();
+let standaloneBgmAudio = null;
+let standaloneEndBgmAudio = null;
+
+function syncVolumeSlidersUI() {
+  const bPct = Math.round(bgmVolume * 100);
+  const sPct = Math.round(sfxVolume * 100);
+  const bSlider = document.getElementById("bgmVolSlider");
+  const sSlider = document.getElementById("sfxVolSlider");
+  const bLbl = document.getElementById("bgmVolLabel");
+  const sLbl = document.getElementById("sfxVolLabel");
+  const mBtn = document.getElementById("popoverMuteToggleBtn");
+  if (bSlider) bSlider.value = bPct;
+  if (sSlider) sSlider.value = sPct;
+  if (bLbl) bLbl.textContent = `${bPct}%`;
+  if (sLbl) sLbl.textContent = `${sPct}%`;
+  if (mBtn) mBtn.textContent = isAudioMuted ? "🔊 解除靜音" : "🔇 全部靜音";
+}
+
+function toggleAudioPopover(e) {
+  if (e) e.stopPropagation();
+  const pop = document.getElementById("standaloneAudioPopover");
+  if (!pop) return;
+  syncVolumeSlidersUI();
+  pop.classList.toggle("show");
+}
+
+function closeAudioPopover() {
+  const pop = document.getElementById("standaloneAudioPopover");
+  if (pop) pop.classList.remove("show");
+}
+
+window.addEventListener("pointerdown", e => {
+  const pop = document.getElementById("standaloneAudioPopover");
+  const btn = document.getElementById("standaloneMuteBtn");
+  if (pop && pop.classList.contains("show") && !pop.contains(e.target) && (!btn || !btn.contains(e.target))) {
+    pop.classList.remove("show");
+  }
+});
+
+function onBgmVolumeChange(val) {
+  bgmVolume = Math.max(0, Math.min(1, Number(val) / 100));
+  try { localStorage.setItem("dse_csd_bgm_vol", String(bgmVolume)); } catch (e) {}
+  if (bgmVolume > 0 && isAudioMuted) {
+    isAudioMuted = false;
+    try { localStorage.setItem("dse_csd_audio_muted", "false"); } catch (e) {}
+    updateStandaloneMuteUI();
+  }
+  if (standaloneEndBgmAudio) {
+    standaloneEndBgmAudio.volume = Math.max(0, Math.min(1, bgmVolume * 1.35));
+  }
+  if (standaloneBgmAudio && !gameOver) {
+    standaloneBgmAudio.volume = bgmVolume;
+    if (!isAudioMuted && !isPaused && bgmVolume > 0 && standaloneBgmAudio.paused) {
+      standaloneBgmAudio.play().catch(() => {});
+    }
+  } else if (!isAudioMuted && bgmVolume > 0 && !gameOver && !isPaused) {
+    unlockStandaloneAudio();
+  }
+  syncVolumeSlidersUI();
+}
+
+function onSfxVolumeChange(val) {
+  sfxVolume = Math.max(0, Math.min(1, Number(val) / 100));
+  try { localStorage.setItem("dse_csd_sfx_vol", String(sfxVolume)); } catch (e) {}
+  if (sfxVolume > 0 && isAudioMuted) {
+    isAudioMuted = false;
+    try { localStorage.setItem("dse_csd_audio_muted", "false"); } catch (e) {}
+    updateStandaloneMuteUI();
+  }
+  syncVolumeSlidersUI();
+}
+
+function testSfxPreview() {
+  playSfx("correct", 1.0);
+}
+
+function updateStandaloneMuteUI() {
+  const btn = document.getElementById("standaloneMuteBtn");
+  if (btn) {
+    const sh = allAssets.shared;
+    const effectivelyMuted = isAudioMuted || (bgmVolume <= 0 && sfxVolume <= 0);
+    const src = effectivelyMuted ? sh.btnAudioOff : sh.btnAudioOn;
+    const ready = effectivelyMuted ? mediaState.btnAudioOff : mediaState.btnAudioOn;
+    if (ready && src) {
+      btn.classList.add("has-img-btn");
+      btn.innerHTML = `<img src="${src}" alt="${effectivelyMuted ? "靜音" : "聲音"}">`;
+    } else {
+      btn.classList.remove("has-img-btn");
+      btn.textContent = effectivelyMuted ? "🔇" : "🔊";
+    }
+  }
+  syncVolumeSlidersUI();
+}
+
+function toggleStandaloneMute() {
+  isAudioMuted = !isAudioMuted;
+  try { localStorage.setItem("dse_csd_audio_muted", String(isAudioMuted)); } catch (e) {}
+  updateStandaloneMuteUI();
+  if (isAudioMuted) {
+    if (standaloneBgmAudio) { try { standaloneBgmAudio.pause(); } catch (e) {} }
+    if (standaloneEndBgmAudio) { try { standaloneEndBgmAudio.pause(); } catch (e) {} }
+  } else if (!gameOver && !isPaused) {
+    unlockStandaloneAudio();
+  }
+}
+
+function unlockStandaloneAudio() {
+  if (isEmbedded || isPaused || isAudioMuted || bgmVolume <= 0 || gameOver) return;
+  const bgmSrc = allAssets.audio && allAssets.audio.bgm && allAssets.audio.bgm.runner;
+  if (!bgmSrc || failedAudioUrls.has(bgmSrc)) return;
+
+  if (!standaloneBgmAudio) {
+    const a = new Audio(bgmSrc);
+    a.loop = true;
+    a.volume = bgmVolume;
+    a.onerror = () => {
+      failedAudioUrls.add(bgmSrc);
+      standaloneBgmAudio = null;
+    };
+    standaloneBgmAudio = a;
+  }
+  if (standaloneBgmAudio) {
+    standaloneBgmAudio.volume = bgmVolume;
+    if (standaloneBgmAudio.paused) {
+      standaloneBgmAudio.play().catch(() => {});
+    }
+  }
+}
+
+["pointerdown", "keydown"].forEach(evt => {
+  window.addEventListener(evt, () => unlockStandaloneAudio(), { passive: true });
+});
+
+function playSfxChain(keys, volume = 1.0) {
+  if (isAudioMuted || sfxVolume <= 0 || isPaused) return;
+  const keyList = Array.isArray(keys) ? keys : [keys];
+  const sfxMap = (allAssets.audio && allAssets.audio.sfx) || {};
+
+  function tryIdx(idx) {
+    if (idx >= keyList.length) return;
+    const key = keyList[idx];
+    const src = sfxMap[key];
+    if (!src || failedAudioUrls.has(src)) {
+      tryIdx(idx + 1);
+      return;
+    }
+    let advanced = false;
+    const next = () => {
+      if (advanced) return;
+      advanced = true;
+      failedAudioUrls.add(src);
+      tryIdx(idx + 1);
+    };
+    try {
+      const audio = new Audio(src);
+      audio.volume = Math.max(0, Math.min(1, sfxVolume * volume));
+      audio.onerror = next;
+      const p = audio.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(() => {
+          if (!advanced) {
+            advanced = true;
+            tryIdx(idx + 1);
+          }
+        });
+      }
+    } catch (e) {
+      next();
+    }
+  }
+  tryIdx(0);
+}
+
+function playSfx(key, volume = 1.0) {
+  playSfxChain([key], volume);
+}
+
+function stopStandaloneEndBgm() {
+  if (standaloneEndBgmAudio) {
+    try {
+      standaloneEndBgmAudio.pause();
+      standaloneEndBgmAudio.currentTime = 0;
+    } catch (e) {}
+    standaloneEndBgmAudio = null;
+  }
+}
+
+function playStandaloneEndBgm(bgmKey, sfxFallbackKey) {
+  if (isEmbedded || !gameOver) return;
+  if (standaloneBgmAudio) {
+    try {
+      standaloneBgmAudio.pause();
+      standaloneBgmAudio.currentTime = 0;
+    } catch (e) {}
+  }
+  stopStandaloneEndBgm();
+  if (isAudioMuted) return;
+
+  const bgmSrc = allAssets.audio && allAssets.audio.bgm && allAssets.audio.bgm[bgmKey];
+  if (bgmSrc && !failedAudioUrls.has(bgmSrc) && bgmVolume > 0) {
+    try {
+      const a = new Audio(bgmSrc);
+      a.loop = false;
+      a.volume = Math.max(0, Math.min(1, bgmVolume * 1.35));
+      a.onerror = () => {
+        failedAudioUrls.add(bgmSrc);
+        standaloneEndBgmAudio = null;
+        if (sfxFallbackKey) playSfx(sfxFallbackKey, 0.85);
+      };
+      standaloneEndBgmAudio = a;
+      const p = a.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(() => {
+          if (sfxFallbackKey) playSfx(sfxFallbackKey, 0.85);
+        });
+      }
+      return;
+    } catch (e) {}
+  }
+  if (sfxFallbackKey) playSfx(sfxFallbackKey, 0.85);
+}
+
+function applySharedPanelsAndButtons() {
+  const sh = allAssets.shared;
+
+  const heartsWrap = document.getElementById("standaloneHeartsWrap");
+  if (heartsWrap && sh.heartsFrame) {
+    probeImage(sh.heartsFrame, ok => {
+      if (ok) {
+        heartsWrap.style.borderImageSource = `url("${sh.heartsFrame}")`;
+        heartsWrap.classList.add("nine-slice-hearts");
+      }
+    });
+  }
+
+  const trackWrap = document.getElementById("scoreBarTrackWrap");
+  if (trackWrap && sh.scoreFrame) {
+    probeImage(sh.scoreFrame, ok => {
+      if (ok) {
+        trackWrap.style.borderImageSource = `url("${sh.scoreFrame}")`;
+        trackWrap.classList.add("nine-slice-bar");
+      }
+    });
+  }
+
+  const topNavBtns = [
+    { id: "btnStandaloneReplay", src: sh.btnReplay, alt: "重玩" },
+    { id: "btnStandaloneRecord", src: sh.btnRecord, alt: "記錄" },
+    { id: "btnStandaloneHome",   src: sh.btnHome,   alt: "首頁" }
+  ];
+  topNavBtns.forEach(item => {
+    const btn = document.getElementById(item.id);
+    if (!btn || !item.src) return;
+    probeImage(item.src, ok => {
+      if (ok) {
+        btn.classList.add("has-img-btn");
+        btn.innerHTML = `<img src="${item.src}" alt="${item.alt}">`;
+      }
+    });
+  });
+
+  probeImage(sh.btnAudioOn, ok => { mediaState.btnAudioOn = ok; updateStandaloneMuteUI(); });
+  probeImage(sh.btnAudioOff, ok => { mediaState.btnAudioOff = ok; updateStandaloneMuteUI(); });
+  probeImage(sh.heartFull, ok => { mediaState.heartFull = ok; updateHeartsDisplay(); });
+  probeImage(sh.heartEmpty, ok => { mediaState.heartEmpty = ok; updateHeartsDisplay(); });
+  probeImage(sh.fxHeal, ok => { mediaState.fxHeal = ok; });
+  probeImage(sh.fxHeartLoss, ok => { mediaState.fxHeartLoss = ok; });
+  probeImage(sh.bannerVictory, ok => { mediaState.bannerVictory = ok; });
+  probeImage(sh.bannerDefeat, ok => { mediaState.bannerDefeat = ok; });
+
+  const trophyDefs = [
+    { id: "trophyBronze", src: sh.trophyBronze, emoji: "🥉", alt: "銅盃" },
+    { id: "trophySilver", src: sh.trophySilver, emoji: "🥈", alt: "銀盃" },
+    { id: "trophyGold",   src: sh.trophyGold,   emoji: "🥇", alt: "金盃" }
+  ];
+  trophyDefs.forEach(item => {
+    const node = document.getElementById(item.id);
+    if (!node) return;
+    probeImage(item.src, ok => {
+      if (ok) node.innerHTML = `<img src="${item.src}" alt="${item.alt}">`;
+      else node.textContent = item.emoji;
+    });
+  });
+
+  const comboMap = sh.comboGifs || {};
+  Object.keys(comboMap).forEach(k => {
+    probeImage(comboMap[k], ok => {
+      mediaState.comboGifs[k] = ok;
+      if (combo > 0) renderComboBadge(false);
+    });
+  });
+}
+
+function applyAllAssets(customBattle = null, customScene = null, customSharedSkin = null, customAudio = null) {
+  if (customSharedSkin || customAudio || customScene) {
+    const resolved = resolveAllAssets(
+      customSharedSkin || allAssets.shared,
+      customAudio || allAssets.audio,
+      customScene || allAssets.scene
+    );
+    allAssets.shared = resolved.shared;
+    allAssets.audio = resolved.audio;
+    allAssets.scene = resolved.scene;
+  }
+  if (customBattle) {
+    const dedicatedWave =
+      customBattle.monsterWaveGif ||
+      customBattle.monsterWave ||
+      allAssets.battle.monsterWave;
+    allAssets.battle = {
+      ...allAssets.battle,
+      ...customBattle,
+      bg: customBattle.boxBg || customBattle.bg || allAssets.battle.bg,
+      witchIdle: customBattle.witchIdle || customBattle.witchGif || allAssets.battle.witchIdle,
+      witchHurt: customBattle.witchHurt || customBattle.witchHurt,
+      witchWave: customBattle.witchWave || customBattle.witchWaveGif || allAssets.battle.witchWave,
+      monsterIdle: customBattle.monsterIdle || customBattle.monsterGif || allAssets.battle.monsterIdle,
+      monsterHurt: customBattle.monsterHurt || customBattle.monsterHurt,
+      monsterWave: dedicatedWave,
+      frame: typeof customBattle.frame === "string" ? customBattle.frame : allAssets.battle.frame
+    };
+  }
+  if (customScene) {
+    const sp = customScene.sprites || {};
+    allAssets.scene = {
+      ...allAssets.scene,
+      pageBg: customScene.pageBg || allAssets.scene.pageBg,
+      bossSprite: customScene.bossSprite || sp.runnerBoss || allAssets.scene.bossSprite,
+      heroSprite: customScene.heroSprite || sp.runnerHero || allAssets.scene.heroSprite,
+      orbs: { ...allAssets.scene.orbs, ...(customScene.orbs || {}) },
+      gates: { ...allAssets.scene.gates, ...(customScene.gates || {}) },
+      confirmDialogFrame: customScene.confirmDialogFrame || allAssets.scene.confirmDialogFrame,
+      witchConfirmPracticeEnd: customScene.witchConfirmPracticeEnd || allAssets.scene.witchConfirmPracticeEnd,
+      witchConfirmReplay: customScene.witchConfirmReplay || allAssets.scene.witchConfirmReplay,
+      witchConfirmHome: customScene.witchConfirmHome || allAssets.scene.witchConfirmHome
+    };
+    if (customScene.monsterWaveGif || sp.runnerWave) {
+      allAssets.battle.monsterWave = customScene.monsterWaveGif || sp.runnerWave;
+    }
+  }
+
+  const b = allAssets.battle;
+  const s = allAssets.scene;
+  const bgLayer = document.getElementById("pageBgLayer");
+
+  probeImage(s.pageBg, ok => {
+    if (ok && bgLayer) {
+      bgLayer.style.backgroundImage = `url("${s.pageBg}")`;
+    }
+  });
+
+  const box = document.getElementById("rpgBattleBox");
+  probeImage(b.bg, ok => {
+    box.style.backgroundImage = ok
+      ? `url("${b.bg}")`
+      : "linear-gradient(135deg, #0b2350 0%, #1e1b4b 55%, #051026 100%)";
+  });
+
+  const frameImg = document.getElementById("battleFrameOverlay");
+  probeImage(b.frame, ok => {
+    if (ok && b.frame) {
+      frameImg.src = b.frame;
+      frameImg.style.display = "block";
+      box.classList.add("has-frame");
+    } else {
+      frameImg.style.display = "none";
+      box.classList.remove("has-frame");
+    }
+  });
+
+  const wImg = document.getElementById("witchImg");
+  const wFb = document.getElementById("witchFallback");
+  wImg.onload = () => { wImg.style.display = "block"; wFb.style.display = "none"; };
+  wImg.onerror = () => { wImg.style.display = "none"; wFb.style.display = "flex"; };
+  wImg.src = b.witchIdle;
+  probeImage(b.witchHurt, ok => { mediaState.witchHurt = ok; });
+
+  const mImg = document.getElementById("monsterImg");
+  const mFb = document.getElementById("monsterFallback");
+  mImg.onload = () => { mImg.style.display = "block"; mFb.style.display = "none"; };
+  mImg.onerror = () => { mImg.style.display = "none"; mFb.style.display = "flex"; };
+  mImg.src = b.monsterIdle;
+  probeImage(b.monsterHurt, ok => { mediaState.monsterHurt = ok; });
+
+  probeImage(b.witchWave, ok => { mediaState.witchWave = ok; });
+  probeImage(b.monsterWave, ok => { mediaState.monsterWave = ok; });
+
+  const sbImg = document.getElementById("sceneBossGif");
+  probeImage(s.bossSprite, ok => {
+    mediaState.sceneBoss = ok;
+    if (ok) {
+      sbImg.src = s.bossSprite;
+      sbImg.style.display = "block";
+    } else {
+      sbImg.style.display = "none";
+    }
+  });
+
+  const shImg = document.getElementById("sceneHeroGif");
+  probeImage(s.heroSprite, ok => {
+    mediaState.sceneHero = ok;
+    if (ok) {
+      shImg.src = s.heroSprite;
+      shImg.style.display = "block";
+    } else {
+      shImg.style.display = "none";
+    }
+  });
+
+  applySharedPanelsAndButtons();
+  preloadRunnerStageSprites();
+}
+
+function triggerWitchAttack(dmg, isMega = false, labelOverride = null) {
+  const box = document.getElementById("rpgBattleBox");
+  const witchSlot = document.getElementById("witchSlot");
+  const monsterSlot = document.getElementById("monsterSlot");
+  const mImg = document.getElementById("monsterImg");
+  const fxLayer = document.getElementById("battleFxLayer");
+
+  box.classList.remove("hit-good", "hit-bad");
+  void box.offsetWidth;
+  box.classList.add("hit-good");
+  setTimeout(() => box.classList.remove("hit-good"), 500);
+
+  witchSlot.classList.add("cast-right");
+  setTimeout(() => witchSlot.classList.remove("cast-right"), 240);
+
+  const proj = document.createElement("div");
+  proj.className = "wave-projectile wave-fly-right";
+  if (mediaState.witchWave) {
+    proj.innerHTML = `<img src="${allAssets.battle.witchWave}?t=${Date.now()}" alt="wave">`;
+  } else {
+    proj.innerHTML = `<div class="${isMega ? "wave-fallback-mega" : "wave-fallback-good"}"></div>`;
+  }
+  fxLayer.appendChild(proj);
+
+  setTimeout(() => {
+    proj.remove();
+    monsterSlot.classList.remove("hurt-flash");
+    void monsterSlot.offsetWidth;
+    monsterSlot.classList.add("hurt-flash");
+
+    if (mediaState.monsterHurt && mImg && mImg.style.display !== "none") {
+      clearTimeout(monsterHurtTimer);
+      mImg.src = `${allAssets.battle.monsterHurt}?t=${Date.now()}`;
+      monsterHurtTimer = setTimeout(() => {
+        mImg.src = allAssets.battle.monsterIdle;
+      }, 520);
+    }
+
+    const pop = document.createElement("div");
+    pop.className = "battle-pop-text";
+    pop.style.left = "74%";
+    pop.style.color = isMega ? "#fde047" : "#7dd3fc";
+    pop.textContent = labelOverride || `⚡ -${dmg}`;
+    fxLayer.appendChild(pop);
+    setTimeout(() => pop.remove(), 860);
+  }, 320);
+}
+
+function triggerMonsterAttack(scorePenalty) {
+  const box = document.getElementById("rpgBattleBox");
+  const witchSlot = document.getElementById("witchSlot");
+  const monsterSlot = document.getElementById("monsterSlot");
+  const wImg = document.getElementById("witchImg");
+  const fxLayer = document.getElementById("battleFxLayer");
+
+  box.classList.remove("hit-good", "hit-bad");
+  void box.offsetWidth;
+  box.classList.add("hit-bad");
+  setTimeout(() => box.classList.remove("hit-bad"), 540);
+
+  monsterSlot.classList.add("cast-left");
+  setTimeout(() => monsterSlot.classList.remove("cast-left"), 240);
+
+  const proj = document.createElement("div");
+  proj.className = "wave-projectile wave-fly-left";
+  if (mediaState.monsterWave && allAssets.battle.monsterWave) {
+    proj.innerHTML = `<img src="${allAssets.battle.monsterWave}?t=${Date.now()}" alt="runner_wave">`;
+  } else {
+    proj.innerHTML = `<div class="wave-fallback-runner-bad"></div>`;
+  }
+  fxLayer.appendChild(proj);
+
+  setTimeout(() => {
+    proj.remove();
+    witchSlot.classList.remove("hurt-flash");
+    void witchSlot.offsetWidth;
+    witchSlot.classList.add("hurt-flash");
+
+    if (mediaState.witchHurt && wImg && wImg.style.display !== "none") {
+      clearTimeout(witchHurtTimer);
+      wImg.src = `${allAssets.battle.witchHurt}?t=${Date.now()}`;
+      witchHurtTimer = setTimeout(() => {
+        wImg.src = allAssets.battle.witchIdle;
+      }, 520);
+    }
+
+    const pop = document.createElement("div");
+    pop.className = "battle-pop-text";
+    pop.style.left = "28%";
+    pop.style.color = "#fb7185";
+    pop.textContent = `💥 失誤 -${scorePenalty}分`;
+    fxLayer.appendChild(pop);
+    setTimeout(() => pop.remove(), 880);
+  }, 320);
+}
+
+let standaloneFxTimer = null;
+function showStandaloneHeartFx(type) {
+  if (isEmbedded) return;
+  const el = document.getElementById("standaloneFxOverlay");
+  if (!el) return;
+  const isHeal = type === "heal";
+  const imgSrc = isHeal ? allAssets.shared.fxHeal : allAssets.shared.fxHeartLoss;
+  const ready = isHeal ? mediaState.fxHeal : mediaState.fxHeartLoss;
+  if (!ready || !imgSrc) return;
+
+  el.innerHTML = `<img src="${imgSrc}?t=${Date.now()}" alt="${isHeal ? "加心" : "扣心"}">`;
+  el.classList.add("show");
+  clearTimeout(standaloneFxTimer);
+  standaloneFxTimer = setTimeout(() => el.classList.remove("show"), 900);
+}
+
+const FALLBACK_LESSONS = [
+  {
+    "id": 1,
+    "theme": "一",
+    "chapter": "測試課次",
+    "section": "TEST",
+    "title": "雲端三跑道測試關卡",
+    "boss_name": "雲端幻影魔",
+    "stage2_arcade": {
+      "arcade_type": "runner",
+      "prompt": "衝破屬於正確要點的知識閘門，避開干擾陷阱！",
+      "good": [
+        "正確要點一",
+        "正確要點二",
+        "正確要點三",
+        "正確要點四",
+        "正確要點五",
+        "正確要點六"
+      ],
+      "bad": [
+        "干擾陷阱一",
+        "干擾陷阱二",
+        "干擾陷阱三",
+        "干擾陷阱四"
+      ]
+    },
+    "final_scroll": {
+      "universal_example": "請以實際載入之課次內容為準。",
+      "exam_warning": "注意題目關鍵詞與正確概念辨析。"
+    }
+  }
+];
+
+const GATE_STYLES = [
+  { bg1: "rgba(14, 116, 144, 0.84)", bg2: "rgba(15, 23, 42, 0.90)", border: "#38bdf8", glow: "rgba(56,189,248,0.55)" },
+  { bg1: "rgba(67, 56, 202, 0.84)",  bg2: "rgba(15, 23, 42, 0.90)", border: "#818cf8", glow: "rgba(129,140,248,0.55)" },
+  { bg1: "rgba(15, 118, 110, 0.84)", bg2: "rgba(15, 23, 42, 0.90)", border: "#2dd4bf", glow: "rgba(45,212,191,0.55)" }
+];
+
+const SPEED_CFG = { waveSpd: 0.29, railSpd: 0.95, gap: 0.42 };
+
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+let W = canvas.width = window.innerWidth;
+let H = canvas.height = window.innerHeight;
+window.addEventListener("resize", () => {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+});
+
+function drawRoundRect(c, x, y, w, h, r) {
+  const rad = Math.min(r, w / 2, h / 2);
+  c.beginPath();
+  c.moveTo(x + rad, y);
+  c.arcTo(x + w, y, x + w, y + h, rad);
+  c.arcTo(x + w, y + h, x, y + h, rad);
+  c.arcTo(x, y + h, x, y, rad);
+  c.arcTo(x, y, x + w, y, rad);
+  c.closePath();
+}
+
+const MAX_HEARTS = 10;
+const MAX_HP = 1800;
+let SCORE_BASE_GOOD = 240;
+let SCORE_ORB = 60;
+let SCORE_PENALTY_BAD = 380;
+
+function applyRunnerRules(rulesObj) {
+  const sc = (rulesObj && rulesObj.scoring) || {};
+  if (typeof sc.baseGateScore === "number") SCORE_BASE_GOOD = sc.baseGateScore;
+  if (typeof sc.orbScore === "number") SCORE_ORB = sc.orbScore;
+  if (typeof sc.wrongPenalty === "number") SCORE_PENALTY_BAD = sc.wrongPenalty;
+}
+
+if (window.GAME_RULES && window.GAME_RULES.scoring && window.GAME_RULES.scoring.runner) {
+  applyRunnerRules({ scoring: window.GAME_RULES.scoring.runner });
+}
+
+let lessons = [...FALLBACK_LESSONS];
+let currentLesson = lessons[0];
+let hearts = MAX_HEARTS;
+let bossHp = MAX_HP;
+let score = 0;
+let combo = 0;
+let maxCombo = 0;
+let orbsCollected = 0;
+let critHits = 0;
+let shieldCharge = 0;
+let hasShield = false;
+let isPaused = false;
+let confirmModalPausedSim = false;
+let pendingConfirmAction = null;
+let gameOver = false;
+let waveCounter = 0;
+let lastGoodLane = 1;
+let entityUidCounter = 1;
+
+let consecutiveLosses = 0;
+let consecutiveHits = 0;
+let isSlowMo = false;
+let dynamicSpeedMult = 1.0;
+
+let playerLane = 1;
+let playerLanePos = 1.0;
+let railScroll = 0;
+let bossBob = 0;
+let bossHurtFlash = 0;
+let bossAttackFlash = 0;
+let hitStopTimer = 0;
+let rageAnnounced = false;
+
+let cameraTiltDeg = 0;
+let cameraSurgeScale = 1.0;
+
+let waves = [];
+let orbs = [];
+let beams = [];
+let shockwaves = [];
+let afterimages = [];
+let particles = [];
+let floatingTexts = [];
+let speedLines = [];
+let stars = [];
+let clouds = [];
+let goodBag = [];
+let badBag = [];
+let nextWaveCooldown = 0.45;
+let toastTimer = null;
+
+function initScenery() {
+  stars = [];
+  for (let i = 0; i < 65; i++) {
+    stars.push({
+      x: Math.random(), y: Math.random() * 0.45,
+      r: 0.8 + Math.random() * 1.8,
+      twinkle: Math.random() * Math.PI * 2
+    });
+  }
+  clouds = [];
+  for (let i = 0; i < 16; i++) {
+    clouds.push({
+      side: i % 2 === 0 ? -1 : 1,
+      z: Math.random(),
+      size: 44 + Math.random() * 64,
+      offset: 0.55 + Math.random() * 0.75,
+      layerSpd: i % 3 === 0 ? 0.72 : 0.46
+    });
+  }
+  speedLines = [];
+  for (let i = 0; i < 42; i++) {
+    speedLines.push({
+      angle: (Math.random() - 0.5) * Math.PI * 2,
+      dist: 0.18 + Math.random() * 0.72,
+      len: 50 + Math.random() * 125,
+      speed: 1.55 + Math.random() * 1.85
+    });
+  }
+}
+
+function shuffle(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function drawGoodsFromBag(n) {
+  const pool = currentLesson.stage2_arcade?.good || ["正確要點"];
+  const picked = [];
+  let guard = 0;
+  while (picked.length < n && guard < 30) {
+    if (goodBag.length === 0) goodBag = shuffle(pool);
+    const c = goodBag.pop();
+    if (!picked.includes(c) || pool.length < n) picked.push(c);
+    guard++;
+  }
+  return picked;
+}
+
+function drawBadsFromBag(n) {
+  const pool = currentLesson.stage2_arcade?.bad || ["干擾陷阱甲", "干擾陷阱乙"];
+  const picked = [];
+  let guard = 0;
+  while (picked.length < n && guard < 30) {
+    if (badBag.length === 0) badBag = shuffle(pool);
+    const c = badBag.pop();
+    if (!picked.includes(c) || pool.length < n) picked.push(c);
+    guard++;
+  }
+  return picked;
+}
+
+function updateHeartsDisplay() {
+  const el = document.getElementById("heartsDisplay");
+  if (!el) return;
+  if (mediaState.heartFull && mediaState.heartEmpty) {
+    let html = "";
+    for (let i = 0; i < MAX_HEARTS; i++) {
+      const src = i < hearts ? allAssets.shared.heartFull : allAssets.shared.heartEmpty;
+      html += `<img class="heart-icon-img" src="${src}" alt="${i < hearts ? "滿心" : "空心"}">`;
+    }
+    el.innerHTML = html;
+  } else {
+    el.textContent = "❤️".repeat(Math.max(0, hearts)) + "🖤".repeat(Math.max(0, MAX_HEARTS - hearts));
+  }
+}
+
+function updateScoreBarUI() {
+  const maxBar = 12000;
+  const pct = Math.min(100, Math.max(0, (score / maxBar) * 100));
+  const fillEl = document.getElementById("scoreBarFill");
+  const lblEl = document.getElementById("scoreLabelText");
+  if (fillEl) fillEl.style.width = `${pct}%`;
+  if (lblEl) lblEl.textContent = `得分：${score.toLocaleString()}`;
+
+  const bEarned = score >= 8200;
+  const sEarned = score >= 10200;
+  const gEarned = score >= 12000;
+
+  const bNode = document.getElementById("trophyBronze");
+  const sNode = document.getElementById("trophySilver");
+  const gNode = document.getElementById("trophyGold");
+  if (bNode) bNode.classList.toggle("earned", bEarned);
+  if (sNode) sNode.classList.toggle("earned", sEarned);
+  if (gNode) gNode.classList.toggle("earned", gEarned);
+
+  const statusEl = document.getElementById("trophyStatusText");
+  if (statusEl) {
+    if (gEarned) statusEl.textContent = "已解鎖 🥇 金盃";
+    else if (sEarned) statusEl.textContent = "已解鎖 🥈 銀盃";
+    else if (bEarned) statusEl.textContent = "已解鎖 🥉 銅盃";
+    else statusEl.textContent = "目標 🥉 8200 | 🥈 10200 | 🥇 12000";
+  }
+}
+
+function syncBgMotionState() {
+  const bgLayer = document.getElementById("pageBgLayer");
+  if (!bgLayer) return;
+  bgLayer.classList.toggle("fever-zoom", combo >= 3);
+}
+
+function renderComboBadge(animate = false) {
+  const cb = document.getElementById("comboBadge");
+  if (!cb) return;
+
+  cb.classList.remove("combo-tier-sm", "combo-tier-md", "combo-tier-lg");
+
+  if (combo <= 0) {
+    cb.classList.remove("has-combo-gif", "fever", "combo-pop-anim");
+    cb.textContent = "COMBO 0";
+    syncBgMotionState();
+    return;
+  }
+
+  const tierClass = combo >= 7 ? "combo-tier-lg" : (combo >= 4 ? "combo-tier-md" : "combo-tier-sm");
+  cb.classList.add(tierClass);
+
+  const gifKey = combo > 9 ? "brilliant" : String(combo);
+  const gifSrc = allAssets.shared.comboGifs && allAssets.shared.comboGifs[gifKey];
+
+  if (gifSrc && mediaState.comboGifs[gifKey]) {
+    cb.classList.remove("fever");
+    cb.classList.add("has-combo-gif");
+    const altTxt = combo > 9 ? `BRILLIANT x${combo}` : `COMBO x${combo}`;
+    cb.innerHTML = `<img class="combo-gif-img" src="${gifSrc}?c=${combo}" alt="${altTxt}">`;
+  } else {
+    cb.classList.remove("has-combo-gif");
+    if (combo > 9) {
+      cb.textContent = `✨ BRILLIANT x${combo}`;
+      cb.classList.add("fever");
+    } else if (combo >= 3) {
+      cb.textContent = `🔥 連擊 x${combo}`;
+      cb.classList.add("fever");
+    } else {
+      cb.textContent = `COMBO x${combo}`;
+      cb.classList.remove("fever");
+    }
+  }
+
+  if (animate) {
+    cb.classList.remove("combo-pop-anim");
+    void cb.offsetWidth;
+    cb.classList.add("combo-pop-anim");
+  }
+  syncBgMotionState();
+}
+
+function populateSelect() {
+  const sel = document.getElementById("lessonSelect");
+  if (!sel) return;
+  sel.innerHTML = "";
+  lessons.forEach((l, idx) => {
+    if (!l || !l.stage2_arcade) return;
+    const opt = document.createElement("option");
+    opt.value = idx;
+    opt.textContent = `${l.section || ("第" + l.id + "課")} ${l.title}`;
+    sel.appendChild(opt);
+  });
+}
+
+function selectLesson(idx) {
+  currentLesson = lessons[idx] || lessons[0];
+  restartCurrent(false, false);
+}
+
+function syncIntroModalContent() {
+  const introTitle = document.getElementById("introTitle");
+  const introSub = document.getElementById("introSubtitle");
+  const sec = currentLesson.section || (`第${currentLesson.id || 2}課`);
+  const title = currentLesson.title || "雲端三跑道對決";
+  const boss = currentLesson.boss_name || "雲端幻影魔";
+  if (introTitle) introTitle.textContent = `🚄 ${sec} ${title}`;
+  if (introSub) {
+    introSub.textContent = `迎戰魔王【${boss}】（${MAX_HP} HP）：衝破正確知識閘門，閃避干擾陷阱與雷擊封鎖！`;
+  }
+}
+
+function dismissStartModal() {
+  document.getElementById("startModal").style.display = "none";
+  confirmModalPausedSim = false;
+  isPaused = false;
+  unlockStandaloneAudio();
+}
+
+function requestRestartConfirm(witchType = "replay") {
+  if (isEmbedded) {
+    restartCurrent(false, false);
+    return;
+  }
+  openCustomConfirm({
+    title: witchType === "practiceEnd" ? "再戰一局？" : "重新開始本關？",
+    message: witchType === "practiceEnd"
+      ? "確定要重置本關進度與計分，再挑戰一次高鐵雲端三跑道對決嗎？"
+      : "確定要放棄目前飛行進度並重新開始本關嗎？",
+    witchType: witchType === "practiceEnd" ? "practiceEnd" : "replay",
+    okText: "確定重玩",
+    cancelText: "繼續衝刺",
+    onConfirm: () => restartCurrent(false, false)
+  });
+}
+
+function restartCurrent(keepEndBgm = false, showIntro = !isEmbedded) {
+  closeCustomConfirm(true);
+  if (!keepEndBgm) stopStandaloneEndBgm();
+  if (!currentLesson || !currentLesson.stage2_arcade || !Array.isArray(currentLesson.stage2_arcade.good)) {
+    currentLesson = FALLBACK_LESSONS[0];
+  }
+
+  hearts = MAX_HEARTS;
+  bossHp = MAX_HP;
+  score = 0;
+  combo = 0;
+  maxCombo = 0;
+  orbsCollected = 0;
+  critHits = 0;
+  shieldCharge = 0;
+  hasShield = false;
+  consecutiveLosses = 0;
+  consecutiveHits = 0;
+  isSlowMo = false;
+  dynamicSpeedMult = 1.0;
+  waveCounter = 0;
+  rageAnnounced = false;
+  playerLane = 1;
+  playerLanePos = 1;
+  cameraTiltDeg = 0;
+  cameraSurgeScale = 1.0;
+  confirmModalPausedSim = false;
+  gameOver = false;
+  waves = [];
+  orbs = [];
+  beams = [];
+  shockwaves = [];
+  afterimages = [];
+  particles = [];
+  floatingTexts = [];
+  goodBag = [];
+  badBag = [];
+  nextWaveCooldown = 0.45;
+  bossHurtFlash = 0;
+  bossAttackFlash = 0;
+  hitStopTimer = 0;
+  clearOrbGifLayer();
+  document.getElementById("endModal").style.display = "none";
+  document.getElementById("warningBanner").style.display = "none";
+  document.getElementById("promptText").textContent = currentLesson.stage2_arcade?.prompt || "衝破正確知識閘門！";
+  syncIntroModalContent();
+  updateHud(false);
+
+  if (showIntro && !isEmbedded) {
+    isPaused = true;
+    document.getElementById("startModal").style.display = "flex";
+  } else {
+    isPaused = false;
+    document.getElementById("startModal").style.display = "none";
+    if (!isEmbedded && !isAudioMuted && bgmVolume > 0 && standaloneBgmAudio && standaloneBgmAudio.paused) {
+      standaloneBgmAudio.play().catch(() => {});
+    }
+  }
+}
+
+function updateHud(animateCombo = false) {
+  updateHeartsDisplay();
+  updateScoreBarUI();
+
+  const bossTitle = currentLesson.boss_name || "雲端幻影魔";
+  document.getElementById("battleBossName").textContent = `🛸 ${bossTitle}`;
+  document.getElementById("battleHpText").textContent = `${Math.max(0, bossHp)} / ${MAX_HP} HP`;
+  document.getElementById("battleHpFill").style.width = `${Math.max(0, (bossHp / MAX_HP) * 100)}%`;
+
+  const isRage = bossHp <= MAX_HP * 0.5 && bossHp > 0;
+  document.getElementById("rpgBattleBox").classList.toggle("rage", isRage);
+
+  renderComboBadge(animateCombo);
+
+  const sb = document.getElementById("shieldBadge");
+  if (hasShield) {
+    sb.textContent = "🛡️ 護盾啟動";
+    sb.className = "pill-badge shield-ready";
+  } else {
+    sb.textContent = "⚡ 充能 " + "●".repeat(shieldCharge) + "○".repeat(3 - shieldCharge);
+    sb.className = "pill-badge";
+  }
+
+  const smb = document.getElementById("slowmoBadge");
+  if (isSlowMo) {
+    smb.style.display = "inline-flex";
+    smb.textContent = `🐢 減速 -30%（${consecutiveHits}/2）`;
+  } else {
+    smb.style.display = "none";
+  }
+}
+
+function showToast(msg, type) {
+  const el = document.getElementById("feedbackToast");
+  if (!el) return;
+  el.textContent = msg;
+  el.className = `show ${type}`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = ""; }, 1850);
+}
+
+function spawnOrbBetweenWaves() {
+  const candidateLanes = [0, 1, 2].filter(l => l !== lastGoodLane);
+  const lane = candidateLanes[Math.floor(Math.random() * candidateLanes.length)];
+  const isHeal = hearts < MAX_HEARTS && Math.random() < 0.30;
+  orbs.push({
+    uid: entityUidCounter++,
+    lane,
+    z: 0.0,
+    kind: isHeal ? "heal" : "charge",
+    collected: false,
+    spin: 0
+  });
+}
+
+function spawnWave() {
+  waveCounter++;
+  const isRage = bossHp <= MAX_HP * 0.5 && bossHp > 0;
+  const isMidThreat = bossHp <= MAX_HP * 0.7 && bossHp > 0;
+  const lockChance = isRage ? 0.65 : (isMidThreat ? 0.28 : 0);
+  const triggerRageLock = Math.random() < lockChance;
+  const isDoubleGood = triggerRageLock || (Math.random() < 0.42);
+
+  const shuffledStyles = shuffle(GATE_STYLES);
+  const items = [];
+  let lockedLane = -1;
+  let safeGoodTexts = [];
+
+  if (isDoubleGood) {
+    const [g1, g2] = drawGoodsFromBag(2);
+    const [b1] = drawBadsFromBag(1);
+    const trapLane = Math.floor(Math.random() * 3);
+    const goodLanes = [0, 1, 2].filter(l => l !== trapLane);
+
+    if (triggerRageLock && goodLanes.length > 0) {
+      lockedLane = goodLanes.includes(playerLane)
+        ? playerLane
+        : goodLanes[Math.floor(Math.random() * goodLanes.length)];
+      bossAttackFlash = 0.5;
+      playSfxChain(["lock", "wrong"], 0.72);
+    }
+
+    let critLane = -1;
+    if (!triggerRageLock) {
+      const farGoodLanes = goodLanes.filter(l => l !== playerLane);
+      if (Math.random() < 0.75) {
+        critLane = farGoodLanes.length > 0
+          ? farGoodLanes[Math.floor(Math.random() * farGoodLanes.length)]
+          : goodLanes[0];
+      } else {
+        critLane = trapLane;
+      }
+    }
+
+    let gIdx = 0;
+    const goods = [g1, g2];
+    for (let lane = 0; lane < 3; lane++) {
+      const isGood = lane !== trapLane;
+      const text = isGood ? goods[gIdx++] : b1;
+      const isCrit = lane === critLane;
+      const isLocked = lane === lockedLane;
+      if (isGood && !isLocked) safeGoodTexts.push(text);
+      items.push({
+        uid: entityUidCounter++,
+        lane, text, isGood, isCrit, isLocked,
+        style: shuffledStyles[lane],
+        shattered: false
+      });
+    }
+    const availableLanes = [0, 1, 2].filter(l => l !== lockedLane && l !== trapLane);
+    lastGoodLane = availableLanes[0] ?? goodLanes[0];
+  } else {
+    const [g1] = drawGoodsFromBag(1);
+    const [b1, b2] = drawBadsFromBag(2);
+    const goodLane = Math.floor(Math.random() * 3);
+    let bIdx = 0;
+    const bads = [b1, b2];
+    safeGoodTexts.push(g1);
+    for (let lane = 0; lane < 3; lane++) {
+      const isGood = lane === goodLane;
+      items.push({
+        uid: entityUidCounter++,
+        lane,
+        text: isGood ? g1 : bads[bIdx++],
+        isGood,
+        isCrit: false,
+        isLocked: false,
+        style: shuffledStyles[lane],
+        shattered: false
+      });
+    }
+    lastGoodLane = goodLane;
+  }
+
+  waves.push({
+    z: 0.0,
+    gates: items,
+    lockedLane,
+    orbSpawned: false,
+    safeGoodHint: safeGoodTexts.join(" / "),
+    resolved: false
+  });
+}
+
+function getTrackMetrics() {
+  const horizonY = Math.max(226, H * 0.32);
+  const playerY = H * 0.83;
+  const topW = Math.min(W * 0.38, 380);
+  const botW = Math.min(W * 0.90, 960);
+  return { horizonY, playerY, topW, botW };
+}
+
+function projectLane(laneFloat, z) {
+  const { horizonY, playerY, topW, botW } = getTrackMetrics();
+  const t = Math.pow(Math.max(0, z), 1.30);
+  const y = horizonY + (playerY - horizonY) * t;
+  const trackW = topW + (botW - topW) * t;
+  const laneW = trackW / 3;
+  const x = W / 2 + (laneFloat - 1) * laneW;
+  return { x, y, laneW, trackW, t };
+}
+
+function spawnBurst(x, y, color, count = 20) {
+  for (let i = 0; i < count; i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const spd = 100 + Math.random() * 260;
+    particles.push({
+      x, y,
+      vx: Math.cos(ang) * spd,
+      vy: Math.sin(ang) * spd,
+      life: 0.52,
+      maxLife: 0.52,
+      r: 3 + Math.random() * 4.5,
+      color
+    });
+  }
+}
+
+function spawnShockwave(x, y, color, maxR = 120) {
+  shockwaves.push({ x, y, r: 12, maxR, color, life: 0.38, maxLife: 0.38 });
+}
+
+function applyPlayerDamage(pPos, reasonToast, floatText) {
+  combo = 0;
+  bossAttackFlash = 0.45;
+
+  if (hasShield) {
+    hasShield = false;
+    shieldCharge = 0;
+    updateHud(false);
+    playSfxChain(["shield", "correct"], 0.8);
+    spawnBurst(pPos.x, pPos.y - 25, "#22d3ee", 28);
+    spawnShockwave(pPos.x, pPos.y - 20, "#22d3ee", 130);
+    showToast(`🛡️ 魔導護盾格擋成功！${reasonToast}`, "shield");
+    floatingTexts.push({ x: pPos.x, y: pPos.y - 80, text: "🛡️ 護盾格擋！", color: "#67e8f9", life: 1.15 });
+    return;
+  }
+
+  consecutiveHits = 0;
+  consecutiveLosses++;
+  let slowMoNow = false;
+  if (consecutiveLosses >= 2 && !isSlowMo) {
+    isSlowMo = true;
+    dynamicSpeedMult = 0.7;
+    slowMoNow = true;
+  }
+
+  const heartsLost = 1;
+  hearts = Math.max(0, hearts - heartsLost);
+  score = Math.max(0, score - SCORE_PENALTY_BAD);
+  updateHud(false);
+
+  playSfx("wrong", 0.78);
+  if (!isEmbedded) {
+    setTimeout(() => playSfx("heartLoss", 0.7), 90);
+    showStandaloneHeartFx("loss");
+  }
+  if (slowMoNow) {
+    setTimeout(() => playSfx("slowmo", 0.72), 200);
+  }
+
+  triggerMonsterAttack(SCORE_PENALTY_BAD);
+  spawnBurst(pPos.x, pPos.y - 30, "#fb7185", 26);
+  document.body.classList.remove("shake");
+  void document.body.offsetWidth;
+  document.body.classList.add("shake");
+
+  showToast(
+    slowMoNow ? `🐢 連扣兩血自動減速 30%！${reasonToast}` : `${reasonToast}（-${SCORE_PENALTY_BAD}分）`,
+    "bad"
+  );
+  floatingTexts.push({ x: pPos.x, y: pPos.y - 78, text: `${floatText.replace(" -1❤️", "")} -${SCORE_PENALTY_BAD}`, color: "#ff6b81", life: 1.2 });
+  if (isEmbedded) {
+    window.parent.postMessage({
+      type: "LOSE_HEART",
+      heartsLost,
+      scorePenalty: SCORE_PENALTY_BAD,
+      eventId: `runner:${waveCounter}:${playerLane}:${Date.now()}`
+    }, "*");
+  }
+
+  if (hearts <= 0) finishDefeat();
+}
+
+function resolveWave(wave) {
+  wave.resolved = true;
+  const hitGate = wave.gates[playerLane];
+  const { horizonY } = getTrackMetrics();
+  const pPos = projectLane(playerLane, 0.90);
+
+  if (wave.lockedLane !== -1) {
+    const lockPos = projectLane(wave.lockedLane, 0.90);
+    beams.push({
+      fromX: W / 2, fromY: horizonY - 22,
+      toX: lockPos.x, toY: lockPos.y - 10,
+      progress: 0, color: "#ff2e63", damage: 0, isFever: true, type: "boss"
+    });
+    spawnBurst(lockPos.x, lockPos.y - 10, "#ff2e63", 20);
+  }
+
+  if (hitGate.isLocked) {
+    hitGate.shattered = true;
+    applyPlayerDamage(
+      pPos,
+      `⚡ 遭魔王雷擊鎖定！｜ ✅ 安全正解：${wave.safeGoodHint}`,
+      "⚡ 雷擊命中 -1❤️"
+    );
+    return;
+  }
+
+  if (hitGate.isGood) {
+    hitGate.shattered = true;
+    combo++;
+    if (combo > maxCombo) maxCombo = combo;
+    const isFever = combo >= 3;
+
+    consecutiveLosses = 0;
+    let recoveredSpeed = false;
+    if (isSlowMo) {
+      consecutiveHits++;
+      if (consecutiveHits >= 2) {
+        isSlowMo = false;
+        dynamicSpeedMult = 1.0;
+        consecutiveHits = 0;
+        recoveredSpeed = true;
+      }
+    }
+
+    let dmg = isFever ? 150 : 100;
+    let pts = SCORE_BASE_GOOD + Math.min(combo, 8) * 20;
+    if (hitGate.isCrit) {
+      dmg = isFever ? 260 : 200;
+      pts *= 2;
+      critHits++;
+    }
+
+    score += pts;
+    cameraSurgeScale = hitGate.isCrit ? 1.035 : 1.02;
+    updateHud(true);
+
+    hitStopTimer = hitGate.isCrit ? 0.062 : 0.040;
+    const beamColor = hitGate.isCrit ? "#facc15" : (isFever ? "#fb923c" : "#38bdf8");
+    if (hitGate.isCrit || combo >= 2) {
+      playSfxChain(["combo", "correct"], 0.78);
+    } else {
+      playSfx("correct", 0.75);
+    }
+
+    spawnBurst(pPos.x, pPos.y - 35, beamColor, hitGate.isCrit ? 32 : 22);
+    spawnShockwave(pPos.x, pPos.y - 35, beamColor, hitGate.isCrit ? 150 : 100);
+
+    triggerWitchAttack(dmg, hitGate.isCrit || isFever, hitGate.isCrit ? `👑 2x -${dmg}` : `⚡ -${dmg}`);
+
+    if (recoveredSpeed) {
+      showToast(`⚡ 連破兩門恢復常速！衝破正解：${hitGate.text}（+${pts}分）`, "good");
+    } else if (hitGate.isCrit) {
+      showToast(`👑 2x 暴擊命中：${hitGate.text}（-${dmg} HP｜+${pts}分）`, "crit");
+    } else {
+      showToast(`✅ 衝破正解：${hitGate.text}（+${pts}分）${isFever ? " 🔥" : ""}`, "good");
+    }
+
+    beams.push({
+      fromX: pPos.x, fromY: pPos.y - 30,
+      toX: W / 2, toY: horizonY - 26,
+      progress: 0,
+      color: beamColor,
+      damage: dmg,
+      scoreDelta: pts,
+      isFever: isFever || hitGate.isCrit,
+      isCrit: hitGate.isCrit,
+      type: "player"
+    });
+  } else {
+    hitGate.shattered = true;
+    beams.push({
+      fromX: W / 2, fromY: horizonY - 20,
+      toX: pPos.x, toY: pPos.y - 20,
+      progress: 0, color: "#ff4757", damage: 0, type: "boss"
+    });
+    applyPlayerDamage(
+      pPos,
+      `❌ 陷阱：${hitGate.text} ｜ ✅ 正解：${wave.safeGoodHint}`,
+      hitGate.isCrit ? "💀 2x 陷阱誘餌 -1❤️" : "❌ 誤撞陷阱 -1❤️"
+    );
+  }
+}
+
+function collectOrb(orb) {
+  orb.collected = true;
+  orbsCollected++;
+  const pPos = projectLane(orb.lane, 0.92);
+  const { horizonY } = getTrackMetrics();
+
+  if (orb.kind === "heal") {
+    hearts = Math.min(MAX_HEARTS, hearts + 1);
+    score += SCORE_ORB;
+    playSfxChain(["heal", "correct"], 0.78);
+    if (!isEmbedded) showStandaloneHeartFx("heal");
+    spawnBurst(pPos.x, pPos.y - 26, "#f472b6", 20);
+    spawnShockwave(pPos.x, pPos.y - 26, "#f472b6", 85);
+    floatingTexts.push({ x: pPos.x, y: pPos.y - 68, text: `💖 生命 +1 (+${SCORE_ORB})`, color: "#f9a8d4", life: 1.0 });
+    updateHud(false);
+  } else {
+    playSfxChain(["shield", "correct"], 0.72);
+    spawnBurst(pPos.x, pPos.y - 26, "#22d3ee", 18);
+    if (hasShield) {
+      const extraPts = 100;
+      score += extraPts;
+      floatingTexts.push({ x: pPos.x, y: pPos.y - 68, text: `⚡ 滿盾追擊 -60HP (+${extraPts})`, color: "#67e8f9", life: 0.95 });
+      triggerWitchAttack(60, false, "⚡ 追擊 -60");
+      beams.push({
+        fromX: pPos.x, fromY: pPos.y - 26,
+        toX: W / 2, toY: horizonY - 26,
+        progress: 0, color: "#22d3ee", damage: 60, scoreDelta: extraPts, isFever: false, type: "player"
+      });
+      updateHud(false);
+    } else {
+      score += SCORE_ORB;
+      shieldCharge++;
+      if (shieldCharge >= 3) {
+        hasShield = true;
+        shieldCharge = 3;
+        spawnShockwave(pPos.x, pPos.y - 20, "#22d3ee", 140);
+        showToast("🛡️ 集滿 3 顆充能球！無敵魔導護盾啟動！", "shield");
+        floatingTexts.push({ x: pPos.x, y: pPos.y - 75, text: "🛡️ 護盾啟動！", color: "#67e8f9", life: 1.2 });
+      } else {
+        floatingTexts.push({ x: pPos.x, y: pPos.y - 68, text: `⚡ 充能 ${shieldCharge}/3 (+${SCORE_ORB})`, color: "#7dd3fc", life: 0.9 });
+      }
+      updateHud(false);
+    }
+  }
+}
+
+function showEndBanner(isWin) {
+  const wrap = document.getElementById("endBannerWrap");
+  if (!wrap) return;
+  const ready = isWin ? mediaState.bannerVictory : mediaState.bannerDefeat;
+  const src = isWin ? allAssets.shared.bannerVictory : allAssets.shared.bannerDefeat;
+  if (ready && src) {
+    wrap.innerHTML = `<img src="${src}" alt="${isWin ? "通關成功" : "通關失敗"}">`;
+    wrap.style.display = "flex";
+  } else {
+    wrap.innerHTML = "";
+    wrap.style.display = "none";
+  }
+}
+
+function finishVictory() {
+  gameOver = true;
+  isPaused = true;
+  confirmModalPausedSim = false;
+  clearOrbGifLayer();
+  document.getElementById("warningBanner").style.display = "none";
+  if (isEmbedded) {
+    window.parent.postMessage({
+      type: "STAGE_CLEAR",
+      stage: 2,
+      mode: "runner",
+      lessonId: currentLesson.id,
+      score,
+      maxCombo,
+      orbsCollected,
+      critHits
+    }, "*");
+    return;
+  }
+  playStandaloneEndBgm("victory", "victory");
+  showEndBanner(true);
+  const scroll = currentLesson.final_scroll || {};
+  document.getElementById("endTitle").textContent = "🎉 高鐵超頻破陣・雲端魔王擊破！";
+  document.getElementById("endDesc").textContent = `你成功突破半血狂暴封鎖，擊碎《${currentLesson.title}》雲端魔王！`;
+  document.getElementById("statScore").textContent = score;
+  document.getElementById("statCombo").textContent = maxCombo;
+  document.getElementById("statOrbs").textContent = orbsCollected;
+  document.getElementById("statCrits").textContent = critHits;
+  document.getElementById("scrollSummary").innerHTML =
+    `<strong>📜 考場萬用金句：</strong>${scroll.universal_example || ""}<br><br>` +
+    `<strong>⚠️ 防失分警告：</strong>${scroll.exam_warning || ""}`;
+  document.getElementById("endModal").style.display = "flex";
+}
+
+function finishDefeat() {
+  gameOver = true;
+  isPaused = true;
+  confirmModalPausedSim = false;
+  clearOrbGifLayer();
+  document.getElementById("warningBanner").style.display = "none";
+  if (isEmbedded) {
+    window.parent.postMessage({ type: "GAME_OVER", score }, "*");
+    return;
+  }
+  playStandaloneEndBgm("defeat", "defeat");
+  showEndBanner(false);
+  document.getElementById("endTitle").textContent = "💔 雲端軌跡受阻・挑戰失敗";
+  document.getElementById("endDesc").textContent = "記得多吃軌道上的 ⚡ 充能球開啟無敵護盾，並留意 2x 門裡可能藏著陷阱喔！";
+  document.getElementById("statScore").textContent = score;
+  document.getElementById("statCombo").textContent = maxCombo;
+  document.getElementById("statOrbs").textContent = orbsCollected;
+  document.getElementById("statCrits").textContent = critHits;
+  document.getElementById("scrollSummary").innerHTML =
+    `<strong>💡 過關秘訣：</strong>吃滿 3 顆充能球就能多擋一次傷害；半血後遇紅色雷擊線要立刻閃避！`;
+  document.getElementById("endModal").style.display = "flex";
+}
+
+function openStandaloneRecords() {
+  isPaused = true;
+  const body = document.getElementById("standaloneRecordsBody");
+  let coins = 0;
+  let career = 0;
+  let recordExtraHtml = "";
+  try {
+    const w = JSON.parse(localStorage.getItem("dse_csd_wallet") || "{}");
+    coins = w.coins || 0;
+    career = parseInt(localStorage.getItem("dse_csd_total_score") || "0", 10) || 0;
+    const keys = ["dse_csd_records", "dse_csd_progress", "csd_rpg_records"];
+    for (const k of keys) {
+      const raw = localStorage.getItem(k);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          recordExtraHtml = `<div>📌 已儲存戰績筆數：<strong>${parsed.length}</strong> 筆</div>`;
+          break;
+        } else if (parsed && typeof parsed === "object" && Object.keys(parsed).length > 0) {
+          recordExtraHtml = `<div>📌 進度紀錄項目：<strong>${Object.keys(parsed).length}</strong> 項</div>`;
+          break;
+        }
+      }
+    }
+  } catch (e) {}
+  body.innerHTML = `
+    <div>🪙 累積魔導金幣：<strong>${coins}</strong> 枚</div>
+    <div>⭐ 歷史累計總積分：<strong>${career.toLocaleString()}</strong> 分</div>
+    <div>🚄 本局目前得分：<strong>${score.toLocaleString()}</strong> 分（最高連擊 ${maxCombo}）</div>
+    ${recordExtraHtml}
+    <div style="margin-top:8px; color:#94a3b8; font-size:12.5px;">提示：由主控大廳（index.html）進入四關連戰可累計獎盃與轉動幸運輪盤！</div>
+  `;
+  document.getElementById("recordsModal").style.display = "flex";
+}
+
+function closeStandaloneRecords() {
+  document.getElementById("recordsModal").style.display = "none";
+  if (!gameOver && !hasOtherBlockingModalOpen()) {
+    isPaused = false;
+  }
+}
+
+function goStandaloneHome() {
+  if (isEmbedded) {
+    window.parent.postMessage({ type: "GO_HOME" }, "*");
+    return;
+  }
+  openCustomConfirm({
+    title: "返回主選單首頁",
+    message: "確定要離開目前關卡並返回主選單首頁嗎？",
+    witchType: "home",
+    okText: "返回首頁",
+    cancelText: "留在關卡",
+    onConfirm: () => {
+      stopStandaloneEndBgm();
+      if (standaloneBgmAudio) { try { standaloneBgmAudio.pause(); } catch (e) {} }
+      window.location.href = "./index.html";
+    }
+  });
+}
+
+function drawWorld() {
+  const { horizonY, topW, botW } = getTrackMetrics();
+  const isFever = combo >= 3;
+
+  if (!isEmbedded) {
+    for (const s of stars) {
+      const alpha = 0.25 + 0.45 * Math.sin(s.twinkle);
+      ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+      ctx.beginPath();
+      ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  for (const cl of clouds) {
+    const t = Math.pow(cl.z, 1.38);
+    const y = horizonY + (H - horizonY) * t;
+    const trackHalf = (topW + (botW - topW) * t) / 2;
+    const x = W / 2 + cl.side * (trackHalf + cl.size * (0.48 + t * 2.35) * cl.offset);
+    const r = cl.size * (0.30 + t * 1.25);
+    ctx.fillStyle = `rgba(255, 255, 255, ${0.14 + t * 0.22})`;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.arc(x + r * 0.72, y + r * 0.2, r * 0.74, 0, Math.PI * 2);
+    ctx.arc(x - r * 0.68, y + r * 0.25, r * 0.70, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const topL = W / 2 - topW / 2;
+  const botL = W / 2 - botW / 2;
+
+  let activeLockedLane = -1;
+  for (const w of waves) {
+    if (!w.resolved && w.lockedLane !== -1) {
+      activeLockedLane = w.lockedLane;
+      break;
+    }
+  }
+  const warnEl = document.getElementById("warningBanner");
+  if (activeLockedLane !== -1 && !gameOver) {
+    warnEl.style.display = "block";
+    const pulse = 0.18 + 0.16 * Math.abs(Math.sin(bossBob * 5));
+    const lTopL = topL + (topW / 3) * activeLockedLane;
+    const lTopR = lTopL + topW / 3;
+    const lBotL = botL + (botW / 3) * activeLockedLane;
+    const lBotR = lBotL + botW / 3;
+
+    ctx.beginPath();
+    ctx.moveTo(lTopL, horizonY);
+    ctx.lineTo(lTopR, horizonY);
+    ctx.lineTo(lBotR, H);
+    ctx.lineTo(lBotL, H);
+    ctx.closePath();
+    ctx.fillStyle = `rgba(244, 63, 94, ${pulse})`;
+    ctx.fill();
+
+    ctx.save();
+    ctx.setLineDash([12, 8]);
+    ctx.strokeStyle = "rgba(255, 46, 99, 0.75)";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.restore();
+  } else {
+    warnEl.style.display = "none";
+  }
+
+  const glow = ctx.createRadialGradient(W / 2, horizonY, 10, W / 2, horizonY, topW * 0.9);
+  glow.addColorStop(0, isFever ? "rgba(250, 204, 21, 0.34)" : "rgba(255, 255, 255, 0.26)");
+  glow.addColorStop(1, "rgba(255, 255, 255, 0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(W / 2 - topW, horizonY - 90, topW * 2, 130);
+}
+
+function drawAmbientSpeedLines(dt) {
+  const isFever = combo >= 3;
+  const cx = W / 2, cy = H * 0.36;
+  const maxDim = Math.hypot(W, H) * 0.72;
+  const spdMult = isFever ? 1.55 : 1.05;
+
+  ctx.save();
+  ctx.globalCompositeOperation = "screen";
+  for (const sl of speedLines) {
+    if (!isPaused) {
+      sl.dist += dt * sl.speed * spdMult;
+      if (sl.dist > 1.15) {
+        sl.dist = 0.18 + Math.random() * 0.24;
+        sl.angle = (Math.random() - 0.5) * Math.PI * 2;
+      }
+    }
+    const r1 = sl.dist * maxDim;
+    const r2 = r1 + sl.len * sl.dist * (isFever ? 1.2 : 0.95);
+    const x1 = cx + Math.cos(sl.angle) * r1;
+    const y1 = cy + Math.sin(sl.angle) * r1;
+    const x2 = cx + Math.cos(sl.angle) * r2;
+    const y2 = cy + Math.sin(sl.angle) * r2;
+
+    const alpha = Math.min(isFever ? 0.50 : 0.28, sl.dist * (isFever ? 0.56 : 0.32));
+    ctx.strokeStyle = isFever
+      ? `rgba(254, 240, 138, ${alpha})`
+      : `rgba(255, 255, 255, ${alpha})`;
+    ctx.lineWidth = (isFever ? 1.8 : 1.3) + sl.dist * (isFever ? 2.6 : 1.5);
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawBoss() {
+  const { horizonY } = getTrackMetrics();
+  const isRage = bossHp <= MAX_HP * 0.5 && bossHp > 0;
+  const bx = W / 2 + (bossHurtFlash > 0 && !isPaused ? (Math.random() - 0.5) * 16 : 0);
+  const by = horizonY - 12 + Math.sin(bossBob) * 7;
+
+  if (mediaState.sceneBoss) {
+    const sbImg = document.getElementById("sceneBossGif");
+    sbImg.style.left = bx + "px";
+    sbImg.style.top = by + "px";
+    sbImg.style.width = "178px";
+    sbImg.style.height = "178px";
+    sbImg.style.filter = bossHurtFlash > 0
+      ? "brightness(2.2) drop-shadow(0 0 22px #fde047)"
+      : (isRage ? "drop-shadow(0 0 22px #f43f5e)" : "drop-shadow(0 10px 20px rgba(0,0,0,0.62))");
+    return;
+  }
+
+  ctx.save();
+  ctx.translate(bx, by);
+  ctx.strokeStyle = bossAttackFlash > 0 ? "#ff2e63" : (isRage ? "#f97316" : (bossHurtFlash > 0 ? "#fde047" : "#38bdf8"));
+  ctx.lineWidth = isRage ? 5 : 4;
+  ctx.beginPath();
+  ctx.ellipse(0, 6, 86, 26, Math.sin(bossBob * (isRage ? 1.1 : 0.5)) * 0.2, 0, Math.PI * 2);
+  ctx.stroke();
+
+  const bodyGrad = ctx.createRadialGradient(-12, -14, 8, 0, 0, 64);
+  if (bossHurtFlash > 0) {
+    bodyGrad.addColorStop(0, "#ffffff");
+    bodyGrad.addColorStop(1, "#f59e0b");
+  } else if (bossAttackFlash > 0 || isRage) {
+    bodyGrad.addColorStop(0, "#fb7185");
+    bodyGrad.addColorStop(1, "#4c0519");
+  } else {
+    bodyGrad.addColorStop(0, "#4f46e5");
+    bodyGrad.addColorStop(1, "#1e1b4b");
+  }
+  ctx.fillStyle = bodyGrad;
+  ctx.shadowColor = isRage ? "#f43f5e" : (bossHurtFlash > 0 ? "#fde047" : "#6366f1");
+  ctx.shadowBlur = isRage ? 34 : 26;
+  ctx.beginPath();
+  ctx.arc(0, 0, 56, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = isRage ? "#fda4af" : "#c7d2fe";
+  ctx.stroke();
+
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = isRage ? "#881337" : "#312e81";
+  ctx.beginPath();
+  ctx.moveTo(-52, -8); ctx.lineTo(-98, -38); ctx.lineTo(-72, 18); ctx.closePath();
+  ctx.moveTo(52, -8);  ctx.lineTo(98, -38);  ctx.lineTo(72, 18);  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = isRage ? "#fb7185" : "#818cf8";
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  ctx.fillStyle = bossHurtFlash > 0 ? "#1e1b4b" : (isRage ? "#ff2e63" : "#fde047");
+  ctx.beginPath();
+  ctx.ellipse(-19, -6, 11, 6.5, 0.25, 0, Math.PI * 2);
+  ctx.ellipse(19, -6, 11, 6.5, -0.25, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawOrbs() {
+  const gifList = [];
+  for (const o of orbs) {
+    if (o.collected) continue;
+    const p = projectLane(o.lane, o.z);
+    const r = Math.max(12, 14 + p.t * 22);
+    const floatY = p.y - r * 1.45 + Math.sin(o.spin * 4) * 5;
+    const gifUrl = mediaState.orbGifUrls[o.kind];
+
+    if (gifUrl) {
+      gifList.push({
+        uid: o.uid,
+        kind: o.kind,
+        gifUrl,
+        x: p.x,
+        y: floatY,
+        size: r * 2.25
+      });
+      continue;
+    }
+
+    ctx.save();
+    const g = ctx.createRadialGradient(p.x - r * 0.25, floatY - r * 0.25, r * 0.15, p.x, floatY, r);
+    if (o.kind === "heal") {
+      g.addColorStop(0, "#ffffff");
+      g.addColorStop(0.45, "#f472b6");
+      g.addColorStop(1, "#be185d");
+      ctx.shadowColor = "#f472b6";
+    } else {
+      g.addColorStop(0, "#ffffff");
+      g.addColorStop(0.45, "#38bdf8");
+      g.addColorStop(1, "#0369a1");
+      ctx.shadowColor = "#22d3ee";
+    }
+    ctx.shadowBlur = 18;
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(p.x, floatY, r, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#ffffff";
+    ctx.stroke();
+
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#fff";
+    ctx.font = `900 ${Math.round(r * 0.95)}px sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(o.kind === "heal" ? "💖" : "⚡", p.x, floatY + 1);
+    ctx.restore();
+  }
+  return gifList;
+}
+
+function drawWave(wave) {
+  for (const g of wave.gates) {
+    if (g.shattered) continue;
+    const p = projectLane(g.lane, wave.z);
+    const gateW = Math.max(96, p.laneW * 0.90);
+    const gateH = Math.max(54, gateW * 0.50);
+    const left = p.x - gateW / 2;
+    const top = p.y - gateH;
+    const gateKey = g.isLocked ? "locked" : (g.isCrit ? "crit2x" : "normal");
+    const customGateImg = mediaState.gateImgs[gateKey];
+
+    ctx.save();
+    if (customGateImg) {
+      ctx.drawImage(customGateImg, left, top, gateW, gateH);
+    } else {
+      const grad = ctx.createLinearGradient(left, top, left, p.y);
+      grad.addColorStop(0, g.style.bg1);
+      grad.addColorStop(1, g.style.bg2);
+      drawRoundRect(ctx, left, top, gateW, gateH, 12);
+      ctx.fillStyle = grad;
+      ctx.shadowColor = g.isLocked ? "#ff2e63" : (g.isCrit ? "#facc15" : g.style.glow);
+      ctx.shadowBlur = g.isCrit || g.isLocked ? 22 : 14;
+      ctx.fill();
+      ctx.lineWidth = Math.max(2, (g.isCrit || g.isLocked ? 4.2 : 3.2) * (0.5 + p.t * 0.6));
+      ctx.strokeStyle = g.isLocked ? "#ff2e63" : (g.isCrit ? "#fde047" : g.style.border);
+      ctx.stroke();
+
+      ctx.shadowBlur = 0;
+      if (g.isLocked) {
+        const badgeW = Math.max(76, gateW * 0.66);
+        drawRoundRect(ctx, p.x - badgeW / 2, top - 16, badgeW, 20, 6);
+        ctx.fillStyle = "#e11d48";
+        ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.font = `900 ${Math.max(10, Math.min(13, gateW * 0.09))}px sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("⚡ 雷擊封鎖", p.x, top - 6);
+      } else if (g.isCrit) {
+        const badgeW = Math.max(78, gateW * 0.66);
+        drawRoundRect(ctx, p.x - badgeW / 2, top - 16, badgeW, 20, 6);
+        ctx.fillStyle = "#f59e0b";
+        ctx.fill();
+        ctx.fillStyle = "#1c1917";
+        ctx.font = `900 ${Math.max(10, Math.min(13, gateW * 0.09))}px sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("👑 2x 暴擊門", p.x, top - 6);
+      } else {
+        ctx.fillStyle = g.style.border;
+        drawRoundRect(ctx, left + gateW * 0.18, top + 3, gateW * 0.64, 3.5, 2);
+        ctx.fill();
+      }
+    }
+
+    ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = "rgba(15, 23, 42, 0.92)";
+    ctx.lineWidth = Math.max(2.5, 4 * (0.5 + p.t * 0.5));
+    ctx.lineJoin = "round";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const txt = g.text;
+    const centerY = top + gateH * (customGateImg ? 0.52 : 0.54);
+    if (txt.length <= 5) {
+      const fs = Math.max(13, Math.min(24, gateW * 0.16));
+      ctx.font = `900 ${fs}px 'PingFang HK', 'Microsoft JhengHei', sans-serif`;
+      ctx.strokeText(txt, p.x, centerY);
+      ctx.fillText(txt, p.x, centerY);
+    } else {
+      const mid = Math.ceil(txt.length / 2);
+      const fs = Math.max(12, Math.min(20, gateW * 0.135));
+      ctx.font = `900 ${fs}px 'PingFang HK', 'Microsoft JhengHei', sans-serif`;
+      const l1 = txt.slice(0, mid);
+      const l2 = txt.slice(mid);
+      ctx.strokeText(l1, p.x, centerY - fs * 0.62);
+      ctx.strokeText(l2, p.x, centerY + fs * 0.62);
+      ctx.fillText(l1, p.x, centerY - fs * 0.62);
+      ctx.fillText(l2, p.x, centerY + fs * 0.62);
+    }
+    ctx.restore();
+  }
+}
+
+function drawPlayer() {
+  const p = projectLane(playerLanePos, 0.96);
+  const px = p.x;
+  const py = p.y;
+  const flyBob = Math.sin(bossBob * 2.6) * 7;
+  const isFever = combo >= 3;
+
+  for (const a of afterimages) {
+    ctx.save();
+    ctx.globalAlpha = a.life * 1.1;
+    ctx.translate(a.x, a.y - 24);
+    ctx.fillStyle = isFever ? "rgba(253, 224, 71, 0.45)" : "rgba(255, 255, 255, 0.35)";
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 22, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  ctx.save();
+  ctx.translate(px, py + flyBob);
+
+  ctx.strokeStyle = isFever ? "rgba(253, 224, 71, 0.55)" : "rgba(255, 255, 255, 0.45)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(0, 8, isFever ? 34 : 26, 8, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  if (mediaState.sceneHero) {
+    const shImg = document.getElementById("sceneHeroGif");
+    shImg.style.left = px + "px";
+    shImg.style.top = (py + flyBob - 28) + "px";
+    shImg.style.width = "104px";
+    shImg.style.height = "104px";
+  } else {
+    ctx.fillStyle = isFever ? "#b45309" : "#4f46e5";
+    ctx.beginPath();
+    ctx.moveTo(0, -34); ctx.lineTo(-24, 4); ctx.lineTo(24, 4); ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = isFever ? "#fde047" : "#a5b4fc";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = "#fde68a";
+    ctx.beginPath();
+    ctx.arc(0, -40, 15, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = isFever ? "#dc2626" : "#1d4ed8";
+    ctx.beginPath();
+    ctx.moveTo(-24, -46); ctx.lineTo(24, -46); ctx.lineTo(4, -76); ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#fde047";
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    ctx.strokeStyle = "#f59e0b";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(22, -4); ctx.lineTo(30, -48);
+    ctx.stroke();
+    ctx.fillStyle = isFever ? "#fde047" : "#38bdf8";
+    ctx.shadowColor = isFever ? "#fde047" : "#38bdf8";
+    ctx.shadowBlur = 16;
+    ctx.beginPath();
+    ctx.arc(30, -52, 8.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  if (hasShield) {
+    ctx.shadowBlur = 18;
+    ctx.shadowColor = "#22d3ee";
+    ctx.strokeStyle = "rgba(103, 232, 249, 0.92)";
+    ctx.fillStyle = "rgba(34, 211, 238, 0.14)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, -28, 56 + Math.sin(bossBob * 4) * 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function updateAndDrawBeams(dt) {
+  for (let i = beams.length - 1; i >= 0; i--) {
+    const b = beams[i];
+    if (!isPaused) b.progress += dt * 4.2;
+    const t = Math.min(1, b.progress);
+    const curX = b.fromX + (b.toX - b.fromX) * t;
+    const curY = b.fromY + (b.toY - b.fromY) * t;
+
+    ctx.save();
+    ctx.strokeStyle = b.color;
+    ctx.lineWidth = b.isCrit ? 16 : (b.isFever ? 12 : 7);
+    ctx.lineCap = "round";
+    ctx.shadowColor = b.color;
+    ctx.shadowBlur = 24;
+    ctx.beginPath();
+    ctx.moveTo(b.fromX, b.fromY);
+    ctx.lineTo(curX, curY);
+    ctx.stroke();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(curX, curY, b.isCrit ? 13 : (b.isFever ? 10 : 7), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    if (!isPaused && b.progress >= 1) {
+      if (b.type === "player") {
+        const prevHp = bossHp;
+        bossHp = Math.max(0, bossHp - b.damage);
+        bossHurtFlash = 0.28;
+        updateHud(false);
+        spawnBurst(b.toX, b.toY, b.color, b.isCrit ? 34 : 24);
+        spawnShockwave(b.toX, b.toY, b.color, b.isCrit ? 155 : 105);
+
+        const dmgLabel = b.isCrit
+          ? `👑 2x 暴擊 -${b.damage} HP!`
+          : (b.isFever ? `🔥 FEVER -${b.damage} HP!` : `⚡ -${b.damage} HP`);
+        floatingTexts.push({ x: b.toX, y: b.toY - 24, text: dmgLabel, color: b.color, life: 1.0 });
+
+        if (!rageAnnounced && prevHp > MAX_HP * 0.5 && bossHp <= MAX_HP * 0.5 && bossHp > 0) {
+          rageAnnounced = true;
+          playSfxChain(["lock", "combo"], 0.78);
+          showToast("🔥 魔王進入半血狂暴！小心紅色雷擊封鎖跑道！", "bad");
+        }
+        if (isEmbedded) window.parent.postMessage({ type: "HIT_BOSS", damage: b.damage, scoreDelta: b.scoreDelta || 0 }, "*");
+        if (bossHp <= 0 && !gameOver) finishVictory();
+      }
+      beams.splice(i, 1);
+    }
+  }
+}
+
+function setLane(lane) {
+  if (gameOver || isPaused) return;
+  const clamped = Math.max(0, Math.min(2, lane));
+  if (clamped !== playerLane) {
+    const oldPos = projectLane(playerLanePos, 0.96);
+    afterimages.push({ x: oldPos.x, y: oldPos.y, life: 0.24 });
+    const dir = clamped < playerLane ? -1 : 1;
+    const sfxKey = dir < 0 ? "moveLeft" : "moveRight";
+    playerLane = clamped;
+    cameraTiltDeg = dir * 1.9;
+    cameraSurgeScale = Math.max(cameraSurgeScale, 1.015);
+    playSfx(sfxKey, 0.62);
+  }
+}
+
+let swipeStartX = null;
+canvas.addEventListener("pointerdown", e => {
+  if (gameOver || isPaused) return;
+  swipeStartX = e.clientX;
+  const ratio = e.clientX / W;
+  if (ratio < 0.36) setLane(0);
+  else if (ratio > 0.64) setLane(2);
+  else setLane(1);
+});
+
+canvas.addEventListener("pointermove", e => {
+  if (swipeStartX === null || gameOver || isPaused) return;
+  const dx = e.clientX - swipeStartX;
+  if (Math.abs(dx) > 46) {
+    setLane(playerLane + (dx > 0 ? 1 : -1));
+    swipeStartX = e.clientX;
+  }
+});
+
+window.addEventListener("pointerup", () => { swipeStartX = null; });
+window.addEventListener("keydown", e => {
+  if (gameOver || isPaused) return;
+  if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") setLane(playerLane - 1);
+  if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") setLane(playerLane + 1);
+});
+
+let lastTime = performance.now();
+let afterimageTick = 0;
+
+function loop(now) {
+  const rawDt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+
+  const isHitStop = !isPaused && hitStopTimer > 0;
+  if (isHitStop) hitStopTimer = Math.max(0, hitStopTimer - rawDt);
+  const dt = isPaused ? 0 : (isHitStop ? rawDt * 0.12 : rawDt);
+
+  const feverBoost = combo >= 3 ? (1 + Math.min(0.18, (combo - 2) * 0.04)) : 1.0;
+  const effMult = feverBoost * dynamicSpeedMult;
+
+  if (!isPaused) {
+    cameraTiltDeg += (0 - cameraTiltDeg) * Math.min(1, rawDt * 12);
+    cameraSurgeScale += (1.0 - cameraSurgeScale) * Math.min(1, rawDt * 9);
+  }
+  const camTransform = `rotate(${cameraTiltDeg.toFixed(2)}deg) scale(${cameraSurgeScale.toFixed(4)})`;
+  canvas.style.transform = camTransform;
+  const spritesLayer = document.getElementById("sceneSpritesLayer");
+  if (spritesLayer) spritesLayer.style.transform = camTransform;
+
+  const bgLayer = document.getElementById("pageBgLayer");
+  if (bgLayer && combo < 3 && !isPaused) {
+    const breath = 1.03 + Math.sin(bossBob * 0.55) * 0.012;
+    bgLayer.style.transform = `translate3d(0, 0, 0) scale(${breath.toFixed(4)})`;
+  }
+
+  ctx.clearRect(0, 0, W, H);
+
+  if (!isPaused) {
+    railScroll = (railScroll + dt * SPEED_CFG.railSpd * effMult) % 1;
+    bossBob += rawDt * 3.5;
+    bossHurtFlash = Math.max(0, bossHurtFlash - rawDt);
+    bossAttackFlash = Math.max(0, bossAttackFlash - rawDt);
+    playerLanePos += (playerLane - playerLanePos) * Math.min(1, rawDt * 18);
+
+    if (combo >= 3) {
+      afterimageTick += rawDt;
+      if (afterimageTick > 0.07) {
+        afterimageTick = 0;
+        const curP = projectLane(playerLanePos, 0.96);
+        afterimages.push({ x: curP.x, y: curP.y + 4, life: 0.22 });
+      }
+    }
+    for (let i = afterimages.length - 1; i >= 0; i--) {
+      afterimages[i].life -= rawDt;
+      if (afterimages[i].life <= 0) afterimages.splice(i, 1);
+    }
+
+    for (const s of stars) s.twinkle += rawDt * 2.4;
+    for (const cl of clouds) {
+      cl.z += dt * SPEED_CFG.railSpd * (cl.layerSpd || 0.72) * effMult;
+      if (cl.z > 1) cl.z = 0;
+    }
+  }
+
+  drawWorld();
+  drawAmbientSpeedLines(rawDt);
+  drawBoss();
+
+  if (!gameOver && !isPaused) {
+    const canSpawn = waves.length === 0 || waves[waves.length - 1].z > 0.86;
+    if (canSpawn) {
+      nextWaveCooldown -= dt;
+      if (nextWaveCooldown <= 0) {
+        spawnWave();
+        nextWaveCooldown = SPEED_CFG.gap / dynamicSpeedMult;
+      }
+    }
+  }
+
+  const waveSpeed = SPEED_CFG.waveSpd * effMult;
+  if (!isPaused) {
+    for (let i = waves.length - 1; i >= 0; i--) {
+      const w = waves[i];
+      w.z += dt * waveSpeed;
+
+      if (!w.orbSpawned && w.z >= 0.44 && !gameOver) {
+        w.orbSpawned = true;
+        if (Math.random() < 0.78) spawnOrbBetweenWaves();
+      }
+
+      if (!w.resolved && w.z >= 0.90 && !gameOver) {
+        resolveWave(w);
+      }
+      if (w.z > 1.12) waves.splice(i, 1);
+    }
+
+    for (let i = orbs.length - 1; i >= 0; i--) {
+      const o = orbs[i];
+      o.z += dt * waveSpeed * 1.08;
+      o.spin += rawDt;
+      if (!o.collected && !gameOver && o.z >= 0.84 && o.z <= 1.0 && Math.abs(playerLanePos - o.lane) < 0.48) {
+        collectOrb(o);
+      }
+      if (o.z > 1.12 || o.collected) orbs.splice(i, 1);
+    }
+  }
+
+  const orbGifList = drawOrbs();
+  syncOrbGifDom(orbGifList);
+
+  for (const w of waves) drawWave(w);
+  drawPlayer();
+  updateAndDrawBeams(rawDt);
+
+  for (let i = shockwaves.length - 1; i >= 0; i--) {
+    const sw = shockwaves[i];
+    if (!isPaused) sw.life -= rawDt;
+    const prog = 1 - sw.life / sw.maxLife;
+    const curR = 14 + (sw.maxR - 14) * prog;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, 1 - prog);
+    ctx.strokeStyle = sw.color;
+    ctx.lineWidth = 5 * (1 - prog) + 1;
+    ctx.beginPath();
+    ctx.arc(sw.x, sw.y, curR, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+    if (!isPaused && sw.life <= 0) shockwaves.splice(i, 1);
+  }
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const pt = particles[i];
+    if (!isPaused) {
+      pt.x += pt.vx * rawDt;
+      pt.y += pt.vy * rawDt;
+      pt.life -= rawDt;
+    }
+    ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+    ctx.fillStyle = pt.color;
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    if (!isPaused && pt.life <= 0) particles.splice(i, 1);
+  }
+
+  for (let i = floatingTexts.length - 1; i >= 0; i--) {
+    const f = floatingTexts[i];
+    if (!isPaused) {
+      f.y -= 52 * rawDt;
+      f.life -= rawDt;
+    }
+    ctx.globalAlpha = Math.max(0, f.life);
+    ctx.font = "900 20px 'PingFang HK', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#000";
+    ctx.fillText(f.text, f.x + 2, f.y + 2);
+    ctx.fillStyle = f.color;
+    ctx.fillText(f.text, f.x, f.y);
+    ctx.globalAlpha = 1;
+    if (!isPaused && f.life <= 0) floatingTexts.splice(i, 1);
+  }
+
+  requestAnimationFrame(loop);
+}
+
+window.addEventListener("message", e => {
+  if (!e.data) return;
+  if (typeof e.data.audioMuted === "boolean") {
+    isAudioMuted = e.data.audioMuted;
+  }
+  if (typeof e.data.sfxVolume === "number") {
+    sfxVolume = Math.max(0, Math.min(1, e.data.sfxVolume));
+  }
+  if (typeof e.data.bgmVolume === "number") {
+    bgmVolume = Math.max(0, Math.min(1, e.data.bgmVolume));
+  }
+  if (e.data.rules) {
+    applyRunnerRules(e.data.rules);
+  }
+  if (typeof e.data.sharedHearts === "number") {
+    hearts = Math.max(0, Math.min(MAX_HEARTS, e.data.sharedHearts));
+  }
+  updateStandaloneMuteUI();
+
+  if (e.data.type === "LOAD_LESSON" && e.data.lesson) {
+    currentLesson = e.data.lesson;
+    const inheritedScore = typeof e.data.currentTotalScore === "number" ? e.data.currentTotalScore : score;
+    const customScene = { ...(e.data.sceneAssets || {}) };
+    if (e.data.bossImg) customScene.bossSprite = e.data.bossImg;
+    if (e.data.heroImg) customScene.heroSprite = e.data.heroImg;
+    applyAllAssets(e.data.battleAssets || null, customScene, e.data.sharedSkin || null, e.data.audioAssets || null);
+    restartCurrent(false, false);
+    score = inheritedScore;
+    if (typeof e.data.sharedHearts === "number") {
+      hearts = Math.max(0, Math.min(MAX_HEARTS, e.data.sharedHearts));
+    }
+    updateHud(false);
+  } else if (e.data.type === "UPDATE_BATTLE_ASSETS") {
+    applyAllAssets(e.data.battleAssets, e.data.sceneAssets, e.data.sharedSkin || null, e.data.audioAssets || null);
+    updateHud(false);
+  } else if (e.data.type === "SYNC_STATE") {
+    if (typeof e.data.currentTotalScore === "number") {
+      score = e.data.currentTotalScore;
+    }
+    if (typeof e.data.sharedHearts === "number") {
+      hearts = Math.max(0, Math.min(MAX_HEARTS, e.data.sharedHearts));
+    }
+    if (e.data.battleAssets || e.data.sceneAssets || e.data.sharedSkin || e.data.audioAssets) {
+      applyAllAssets(e.data.battleAssets || null, e.data.sceneAssets || null, e.data.sharedSkin || null, e.data.audioAssets || null);
+    }
+    updateHud(false);
+  } else if (e.data.type === "AUDIO_STATE") {
+    if (e.data.audioAssets) {
+      applyAllAssets(null, null, null, e.data.audioAssets);
+    }
+  }
+});
+
+initScenery();
+updateStandaloneMuteUI();
+applyAllAssets();
+populateSelect();
+restartCurrent(false, !isEmbedded);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

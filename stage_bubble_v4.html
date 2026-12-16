@@ -1,0 +1,3689 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>DSE 公民科：第 2 關・深海泡泡爆破（魔女對決＋動態換膚版）</title>
+<script src="./assets_config.js" onerror="/* optional */"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    font-family: "PingFang HK", "Microsoft JhengHei", sans-serif;
+    background: radial-gradient(circle at 50% 15%, #0d4f6b 0%, #062b42 45%, #031524 85%, #010a12 100%);
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    color: #fff;
+    touch-action: none;
+  }
+  body.embedded .top-bar { display: none !important; }
+  body.embedded #standaloneControls { display: none !important; }
+
+  #pageBgOverlay {
+    position: fixed; inset: 0; pointer-events: none; z-index: 1;
+    background: radial-gradient(circle at 50% 45%, rgba(6, 43, 66, 0.16), rgba(2, 14, 26, 0.48));
+    transition: background 0.35s ease;
+  }
+  body.has-page-bg #pageBgOverlay {
+    background: radial-gradient(circle at 50% 42%, rgba(4, 24, 40, 0.08) 0%, rgba(2, 12, 24, 0.34) 100%);
+  }
+
+  #waterCausticsLayer {
+    position: fixed; inset: -4%; pointer-events: none; z-index: 1;
+    opacity: 0.30;
+    background:
+      radial-gradient(ellipse 36% 24% at 24% 28%, rgba(56, 189, 248, 0.18), transparent 70%),
+      radial-gradient(ellipse 42% 28% at 74% 34%, rgba(45, 212, 191, 0.16), transparent 72%);
+    animation: oceanCausticDrift 20s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+  body.embedded #waterCausticsLayer { opacity: 0.20; }
+  @keyframes oceanCausticDrift {
+    0%   { transform: translate3d(-1.2%, -0.8%, 0); }
+    50%  { transform: translate3d(1.0%, 0.6%, 0); }
+    100% { transform: translate3d(-0.5%, 1.1%, 0); }
+  }
+
+  #gameCanvas {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; z-index: 2;
+  }
+
+  #sceneSpritesLayer {
+    position: fixed; inset: 0; z-index: 4; pointer-events: none; overflow: hidden;
+  }
+  .scene-gif-sprite {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    object-fit: contain;
+    display: none;
+    filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.65));
+    will-change: left, top;
+  }
+
+  #standaloneFxOverlay {
+    position: fixed;
+    top: 158px;
+    left: 50%;
+    transform: translateX(-50%) scale(0.75);
+    z-index: 40;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s ease, transform 0.25s cubic-bezier(.2,1.5,.4,1);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  #standaloneFxOverlay.show {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+  #standaloneFxOverlay img {
+    max-width: 160px;
+    max-height: 120px;
+    object-fit: contain;
+    filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.65));
+  }
+
+  #hudTop {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 12;
+    padding: 8px 14px 4px;
+    display: grid;
+    grid-template-columns: 1fr 336px;
+    gap: 10px;
+    align-items: start;
+    pointer-events: none;
+  }
+
+  .hud-left {
+    display: flex; flex-direction: column; gap: 5px;
+    min-width: 0;
+  }
+
+  .magic-strip {
+    position: relative;
+    border-radius: 8px;
+    background: linear-gradient(180deg, rgba(10, 38, 58, 0.92) 0%, rgba(5, 22, 38, 0.95) 100%);
+    border: 1.5px solid #d4af37;
+    box-shadow:
+      inset 0 0 0 1px rgba(45, 212, 191, 0.25),
+      inset 0 1px 0 rgba(254, 240, 138, 0.28),
+      0 4px 12px rgba(2, 6, 23, 0.65);
+  }
+  .magic-strip::before,
+  .magic-strip::after {
+    content: "✦";
+    position: absolute;
+    font-size: 9px;
+    line-height: 1;
+    color: #fde68a;
+    text-shadow: 0 0 6px rgba(250, 204, 21, 0.85);
+    pointer-events: none;
+    z-index: 3;
+  }
+  .magic-strip::before { top: 2px; left: 4px; }
+  .magic-strip::after  { bottom: 2px; right: 4px; }
+
+  .top-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    height: 48px;
+    pointer-events: auto; flex-wrap: nowrap;
+    padding: 4px 14px;
+  }
+
+  .left-status {
+    position: relative;
+    display: flex; align-items: center; justify-content: center; gap: 3px; flex-shrink: 0;
+    height: 34px;
+    padding: 4px 10px;
+    border-radius: 7px;
+    background: rgba(5, 22, 38, 0.85);
+    border: 1.5px solid rgba(212, 175, 55, 0.75);
+    box-shadow: inset 0 0 0 1px rgba(45, 212, 191, 0.25);
+  }
+  .left-status.nine-slice-hearts {
+    border-style: solid;
+    border-width: 5px 14px;
+    border-image-slice: 16 42 fill;
+    border-image-repeat: stretch;
+    background: transparent;
+    box-shadow: none;
+    padding: 0 4px;
+  }
+
+  .hearts {
+    display: flex; align-items: center; gap: 2px;
+    font-size: 14px; letter-spacing: 0.5px;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.65));
+    white-space: nowrap;
+  }
+  .hearts img.heart-icon-img {
+    width: 17px; height: 17px; object-fit: contain; display: block;
+  }
+
+  .score-bar-panel {
+    flex: 1; min-width: 180px; max-width: 340px;
+    display: flex; flex-direction: column; justify-content: center; gap: 3px;
+  }
+  .score-bar-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 0 4px;
+    font-size: 11px; font-weight: 900; color: #fde047;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.95);
+  }
+  .score-bar-track-wrap {
+    position: relative;
+    width: 100%;
+    height: 16px;
+    display: flex;
+    align-items: center;
+    padding: 0 6px;
+    border-radius: 6px;
+    background: rgba(5, 22, 38, 0.85);
+    border: 1px solid rgba(212, 175, 55, 0.55);
+  }
+  .score-bar-track-wrap.nine-slice-bar {
+    border-style: solid;
+    border-width: 4px 14px;
+    border-image-slice: 16 42 fill;
+    border-image-repeat: stretch;
+    background: transparent;
+    padding: 0;
+  }
+  .score-bar-track {
+    position: relative;
+    width: 100%; height: 8px;
+    background: rgba(15, 23, 42, 0.92);
+    border-radius: 99px;
+    overflow: visible;
+  }
+  .score-bar-fill {
+    height: 100%; width: 0%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #2dd4bf, #38bdf8, #facc15);
+    transition: width 0.25s ease-out;
+  }
+  .trophy-node {
+    position: absolute; top: 50%; transform: translate(-50%, -50%);
+    font-size: 13px; line-height: 1;
+    filter: grayscale(1) brightness(0.55);
+    transition: transform 0.25s cubic-bezier(0.2, 1.5, 0.4, 1), filter 0.25s;
+    z-index: 2;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .trophy-node img {
+    width: 22px; height: 22px; object-fit: contain; display: block;
+  }
+  .trophy-node.earned {
+    filter: none;
+    transform: translate(-50%, -50%) scale(1.25);
+  }
+
+  .controls-group { display: flex; gap: 5px; align-items: center; flex-wrap: nowrap; flex-shrink: 0; }
+  select.lesson-select {
+    background: rgba(6, 32, 48, 0.92); color: #ccfbf1;
+    border: 1px solid rgba(212, 175, 55, 0.5); border-radius: 7px;
+    padding: 4px 8px; font-size: 12px; font-weight: 700; cursor: pointer;
+    max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  button.ui-btn {
+    background: rgba(6, 32, 48, 0.92); color: #ccfbf1;
+    border: 1px solid rgba(212, 175, 55, 0.5); border-radius: 7px;
+    padding: 4px 8px; font-size: 12px; font-weight: 800; cursor: pointer;
+    white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  }
+  button.ui-btn:hover { border-color: #fde047; color: #fff; }
+  button.ui-btn:active { transform: scale(0.95); }
+  button.ui-btn.has-img-btn {
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    height: 30px;
+  }
+  button.ui-btn.has-img-btn img {
+    height: 30px; width: auto; object-fit: contain; display: block;
+    filter: drop-shadow(0 2px 5px rgba(0,0,0,0.55));
+  }
+
+  #promptBanner {
+    height: 40px;
+    padding: 6px 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: linear-gradient(180deg, rgba(12, 52, 74, 0.93) 0%, rgba(6, 28, 44, 0.96) 100%);
+  }
+  .prompt-tag {
+    display: inline-block;
+    background: linear-gradient(135deg, #2dd4bf, #0d9488);
+    color: #042f2e;
+    border: 1px solid rgba(254, 240, 138, 0.45);
+    font-size: 11px; font-weight: 900; padding: 2px 8px; border-radius: 5px;
+    white-space: nowrap;
+  }
+  #promptText {
+    font-size: 14.5px; font-weight: 800; color: #fff; line-height: 1.3;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.92);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  .sub-status-row {
+    display: grid;
+    grid-template-columns: minmax(130px, 1fr) auto minmax(140px, 1fr);
+    align-items: center;
+    gap: 10px;
+    height: 40px;
+    padding: 4px 16px;
+    pointer-events: auto;
+    overflow: visible;
+    z-index: 25;
+  }
+  .sub-left, .sub-mid, .sub-right-items {
+    display: flex; align-items: center; gap: 8px; min-width: 0;
+  }
+  .sub-left {
+    position: relative;
+    justify-content: flex-start;
+    overflow: visible;
+    z-index: 30;
+  }
+  .sub-mid {
+    justify-content: center;
+    white-space: nowrap;
+  }
+  .sub-right-items {
+    justify-content: flex-end;
+    gap: 6px;
+  }
+
+  .pill-badge {
+    background: rgba(13, 74, 88, 0.85);
+    border: 1px solid rgba(212, 175, 55, 0.65);
+    color: #fef3c7; padding: 2px 10px; border-radius: 6px;
+    font-size: 12px; font-weight: 900; transition: all 0.22s cubic-bezier(.2,1.5,.4,1); white-space: nowrap;
+    display: inline-flex; align-items: center; justify-content: center;
+    transform-origin: left center;
+    pointer-events: none;
+  }
+  .pill-badge.has-combo-gif {
+    position: relative;
+    z-index: 35;
+    background: transparent !important;
+    background-image: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    overflow: visible;
+  }
+  .pill-badge.has-combo-gif img.combo-gif-img {
+    width: auto;
+    max-width: none;
+    object-fit: contain;
+    display: block;
+    transition: height 0.22s cubic-bezier(.2,1.5,.4,1), filter 0.22s ease;
+  }
+
+  .pill-badge.has-combo-gif.combo-tier-sm { height: 44px; margin-left: -4px; }
+  .pill-badge.has-combo-gif.combo-tier-sm img.combo-gif-img {
+    height: 44px;
+    filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.8));
+  }
+  .pill-badge:not(.has-combo-gif).combo-tier-sm { font-size: 13px; padding: 3px 11px; }
+
+  .pill-badge.has-combo-gif.combo-tier-md { height: 62px; margin-left: -6px; }
+  .pill-badge.has-combo-gif.combo-tier-md img.combo-gif-img {
+    height: 62px;
+    filter: drop-shadow(0 4px 12px rgba(245, 158, 11, 0.65)) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.85));
+  }
+  .pill-badge:not(.has-combo-gif).combo-tier-md {
+    font-size: 15.5px; padding: 5px 14px;
+    box-shadow: 0 4px 14px rgba(245, 158, 11, 0.75);
+  }
+
+  .pill-badge.has-combo-gif.combo-tier-lg { height: 82px; margin-left: -8px; }
+  .pill-badge.has-combo-gif.combo-tier-lg img.combo-gif-img {
+    height: 82px;
+    filter: drop-shadow(0 0 16px rgba(250, 204, 21, 0.9)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.9));
+  }
+  .pill-badge:not(.has-combo-gif).combo-tier-lg {
+    font-size: 18px; padding: 6px 16px;
+    box-shadow: 0 0 20px rgba(250, 204, 21, 0.9);
+  }
+
+  .combo-pop-anim { animation: comboPop 0.3s cubic-bezier(.2,1.65,.4,1); }
+  @keyframes comboPop {
+    0%   { transform: scale(0.68); }
+    55%  { transform: scale(1.22); }
+    100% { transform: scale(1); }
+  }
+
+  .pill-badge.fever {
+    background-image: linear-gradient(135deg, #06b6d4, #10b981);
+    border-color: #fef08a; color: #fff;
+    box-shadow: 0 0 14px rgba(45, 212, 191, 0.85);
+    transform: scale(1.05);
+  }
+  .pill-badge.stunned {
+    background-image: linear-gradient(135deg, #e11d48, #be123c);
+    border-color: #fecdd3; color: #fff;
+    animation: blink 0.35s infinite alternate;
+  }
+  .pill-badge.slowmo {
+    background-image: linear-gradient(135deg, rgba(56, 189, 248, 0.35), rgba(14, 116, 144, 0.55));
+    border-color: #7dd3fc; color: #e0f2fe;
+  }
+  .pill-badge.rainbow-slow {
+    background-image: linear-gradient(135deg, rgba(244, 114, 182, 0.55), rgba(250, 204, 21, 0.55), rgba(45, 212, 191, 0.55));
+    border-color: #fef08a; color: #fff;
+    box-shadow: 0 0 12px rgba(250, 204, 21, 0.65);
+  }
+  @keyframes blink { from { opacity: 0.55; } to { opacity: 1; } }
+
+  .mid-status-text {
+    font-size: 12px; font-weight: 900; color: #fde68a;
+    background: rgba(6, 32, 48, 0.88);
+    border: 1px solid rgba(45, 212, 191, 0.45);
+    border-radius: 6px; padding: 3px 12px;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.9);
+  }
+
+  .item-slot-card {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: rgba(6, 32, 48, 0.9);
+    border: 1px solid rgba(251, 191, 36, 0.65);
+    border-radius: 7px; padding: 3px 10px;
+    font-size: 11.5px; font-weight: 900; color: #fef3c7;
+    white-space: nowrap;
+  }
+  .item-slot-card.charged {
+    border-color: #fde047;
+    background: rgba(14, 116, 144, 0.55);
+    box-shadow: 0 0 12px rgba(250, 204, 21, 0.55);
+  }
+
+  .hud-right { pointer-events: none; }
+  #rpgBattleBox {
+    position: relative;
+    width: 100%;
+    height: 138px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    border: 1.5px solid #d4af37;
+    overflow: hidden;
+    background-color: #041c2c;
+    background-size: cover;
+    background-position: center;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.6), inset 0 0 0 1px rgba(45, 212, 191, 0.25);
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  #rpgBattleBox.has-frame { border-color: transparent; }
+  #rpgBattleBox.rage {
+    border-color: #f43f5e;
+    box-shadow: 0 0 18px rgba(244, 63, 94, 0.65);
+  }
+  #rpgBattleBox.hit-good {
+    border-color: #fde047;
+    box-shadow: 0 0 20px rgba(250, 204, 21, 0.8);
+  }
+  #rpgBattleBox.hit-bad {
+    border-color: #f43f5e;
+    box-shadow: 0 0 22px rgba(244, 63, 94, 0.85);
+  }
+  .battle-frame-overlay {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: fill; pointer-events: none; z-index: 12;
+  }
+  .battle-bg-overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(4, 18, 30, 0.62) 0%, rgba(4, 18, 30, 0.20) 50%, rgba(4, 18, 30, 0.74) 100%);
+    z-index: 1; pointer-events: none;
+  }
+  .battle-hud {
+    position: relative; z-index: 5;
+    padding: 6px 12px 2px;
+    display: flex; flex-direction: column; gap: 3px;
+  }
+  .battle-title-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 4px;
+    font-size: 11.5px; font-weight: 900; color: #fef08a;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.95);
+  }
+  .rage-tag {
+    display: none; background: #e11d48; color: #fff;
+    font-size: 9.5px; font-weight: 900; padding: 1px 5px; border-radius: 5px;
+    margin-left: 4px; animation: blink 0.65s infinite alternate;
+  }
+  #rpgBattleBox.rage .rage-tag { display: inline-block; }
+
+  .battle-hp-track {
+    position: relative; width: 100%; height: 8px;
+    background: rgba(0,0,0,0.55); border-radius: 99px;
+    border: 1px solid rgba(255,255,255,0.28); overflow: hidden;
+  }
+  .battle-hp-fill {
+    height: 100%; width: 100%;
+    background: linear-gradient(90deg, #0d9488, #2dd4bf, #fde047);
+    transition: width 0.22s ease-out;
+  }
+  #rpgBattleBox.rage .battle-hp-fill {
+    background: linear-gradient(90deg, #be123c, #f97316, #fde047);
+  }
+  .hp-mark {
+    position: absolute; top: 0; bottom: 0; width: 2px;
+    background: rgba(255,255,255,0.65); z-index: 2;
+  }
+  .battle-stage {
+    position: absolute; inset: 32px 10px 4px; z-index: 4;
+    display: flex; align-items: flex-end; justify-content: space-between;
+    pointer-events: none;
+  }
+  .fighter-slot {
+    position: relative; width: 108px; height: 94px;
+    display: flex; align-items: flex-end; justify-content: center;
+    transition: transform 0.16s ease;
+  }
+  .fighter-slot img.sprite-gif {
+    width: 100%; height: 100%; object-fit: contain;
+    filter: drop-shadow(0 4px 8px rgba(0,0,0,0.75));
+  }
+  .sprite-fallback {
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+    animation: idleFloat 2s ease-in-out infinite;
+  }
+  .sprite-fallback .emoji-char {
+    font-size: 46px; line-height: 1;
+    filter: drop-shadow(0 4px 10px rgba(0,0,0,0.8));
+  }
+  .sprite-fallback .char-tag {
+    margin-top: 2px; font-size: 10px; font-weight: 900;
+    background: rgba(15, 23, 42, 0.85); color: #e2e8f0;
+    padding: 1px 6px; border-radius: 99px; border: 1px solid rgba(255,255,255,0.25);
+  }
+  @keyframes idleFloat {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-5px); }
+  }
+  .fighter-slot.cast-right { transform: translateX(14px) scale(1.08); }
+  .fighter-slot.cast-left  { transform: translateX(-14px) scale(1.08); }
+  .fighter-slot.hurt-flash { animation: fighterHurt 0.42s ease-in-out; }
+  @keyframes fighterHurt {
+    0%, 100% { transform: translateX(0); filter: brightness(1); }
+    20% { transform: translateX(-8px) rotate(-6deg); filter: brightness(1.85); }
+    45% { transform: translateX(8px) rotate(6deg); filter: brightness(1.5); }
+    70% { transform: translateX(-5px); filter: brightness(1.2); }
+  }
+  #battleFxLayer {
+    position: absolute; inset: 0; z-index: 8; pointer-events: none; overflow: hidden;
+  }
+  .wave-projectile {
+    position: absolute; top: 58%; transform: translate(-50%, -50%);
+    width: 78px; height: 78px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .wave-projectile img {
+    max-width: 100%; max-height: 100%; object-fit: contain;
+  }
+  .wave-fallback-good {
+    width: 56px; height: 22px; border-radius: 99px;
+    background: linear-gradient(90deg, rgba(45,212,191,0.1), #2dd4bf, #fde047, #ffffff);
+  }
+  .wave-fallback-bad {
+    width: 56px; height: 22px; border-radius: 99px;
+    background: linear-gradient(270deg, rgba(244,63,94,0.1), #e11d48, #a855f7, #ffffff);
+  }
+  .wave-fly-right { animation: flyLeftToRight 0.36s cubic-bezier(0.22, 0.85, 0.36, 1) forwards; }
+  .wave-fly-left  { animation: flyRightToLeft 0.36s cubic-bezier(0.22, 0.85, 0.36, 1) forwards; }
+  @keyframes flyLeftToRight {
+    0%   { left: 22%; opacity: 0.4; transform: translate(-50%, -50%) scale(0.65); }
+    25%  { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+    100% { left: 82%; opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+  }
+  @keyframes flyRightToLeft {
+    0%   { left: 78%; opacity: 0.4; transform: translate(-50%, -50%) scale(0.65); }
+    25%  { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+    100% { left: 18%; opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+  }
+  .battle-pop-text {
+    position: absolute; top: 42%; z-index: 10;
+    font-size: 16.5px; font-weight: 900; text-shadow: 0 2px 6px #000;
+    white-space: nowrap;
+    animation: floatUpPop 0.88s ease-out forwards;
+  }
+  @keyframes floatUpPop {
+    0%   { opacity: 1; transform: translate(-50%, 0) scale(0.88); }
+    35%  { opacity: 1; transform: translate(-50%, -14px) scale(1.15); }
+    100% { opacity: 0; transform: translate(-50%, -34px) scale(0.95); }
+  }
+
+  .audio-popover {
+    position: fixed;
+    top: 58px;
+    right: 18px;
+    width: 248px;
+    background: linear-gradient(180deg, rgba(10, 38, 58, 0.97) 0%, rgba(5, 22, 38, 0.98) 100%);
+    border: 1.5px solid #d4af37;
+    border-radius: 12px;
+    padding: 12px 14px;
+    box-shadow: 0 12px 32px rgba(2, 6, 23, 0.85), inset 0 0 0 1px rgba(45, 212, 191, 0.25);
+    z-index: 95;
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+    pointer-events: auto;
+  }
+  .audio-popover.show { display: flex; }
+  .audio-pop-header {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 13px; font-weight: 900; color: #fde68a;
+    border-bottom: 1px solid rgba(212, 175, 55, 0.28);
+    padding-bottom: 6px;
+  }
+  .audio-slider-row { display: flex; flex-direction: column; gap: 4px; }
+  .audio-slider-label {
+    display: flex; justify-content: space-between;
+    font-size: 12px; font-weight: 800; color: #e2e8f0;
+  }
+  .audio-slider-row input[type="range"] {
+    width: 100%; accent-color: #2dd4bf; cursor: pointer; height: 6px;
+  }
+  .audio-pop-actions { display: flex; justify-content: space-between; gap: 6px; margin-top: 2px; }
+  .audio-pop-btn {
+    flex: 1;
+    background: rgba(13, 74, 88, 0.9);
+    border: 1px solid rgba(212, 175, 55, 0.5);
+    color: #fef3c7; border-radius: 7px; padding: 5px 8px;
+    font-size: 12px; font-weight: 800; cursor: pointer;
+  }
+  .audio-pop-btn:hover { border-color: #fde047; color: #fff; }
+
+  #feedbackToast {
+    position: fixed; bottom: 44px; left: 50%; transform: translateX(-50%);
+    z-index: 15; padding: 8px 20px; border-radius: 99px;
+    font-size: 14px; font-weight: 900; white-space: nowrap; max-width: 94vw;
+    overflow: hidden; text-overflow: ellipsis;
+    pointer-events: none; opacity: 0; transition: opacity 0.2s;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.65);
+  }
+  #feedbackToast.show { opacity: 1; }
+  #feedbackToast.good   { background: rgba(13, 148, 136, 0.95); border: 2px solid #99f6e4; color: #fff; }
+  #feedbackToast.sonar  { background: linear-gradient(135deg, #f59e0b, #06b6d4); border: 2px solid #fef08a; color: #fff; }
+  #feedbackToast.bad    { background: rgba(225, 29, 72, 0.95); border: 2px solid #fecdd3; color: #fff; }
+
+  .lane-hint {
+    position: fixed; bottom: 10px; z-index: 8; pointer-events: none;
+    font-size: 11px; font-weight: 800; color: rgba(204, 251, 241, 0.72);
+    background: rgba(3, 21, 36, 0.62); padding: 4px 10px; border-radius: 8px;
+    border: 1px solid rgba(45, 212, 191, 0.22);
+  }
+  #hintL { left: 14px; }
+  #hintR { right: 14px; }
+
+  #introOverlay {
+    position: fixed; inset: 0; z-index: 60;
+    background: rgba(2, 12, 24, 0.84);
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .intro-card {
+    background: linear-gradient(180deg, rgba(13, 36, 62, 0.98) 0%, rgba(5, 20, 38, 0.99) 100%);
+    border: 2px solid #d4af37;
+    border-radius: 22px;
+    max-width: 780px;
+    width: 100%;
+    padding: 26px 28px;
+    text-align: center;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.88), inset 0 0 0 1px rgba(45, 212, 191, 0.22);
+  }
+  .intro-title {
+    font-size: 24px;
+    font-weight: 900;
+    color: #fff;
+    margin-bottom: 8px;
+    letter-spacing: 0.5px;
+  }
+  .intro-sub {
+    font-size: 14px;
+    color: #bae6fd;
+    margin-bottom: 18px;
+  }
+  .intro-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 22px;
+    text-align: left;
+  }
+  .intro-box {
+    background: rgba(6, 26, 46, 0.9);
+    border-radius: 12px;
+    padding: 12px 14px;
+    border: 1.5px solid rgba(45, 212, 191, 0.55);
+  }
+  .intro-box.mid { border-color: rgba(56, 189, 248, 0.65); }
+  .intro-box.right { border-color: rgba(250, 204, 21, 0.65); }
+  .intro-box-title {
+    font-size: 13.5px;
+    font-weight: 900;
+    color: #5eead4;
+    margin-bottom: 6px;
+  }
+  .intro-box.mid .intro-box-title { color: #7dd3fc; }
+  .intro-box.right .intro-box-title { color: #fde047; }
+  .intro-box-desc {
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: #e2e8f0;
+  }
+  .start-stage-btn {
+    background: linear-gradient(90deg, #fb923c 0%, #f43f5e 100%);
+    color: #fff;
+    border: none;
+    border-radius: 14px;
+    padding: 13px 34px;
+    font-size: 17px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 6px 22px rgba(244, 63, 94, 0.5);
+    transition: transform 0.15s ease, filter 0.15s ease;
+  }
+  .start-stage-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  .start-stage-btn:active { transform: scale(0.97); }
+
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(2, 12, 22, 0.86);
+    z-index: 50; display: none; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-card {
+    background: #07263b; border: 2px solid #2dd4bf; border-radius: 20px;
+    max-width: 580px; width: 100%; max-height: 90vh; overflow-y: auto;
+    padding: 24px; text-align: center;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.85);
+  }
+  .modal-card h2 { font-size: 24px; color: #5eead4; margin-bottom: 10px; }
+  .modal-card p { font-size: 15px; line-height: 1.6; color: #ccfbf1; margin-bottom: 14px; }
+  .end-banner-img-wrap {
+    display: none; justify-content: center; margin-bottom: 10px;
+  }
+  .end-banner-img-wrap img {
+    max-width: 100%; max-height: 145px; object-fit: contain;
+    filter: drop-shadow(0 8px 20px rgba(0,0,0,0.5));
+  }
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px;
+  }
+  .stat-cell {
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(94,234,212,0.28);
+    border-radius: 10px; padding: 8px 4px;
+  }
+  .stat-val { font-size: 19px; font-weight: 900; color: #fde047; }
+  .stat-lbl { font-size: 10.5px; color: #99f6e4; margin-top: 2px; }
+
+  .scroll-box {
+    background: rgba(45, 212, 191, 0.12); border-left: 4px solid #2dd4bf;
+    padding: 12px; border-radius: 8px; text-align: left; font-size: 14px;
+    margin-bottom: 16px; line-height: 1.5;
+  }
+  .primary-btn {
+    background: linear-gradient(135deg, #2dd4bf, #0d9488); color: #042f2e;
+    border: none; border-radius: 12px; padding: 12px 28px; font-size: 16px;
+    font-weight: 900; cursor: pointer; box-shadow: 0 4px 16px rgba(45, 212, 191, 0.45);
+  }
+  .secondary-btn {
+    background: rgba(15, 23, 42, 0.9); color: #e2e8f0;
+    border: 1.5px solid rgba(148, 163, 184, 0.45); border-radius: 12px;
+    padding: 12px 24px; font-size: 15px; font-weight: 800; cursor: pointer;
+  }
+
+  /* ================= 自訂確認彈窗（共用框體 + 3 款小魔女） ================= */
+  .custom-confirm-card {
+    position: relative;
+    overflow: hidden;
+    max-width: 660px;
+    width: 100%;
+    min-height: 290px;
+    background: linear-gradient(160deg, rgba(24, 24, 64, 0.97), rgba(7, 38, 59, 0.99));
+    border: 2.5px solid #d4af37;
+    border-radius: 24px;
+    padding: 32px 42px;
+    text-align: center;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.88);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+  .custom-confirm-card.skinned-confirm-frame {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 44px 62px;
+  }
+  .custom-confirm-frame-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .custom-confirm-card > *:not(.custom-confirm-frame-bg) {
+    position: relative;
+    z-index: 1;
+  }
+  .custom-confirm-witch-wrap {
+    width: 112px;
+    height: 112px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .custom-confirm-witch-wrap img {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.75));
+  }
+  .custom-confirm-title {
+    font-size: 23px;
+    font-weight: 900;
+    color: #fde047;
+    text-shadow: -1px -1px 0 #090d1a, 1px -1px 0 #090d1a, -1px 1px 0 #090d1a, 1px 1px 0 #090d1a, 0 2px 8px rgba(0, 0, 0, 0.95);
+  }
+  .custom-confirm-msg {
+    font-size: 15.5px;
+    font-weight: 800;
+    color: #fff;
+    line-height: 1.55;
+    max-width: 500px;
+    white-space: pre-line;
+    text-shadow: -1px -1px 0 #090d1a, 1px -1px 0 #090d1a, -1px 1px 0 #090d1a, 1px 1px 0 #090d1a, 0 2px 8px rgba(0, 0, 0, 0.95);
+  }
+  .custom-confirm-btns {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-top: 6px;
+  }
+
+  .shake { animation: screenShake 0.34s ease-in-out; }
+  @keyframes screenShake {
+    0%, 100% { transform: translate(0, 0); }
+    20% { transform: translate(-8px, 5px); }
+    40% { transform: translate(8px, -5px); }
+    60% { transform: translate(-6px, -3px); }
+    80% { transform: translate(6px, 3px); }
+  }
+
+  @media (max-width: 860px) {
+    #hudTop { grid-template-columns: 1fr; gap: 6px; }
+    .sub-status-row { grid-template-columns: auto 1fr; }
+    .sub-right-items { display: none; }
+    #rpgBattleBox { height: 122px; }
+    .fighter-slot { width: 92px; height: 78px; }
+    .lane-hint { display: none; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .intro-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div id="pageBgOverlay"></div>
+<div id="waterCausticsLayer"></div>
+<div id="standaloneFxOverlay"></div>
+<canvas id="gameCanvas"></canvas>
+
+<div id="sceneSpritesLayer">
+  <img id="sceneBossGif" class="scene-gif-sprite" alt="Scene Boss Jellyfish">
+  <img id="sceneLeechGif" class="scene-gif-sprite" alt="Stinky Jellyfish">
+  <img id="sceneElectricGif" class="scene-gif-sprite" alt="Paradise Jellyfish">
+</div>
+
+<div id="hudTop">
+  <div class="hud-left">
+    <div class="top-bar magic-strip" id="topBar">
+      <div class="left-status" id="standaloneHeartsWrap">
+        <div class="hearts" id="heartsDisplay">❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️</div>
+      </div>
+
+      <div class="score-bar-panel" id="scoreBarPanel">
+        <div class="score-bar-header">
+          <span id="scoreLabelText">得分：0</span>
+          <span id="trophyStatusText">目標 🥉 8200 | 🥈 10200 | 🥇 12000</span>
+        </div>
+        <div class="score-bar-track-wrap" id="scoreBarTrackWrap">
+          <div class="score-bar-track">
+            <div class="score-bar-fill" id="scoreBarFill"></div>
+            <span class="trophy-node" id="trophyBronze" style="left:58.5%;" title="銅盃 8,200 分">🥉</span>
+            <span class="trophy-node" id="trophySilver" style="left:72.8%;" title="銀盃 10,200 分">🥈</span>
+            <span class="trophy-node" id="trophyGold"   style="left:85.7%;" title="金盃 12,000 分">🥇</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls-group" id="standaloneControls">
+        <select class="lesson-select" id="lessonSelect" onchange="selectLesson(this.value)"></select>
+        <button class="ui-btn" onclick="toggleAudioPopover(event)" id="standaloneMuteBtn" title="調整音樂與音效音量">🔊</button>
+        <button class="ui-btn" onclick="restartCurrent(true)" id="btnStandaloneReplay" title="重玩本關">🔄 重玩</button>
+        <button class="ui-btn" onclick="openStandaloneRecords()" id="btnStandaloneRecord" title="遊玩記錄">📜 記錄</button>
+        <button class="ui-btn" onclick="goStandaloneHome()" id="btnStandaloneHome" title="返回首頁">🏠 首頁</button>
+      </div>
+    </div>
+
+    <div class="magic-strip" id="promptBanner">
+      <div style="display:flex; align-items:center; gap:8px; min-width:0; width:100%;">
+        <span class="prompt-tag">🫧 第 2 關・深海聲納任務</span>
+        <span id="promptText">載入題目中...</span>
+      </div>
+    </div>
+
+    <div class="sub-status-row magic-strip" id="subStatusRow">
+      <div class="sub-left">
+        <div class="pill-badge" id="comboBadge">COMBO 0</div>
+      </div>
+      <div class="sub-mid">
+        <div class="pill-badge rainbow-slow" id="rainbowSlowBadge" style="display:none;">🌈 彩虹慢速 -50% 3.0s</div>
+        <div class="pill-badge slowmo" id="slowmoBadge" style="display:none;">🐢 減速護航 -30%</div>
+        <span class="mid-status-text" id="midStatusText">🌊 戳破正確泡泡・彩虹泡泡慢速 50%</span>
+      </div>
+      <div class="sub-right-items" id="itemSlotsContainer">
+        <div class="item-slot-card" id="sonarSlotCard">
+          <span id="sonarSlotIcon">🔮</span>
+          <span id="sonarSlotText">聲納 ○○○</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud-right">
+    <div id="rpgBattleBox">
+      <div class="battle-bg-overlay"></div>
+      <div class="battle-hud">
+        <div class="battle-title-row">
+          <span>
+            <span id="battleBossName">🪼 大水母首領</span>
+            <span class="rage-tag">🔥 發火 +30% 速</span>
+          </span>
+          <span id="battleHpText">2600 / 2600 HP</span>
+        </div>
+        <div class="battle-hp-track">
+          <div class="battle-hp-fill" id="battleHpFill"></div>
+          <div class="hp-mark" style="left: 33.3%;"></div>
+          <div class="hp-mark" style="left: 66.6%;"></div>
+        </div>
+      </div>
+
+      <div class="battle-stage">
+        <div class="fighter-slot" id="witchSlot">
+          <img class="sprite-gif" id="witchImg" alt="Witch" style="display:none;">
+          <div class="sprite-fallback" id="witchFallback">
+            <span class="emoji-char">🧙‍♀️</span>
+            <span class="char-tag">深海魔女</span>
+          </div>
+        </div>
+        <div class="fighter-slot" id="monsterSlot">
+          <img class="sprite-gif" id="monsterImg" alt="Box Jellyfish" style="display:none;">
+          <div class="sprite-fallback" id="monsterFallback">
+            <span class="emoji-char">🪼</span>
+            <span class="char-tag">大水母</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="battleFxLayer"></div>
+      <img id="battleFrameOverlay" class="battle-frame-overlay" alt="" style="display:none;">
+    </div>
+  </div>
+</div>
+
+<div class="audio-popover" id="standaloneAudioPopover" onclick="event.stopPropagation()">
+  <div class="audio-pop-header">
+    <span>🎚️ 音量控制</span>
+    <button onclick="closeAudioPopover()" style="background:none;border:none;color:#94a3b8;font-size:14px;cursor:pointer;font-weight:900;">✕</button>
+  </div>
+  <div class="audio-slider-row">
+    <div class="audio-slider-label">
+      <span>🎵 背景音樂</span>
+      <span id="bgmVolLabel">22%</span>
+    </div>
+    <input type="range" id="bgmVolSlider" min="0" max="100" value="22" oninput="onBgmVolumeChange(this.value)">
+  </div>
+  <div class="audio-slider-row">
+    <div class="audio-slider-label">
+      <span>🔔 遊戲音效</span>
+      <span id="sfxVolLabel">72%</span>
+    </div>
+    <input type="range" id="sfxVolSlider" min="0" max="100" value="72" oninput="onSfxVolumeChange(this.value)">
+  </div>
+  <div class="audio-pop-actions">
+    <button class="audio-pop-btn" id="popoverMuteToggleBtn" onclick="toggleStandaloneMute()">🔇 全部靜音</button>
+    <button class="audio-pop-btn" onclick="testSfxPreview()">🔊 試聽音效</button>
+  </div>
+</div>
+
+<div class="lane-hint" id="hintL">🌈 戳破彩虹泡泡：全畫面變慢 50% 持續 3 秒！・先點寄生水母驅散！</div>
+<div class="lane-hint" id="hintR">🔥 大水母發火：速度 +30%・避開麻痺水母！</div>
+<div id="feedbackToast"></div>
+
+<div id="introOverlay">
+  <div class="intro-card">
+    <div class="intro-title" id="introStageTitle">🫧 TEST 深海泡泡爆破測試關卡</div>
+    <div class="intro-sub" id="introStageSub">迎戰首領【深海大水母】(2600 HP)：戳破正確概念泡泡破盾，失誤每次扣 100 分與 1❤️！</div>
+    <div class="intro-grid">
+      <div class="intro-box">
+        <div class="intro-box-title">🫧 點擊／滑動戳泡泡</div>
+        <div class="intro-box-desc">戳破屬於正確概念的泡泡攻擊大水母，避開干擾陷阱泡泡；漏掉正解會讓大水母回盾！</div>
+      </div>
+      <div class="intro-box mid">
+        <div class="intro-box-title">🌈 彩虹慢速＆聲納爆發</div>
+        <div class="intro-box-desc">戳破發光彩虹泡泡可讓全畫面變慢 50% 持續 3 秒，集滿聲納能量可觸發全屏重擊！</div>
+      </div>
+      <div class="intro-box right">
+        <div class="intro-box-title">🪼 水母防線＆發火護盾</div>
+        <div class="intro-box-desc">遇到寄生水母纏住泡泡先點水母驅散，避開麻痺水母；大水母發火速度 +30%，連點破盾！</div>
+      </div>
+    </div>
+    <button class="start-stage-btn" onclick="startStageFromIntro()">🫧 潛入深海開始挑戰</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="endModal" style="display:none;">
+  <div class="modal-card">
+    <div class="end-banner-img-wrap" id="endBannerWrap"></div>
+    <h2 id="endTitle">🎉 深海潮汐淨化・大水母擊破！</h2>
+    <p id="endDesc"></p>
+    <div class="stats-grid">
+      <div class="stat-cell">
+        <div class="stat-val" id="statScore">0</div>
+        <div class="stat-lbl">本關總積分</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-val" id="statCombo">0</div>
+        <div class="stat-lbl">最高連擊</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-val" id="statPearls">0</div>
+        <div class="stat-lbl">彩虹慢速觸發</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-val" id="statSonars">0</div>
+        <div class="stat-lbl">全屏聲納爆發</div>
+      </div>
+    </div>
+    <div class="scroll-box" id="scrollSummary"></div>
+    <button class="primary-btn" onclick="restartCurrent(true)">🔄 再戰一局</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="recordsModal" style="display:none;">
+  <div class="modal-card">
+    <h2>📜 遊玩記錄與戰績摘要</h2>
+    <div id="standaloneRecordsBody" style="text-align:left; font-size:14px; line-height:1.7; margin-bottom:16px;"></div>
+    <button class="primary-btn" onclick="closeStandaloneRecords()">關閉返回</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="bubbleConfirmModal" style="display:none; z-index:75;">
+  <div class="custom-confirm-card" id="bubbleConfirmCard" onclick="event.stopPropagation()">
+    <img class="custom-confirm-frame-bg" id="bubbleConfirmFrameBg" alt="" style="display:none;">
+    <div class="custom-confirm-witch-wrap" id="bubbleConfirmWitchWrap"></div>
+    <div class="custom-confirm-title" id="bubbleConfirmTitle">確認操作</div>
+    <div class="custom-confirm-msg" id="bubbleConfirmMsg"></div>
+    <div class="custom-confirm-btns">
+      <button class="primary-btn" id="btnBubbleConfirmOk">確定</button>
+      <button class="secondary-btn" id="btnBubbleConfirmCancel">取消</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const isEmbedded = window.self !== window.top;
+if (isEmbedded) {
+  document.body.classList.add("embedded");
+  document.getElementById("standaloneControls").style.display = "none";
+}
+
+const DEFAULT_BUBBLE_MONSTER_WAVE = "./assets/fx/bubble_monster_wave.gif";
+
+const DEFAULT_BATTLE_ASSETS = {
+  bg: "./assets/bg/stage2_bubble_box_bg.png",
+  frame: "",
+  witchIdle: "./assets/sprites/witch_idle.gif",
+  witchHurt: "./assets/sprites/witch_hurt.gif",
+  witchWave: "./assets/fx/witch_wave.gif",
+  boxIdleGif: "./assets/sprites/box_jellyfish_idle.gif",
+  boxHurtGif: "./assets/sprites/box_jellyfish_hurt.gif",
+  monsterWave: DEFAULT_BUBBLE_MONSTER_WAVE
+};
+
+const DEFAULT_SCENE_ASSETS = {
+  pageBg: "./assets/bg/stage2_bubble_page_bg.png",
+  bossNormalGif: "./assets/sprites/boss_jellyfish.gif",
+  leechGif: "./assets/sprites/stinky_jellyfish.gif",
+  paradiseGif: "./assets/sprites/paradise_jellyfish.gif",
+  greenBubbleImg: "./assets/bubble/img/green_bubble.png",
+  pinkBubbleImg: "./assets/bubble/img/pink_bubble.png",
+  yellowBubbleImg: "./assets/bubble/img/yellow_bubble.png",
+  rainbowBubbleImg: "./assets/bubble/img/rainbow_bubble.png",
+  sonarItemImg: "./assets/bubble/img/item_sonar_pearl.png",
+  inkImg: "",
+  confirmDialogFrame: "./assets/images/ui/confirm_dialog_frame.png",
+  witchConfirmPracticeEnd: "./assets/images/ui/witch_confirm_practice_end.png",
+  witchConfirmReplay: "./assets/images/ui/witch_confirm_replay.png",
+  witchConfirmHome: "./assets/images/ui/witch_confirm_home.png"
+};
+
+const DEFAULT_AUDIO_ASSETS = {
+  bgm: {
+    bubble: "./assets/audio/bgm/bgm_stage2-bubble.mp3",
+    victory: "./assets/audio/bgm/bgm_victory.mp3",
+    defeat: "./assets/audio/bgm/bgm_defeat.mp3"
+  },
+  sfx: {
+    heal: "./assets/audio/sfx/sfx_heal.wav",
+    heartLoss: "./assets/audio/sfx/sfx_heart-loss.wav",
+    victory: "./assets/audio/sfx/sfx_victory.wav",
+    defeat: "./assets/audio/sfx/sfx_defeat.wav",
+    correct: "./assets/audio/sfx/sfx_correct.wav",
+    wrong: "./assets/audio/sfx/sfx_wrong.wav",
+    bubblePop: "./assets/audio/sfx/sfx_bubble-pop.wav",
+    pearlHit: "./assets/audio/sfx/sfx_pearl-hit.wav",
+    sonarBlast: "./assets/audio/sfx/sfx_sonar-blast.wav",
+    jellyfishShock: "./assets/audio/sfx/sfx_jellyfish-shock.wav",
+    jellyfishDaze: "./assets/audio/sfx/sfx_jellyfish-daze.wav",
+    shieldBreak: "./assets/audio/sfx/sfx_shield-break.wav",
+    slowmo: "./assets/audio/sfx/sfx_tetris-slowmo.wav"
+  }
+};
+
+const DEFAULT_COMBO_GIFS = {
+  1: "./assets/shared/combo/combo_1.gif",
+  2: "./assets/shared/combo/combo_2.gif",
+  3: "./assets/shared/combo/combo_3.gif",
+  4: "./assets/shared/combo/combo_4.gif",
+  5: "./assets/shared/combo/combo_5.gif",
+  6: "./assets/shared/combo/combo_6.gif",
+  7: "./assets/shared/combo/combo_7.gif",
+  8: "./assets/shared/combo/combo_8.gif",
+  9: "./assets/shared/combo/combo_9.gif",
+  brilliant: "./assets/shared/combo/combo_brilliant.gif"
+};
+
+function resolveAllAssets(customSharedSkin = null, customAudio = null) {
+  const globalCfg = window.GAME_ASSETS || {};
+  const lobbyCfg = globalCfg.lobby || {};
+  const stageOverride = (globalCfg.stages && (globalCfg.stages.bubble || globalCfg.stages.stage2_bubble)) || {};
+  const sp = stageOverride.sprites || {};
+  const bi = stageOverride.bubbleImgs || {};
+  const def = globalCfg.defaults || {};
+  const shared = customSharedSkin || globalCfg.shared || {};
+  const audioCfg = customAudio || globalCfg.audio || {};
+
+  const normalBoss = sp.bossJellyfish || sp.bubbleBoss || stageOverride.bossNormalGif || stageOverride.bossSprite || DEFAULT_SCENE_ASSETS.bossNormalGif;
+  const boxIdle = sp.boxJellyfishIdle || stageOverride.boxIdleGif || stageOverride.monsterIdle || DEFAULT_BATTLE_ASSETS.boxIdleGif;
+  const boxHurt = sp.boxJellyfishHurt || stageOverride.boxHurtGif || stageOverride.monsterHurt || DEFAULT_BATTLE_ASSETS.boxHurtGif;
+  const bubbleWave = (stageOverride.monsterAttack && stageOverride.monsterAttack.waveGif) || stageOverride.monsterWave || DEFAULT_BUBBLE_MONSTER_WAVE;
+
+  return {
+    battle: {
+      bg: stageOverride.boxBg || stageOverride.bg || DEFAULT_BATTLE_ASSETS.bg,
+      frame: shared.battleFrame || DEFAULT_BATTLE_ASSETS.frame,
+      witchIdle: def.witchIdle || DEFAULT_BATTLE_ASSETS.witchIdle,
+      witchHurt: def.witchHurt || DEFAULT_BATTLE_ASSETS.witchHurt,
+      witchWave: def.witchWave || DEFAULT_BATTLE_ASSETS.witchWave,
+      boxIdleGif: boxIdle,
+      boxHurtGif: boxHurt,
+      monsterWave: bubbleWave
+    },
+    scene: {
+      pageBg: stageOverride.pageBg || DEFAULT_SCENE_ASSETS.pageBg,
+      bossNormalGif: normalBoss,
+      leechGif: sp.stinkyJellyfish || sp.jellyfishLeech || stageOverride.leechGif || DEFAULT_SCENE_ASSETS.leechGif,
+      paradiseGif: sp.paradiseJellyfish || sp.jellyfishElec || stageOverride.paradiseGif || DEFAULT_SCENE_ASSETS.paradiseGif,
+      greenBubbleImg: bi.green || stageOverride.greenBubbleImg || DEFAULT_SCENE_ASSETS.greenBubbleImg,
+      pinkBubbleImg: bi.pink || stageOverride.pinkBubbleImg || DEFAULT_SCENE_ASSETS.pinkBubbleImg,
+      yellowBubbleImg: bi.yellow || bi.yello || stageOverride.yellowBubbleImg || DEFAULT_SCENE_ASSETS.yellowBubbleImg,
+      rainbowBubbleImg: bi.rainbow || stageOverride.rainbowBubbleImg || DEFAULT_SCENE_ASSETS.rainbowBubbleImg,
+      sonarItemImg: bi.sonarItem || stageOverride.sonarItemImg || DEFAULT_SCENE_ASSETS.sonarItemImg,
+      inkImg: bi.ink !== undefined ? bi.ink : (stageOverride.inkImg || ""),
+      confirmDialogFrame: shared.confirmDialogFrame || lobbyCfg.confirmDialogFrame || stageOverride.confirmDialogFrame || DEFAULT_SCENE_ASSETS.confirmDialogFrame,
+      witchConfirmPracticeEnd: shared.witchConfirmPracticeEnd || lobbyCfg.witchConfirmPracticeEnd || stageOverride.witchConfirmPracticeEnd || DEFAULT_SCENE_ASSETS.witchConfirmPracticeEnd,
+      witchConfirmReplay: shared.witchConfirmReplay || lobbyCfg.witchConfirmReplay || stageOverride.witchConfirmReplay || DEFAULT_SCENE_ASSETS.witchConfirmReplay,
+      witchConfirmHome: shared.witchConfirmHome || lobbyCfg.witchConfirmHome || stageOverride.witchConfirmHome || DEFAULT_SCENE_ASSETS.witchConfirmHome
+    },
+    shared: {
+      heartsFrame: shared.heartsFrame || "./assets/shared/ui_hearts-frame.png",
+      scoreFrame: shared.scoreFrame || "./assets/shared/ui_score-frame.png",
+      btnReplay: shared.btnReplay || "./assets/shared/btn_replay.png",
+      btnRecord: shared.btnRecord || "./assets/shared/btn_record.png",
+      btnHome: shared.btnHome || "./assets/shared/btn_home.png",
+      btnAudioOn: shared.btnAudioOn || "./assets/shared/btn_audio-on.png",
+      btnAudioOff: shared.btnAudioOff || "./assets/shared/btn_audio-off.png",
+      heartFull: shared.heartFull || "./assets/shared/icon_heart-full.png",
+      heartEmpty: shared.heartEmpty || "./assets/shared/icon_heart-empty.png",
+      trophyBronze: shared.trophyBronze || "./assets/shared/trophy_bronze.gif",
+      trophySilver: shared.trophySilver || "./assets/shared/trophy_silver.gif",
+      trophyGold: shared.trophyGold || "./assets/shared/trophy_gold.gif",
+      comboGifs: {
+        ...DEFAULT_COMBO_GIFS,
+        ...(shared.comboGifs || {})
+      },
+      fxHeal: shared.fxHeal || "",
+      fxHeartLoss: shared.fxHeartLoss || "",
+      bannerVictory: shared.bannerVictory || "",
+      bannerDefeat: shared.bannerDefeat || ""
+    },
+    audio: {
+      bgm: { ...DEFAULT_AUDIO_ASSETS.bgm, ...(audioCfg.bgm || {}) },
+      sfx: { ...DEFAULT_AUDIO_ASSETS.sfx, ...(audioCfg.sfx || {}) }
+    }
+  };
+}
+
+let allAssets = resolveAllAssets();
+
+const loadedFlags = {
+  witchWave: false, monsterWave: false,
+  witchHurt: false,
+  boxIdle: false, boxHurt: false,
+  sceneBossNormal: false,
+  sceneLeech: false, sceneParadise: false,
+  heartFull: false, heartEmpty: false,
+  fxHeal: false, fxHeartLoss: false,
+  bannerVictory: false, bannerDefeat: false,
+  btnAudioOn: false, btnAudioOff: false,
+  sonarItemImg: false, inkImg: false,
+  confirmDialogFrame: false,
+  witchConfirmPracticeEnd: false,
+  witchConfirmReplay: false,
+  witchConfirmHome: false,
+  greenBubbleImg: null, pinkBubbleImg: null, yellowBubbleImg: null, rainbowBubbleImg: null,
+  comboGifs: {}
+};
+
+let witchHurtTimer = null;
+let monsterHurtTimer = null;
+let lastBossRageState = null;
+let lastRenderedHearts = -1;
+let stageStarted = false;
+let confirmModalPausedSim = false;
+let pendingBubbleConfirmOk = null;
+let pendingBubbleConfirmCancel = null;
+
+function probeImage(src, onResult) {
+  if (!src) { onResult(false, null); return; }
+  const img = new Image();
+  img.onload = () => onResult(true, img);
+  img.onerror = () => onResult(false, null);
+  img.src = src;
+}
+
+let isAudioMuted = false;
+let bgmVolume = 0.22;
+let sfxVolume = 0.72;
+let endAudioLocked = false;
+
+try {
+  isAudioMuted = localStorage.getItem("dse_csd_audio_muted") === "true";
+  const savedBgm = parseFloat(localStorage.getItem("dse_csd_bgm_vol"));
+  if (!Number.isNaN(savedBgm)) bgmVolume = Math.max(0, Math.min(1, savedBgm));
+  const savedSfx = parseFloat(localStorage.getItem("dse_csd_sfx_vol"));
+  if (!Number.isNaN(savedSfx)) sfxVolume = Math.max(0, Math.min(1, savedSfx));
+} catch (e) {}
+
+const failedAudioUrls = new Set();
+let standaloneBgmAudio = null;
+let standaloneEndBgmAudio = null;
+
+const FALLBACK_LESSONS = [
+  {
+    "id": 1,
+    "theme": "一",
+    "chapter": "測試課次",
+    "section": "TEST",
+    "title": "深海泡泡測試關卡",
+    "boss_name": "深海大水母",
+    "stage2_arcade": {
+      "arcade_type": "bubble_pop",
+      "prompt": "戳破屬於正確概念的泡泡！",
+      "good": [
+        "正確要點一",
+        "正確要點二",
+        "正確要點三",
+        "正確要點四",
+        "正確要點五",
+        "正確要點六"
+      ],
+      "bad": [
+        "干擾陷阱一",
+        "干擾陷阱二",
+        "干擾陷阱三",
+        "干擾陷阱四"
+      ]
+    },
+    "final_scroll": {
+      "universal_example": "請以實際載入之課次內容為準。",
+      "exam_warning": "注意題目關鍵詞與概念辨析。"
+    }
+  }
+];
+
+const BUBBLE_COLOR_TYPES = [
+  { key: "green",  core: "rgba(34, 197, 94, 0.30)",  rim: "#4ade80", glow: "rgba(74, 222, 128, 0.55)" },
+  { key: "pink",   core: "rgba(244, 114, 182, 0.30)", rim: "#f472b6", glow: "rgba(244, 114, 182, 0.55)" },
+  { key: "yellow", core: "rgba(250, 204, 21, 0.30)",  rim: "#facc15", glow: "rgba(250, 204, 21, 0.55)" }
+];
+
+const RAINBOW_BUBBLE_THEME = {
+  key: "rainbow",
+  core: "rgba(168, 85, 247, 0.26)",
+  rim: "#fde047",
+  glow: "rgba(244, 114, 182, 0.72)"
+};
+
+const RISE_SPD = 72;
+const SPAWN_INTERVAL = 1.45;
+const MAX_BUBBLES = 8;
+const MAX_PARTICLES = 90;
+const MAX_SHOCKWAVES = 10;
+
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+let W = window.innerWidth;
+let H = window.innerHeight;
+let dpr = 1;
+let bgCacheCanvas = null;
+let bgCacheKey = "";
+
+const MAX_HEARTS = 10;
+const MAX_HP = 2600;
+let MAX_STAGE_SCORE = 3800;
+let SCORE_BUBBLE_GOOD = 75;
+let COMBO_BONUS_STEP = 8;
+let COMBO_BONUS_CAP = 48;
+let SCORE_RAINBOW_BONUS = 60;
+let SCORE_SONAR_BLAST = 140;
+let SCORE_SHIELD_BREAK = 100;
+let SCORE_SHIELD_TAP = 10;
+let SCORE_LEECH_DAZE = 20;
+let SCORE_PENALTY_BAD = 100;
+
+let lessons = [...FALLBACK_LESSONS];
+let currentLesson = lessons[0];
+let hearts = MAX_HEARTS;
+let bossHp = MAX_HP;
+let score = 0;
+let stageEarnedScore = 0;
+let combo = 0;
+let maxCombo = 0;
+let pearlCharge = 0;
+let rainbowSlowCount = 0;
+let sonarBlasts = 0;
+let gameOver = false;
+let stunTimer = 0;
+let rainbowSlowTimer = 0;
+let consecutiveLosses = 0;
+let consecutiveHits = 0;
+let isSlowMo = false;
+let lossSlowMult = 1.0;
+
+let bossShield = null;
+let phase2Triggered = false;
+let phase3Triggered = false;
+
+let waveTime = 0;
+let bossBob = 0;
+let bossHurtFlash = 0;
+let bossAttackFlash = 0;
+let spawnTimer = 0.25;
+let inkTimer = 9.0;
+let currentZone = { active: true, x: 0.5, width: 165, timer: 7.0 };
+
+let bubbles = [];
+let torpedoes = [];
+let shockwaves = [];
+let particles = [];
+let floatingTexts = [];
+let sliceTrail = [];
+let ambientSpecks = [];
+let jellyfish = [];
+let inkClouds = [];
+let goodBag = [];
+let badBag = [];
+let isPointerDown = false;
+let lastPointer = null;
+let toastTimer = null;
+
+function addStageScore(rawDelta) {
+  const d = Number(rawDelta || 0);
+  if (d <= 0) return 0;
+  const remainingCap = Math.max(0, MAX_STAGE_SCORE - stageEarnedScore);
+  const actual = Math.min(d, remainingCap);
+  if (actual > 0) {
+    stageEarnedScore += actual;
+    score += actual;
+  }
+  return actual;
+}
+
+function deductStageScore(rawPenalty) {
+  const p = Math.max(0, Number(rawPenalty || 0));
+  if (p <= 0) return 0;
+  score = Math.max(0, score - p);
+  stageEarnedScore = Math.max(0, stageEarnedScore - p);
+  return p;
+}
+
+function applyBubbleRules(rulesObj) {
+  const sc = (rulesObj && rulesObj.scoring) || {};
+  if (typeof sc.maxStageScore === "number") MAX_STAGE_SCORE = Math.min(4000, sc.maxStageScore);
+  if (typeof sc.basePopScore === "number") SCORE_BUBBLE_GOOD = sc.basePopScore;
+  if (typeof sc.comboBonusStep === "number") COMBO_BONUS_STEP = sc.comboBonusStep;
+  if (typeof sc.comboBonusCap === "number") COMBO_BONUS_CAP = sc.comboBonusCap;
+  if (typeof sc.rainbowBonus === "number") SCORE_RAINBOW_BONUS = sc.rainbowBonus;
+  if (typeof sc.sonarBonus === "number") SCORE_SONAR_BLAST = sc.sonarBonus;
+  if (typeof sc.shieldBreakBonus === "number") SCORE_SHIELD_BREAK = sc.shieldBreakBonus;
+  if (typeof sc.wrongPenalty === "number") SCORE_PENALTY_BAD = sc.wrongPenalty;
+}
+
+if (window.GAME_RULES && window.GAME_RULES.scoring && window.GAME_RULES.scoring.bubble) {
+  applyBubbleRules({ scoring: window.GAME_RULES.scoring.bubble });
+}
+
+function resizeCanvasForPerf() {
+  W = window.innerWidth;
+  H = window.innerHeight;
+  dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  canvas.width = Math.round(W * dpr);
+  canvas.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  bgCacheKey = "";
+}
+resizeCanvasForPerf();
+window.addEventListener("resize", resizeCanvasForPerf);
+
+function drawRoundRect(c, x, y, w, h, r) {
+  const rad = Math.min(r, w / 2, h / 2);
+  c.beginPath();
+  c.moveTo(x + rad, y);
+  c.arcTo(x + w, y, x + w, y + h, rad);
+  c.arcTo(x + w, y + h, x, y + h, rad);
+  c.arcTo(x, y + h, x, y, rad);
+  c.arcTo(x, y, x + w, y, rad);
+  c.closePath();
+}
+
+function isBossAngry() {
+  return !gameOver && bossHp <= MAX_HP * 0.66 && bossHp > 0;
+}
+
+function getEffectiveSpeedMult() {
+  const angryMult = isBossAngry() ? 1.3 : 1.0;
+  const rainbowMult = rainbowSlowTimer > 0 ? 0.5 : 1.0;
+  return angryMult * lossSlowMult * rainbowMult;
+}
+
+function syncVolumeSlidersUI() {
+  const bPct = Math.round(bgmVolume * 100);
+  const sPct = Math.round(sfxVolume * 100);
+  const bSlider = document.getElementById("bgmVolSlider");
+  const sSlider = document.getElementById("sfxVolSlider");
+  const bLbl = document.getElementById("bgmVolLabel");
+  const sLbl = document.getElementById("sfxVolLabel");
+  const mBtn = document.getElementById("popoverMuteToggleBtn");
+  if (bSlider) bSlider.value = bPct;
+  if (sSlider) sSlider.value = sPct;
+  if (bLbl) bLbl.textContent = `${bPct}%`;
+  if (sLbl) sLbl.textContent = `${sPct}%`;
+  if (mBtn) mBtn.textContent = isAudioMuted ? "🔊 解除靜音" : "🔇 全部靜音";
+}
+
+function toggleAudioPopover(e) {
+  if (e) e.stopPropagation();
+  const pop = document.getElementById("standaloneAudioPopover");
+  if (!pop) return;
+  syncVolumeSlidersUI();
+  pop.classList.toggle("show");
+}
+
+function closeAudioPopover() {
+  const pop = document.getElementById("standaloneAudioPopover");
+  if (pop) pop.classList.remove("show");
+}
+
+window.addEventListener("pointerdown", e => {
+  const pop = document.getElementById("standaloneAudioPopover");
+  const btn = document.getElementById("standaloneMuteBtn");
+  if (pop && pop.classList.contains("show") && !pop.contains(e.target) && (!btn || !btn.contains(e.target))) {
+    pop.classList.remove("show");
+  }
+});
+
+function onBgmVolumeChange(val) {
+  bgmVolume = Math.max(0, Math.min(1, Number(val) / 100));
+  try { localStorage.setItem("dse_csd_bgm_vol", String(bgmVolume)); } catch (e) {}
+  if (bgmVolume > 0 && isAudioMuted) {
+    isAudioMuted = false;
+    try { localStorage.setItem("dse_csd_audio_muted", "false"); } catch (e) {}
+    updateStandaloneMuteUI();
+  }
+  if (standaloneEndBgmAudio) {
+    standaloneEndBgmAudio.volume = Math.max(0, Math.min(1, bgmVolume * 1.35));
+  }
+  if (standaloneBgmAudio && stageStarted && !gameOver && !endAudioLocked) {
+    standaloneBgmAudio.volume = bgmVolume;
+    if (!isAudioMuted && bgmVolume > 0 && standaloneBgmAudio.paused) {
+      standaloneBgmAudio.play().catch(() => {});
+    }
+  } else if (!isAudioMuted && bgmVolume > 0 && stageStarted && !gameOver && !endAudioLocked) {
+    unlockStandaloneAudio();
+  }
+  syncVolumeSlidersUI();
+}
+
+function onSfxVolumeChange(val) {
+  sfxVolume = Math.max(0, Math.min(1, Number(val) / 100));
+  try { localStorage.setItem("dse_csd_sfx_vol", String(sfxVolume)); } catch (e) {}
+  if (sfxVolume > 0 && isAudioMuted) {
+    isAudioMuted = false;
+    try { localStorage.setItem("dse_csd_audio_muted", "false"); } catch (e) {}
+    updateStandaloneMuteUI();
+  }
+  syncVolumeSlidersUI();
+}
+
+function testSfxPreview() {
+  playSfxChain(["bubblePop", "correct"], 1.0);
+}
+
+function updateStandaloneMuteUI() {
+  const btn = document.getElementById("standaloneMuteBtn");
+  if (btn) {
+    const sh = allAssets.shared;
+    const effectivelyMuted = isAudioMuted || (bgmVolume <= 0 && sfxVolume <= 0);
+    const src = effectivelyMuted ? sh.btnAudioOff : sh.btnAudioOn;
+    const ready = effectivelyMuted ? loadedFlags.btnAudioOff : loadedFlags.btnAudioOn;
+    if (ready && src) {
+      btn.classList.add("has-img-btn");
+      btn.innerHTML = `<img src="${src}" alt="${effectivelyMuted ? "靜音" : "聲音"}">`;
+    } else {
+      btn.classList.remove("has-img-btn");
+      btn.textContent = effectivelyMuted ? "🔇" : "🔊";
+    }
+  }
+  syncVolumeSlidersUI();
+}
+
+function toggleStandaloneMute() {
+  isAudioMuted = !isAudioMuted;
+  try { localStorage.setItem("dse_csd_audio_muted", String(isAudioMuted)); } catch (e) {}
+  updateStandaloneMuteUI();
+  if (isAudioMuted) {
+    if (standaloneBgmAudio) { try { standaloneBgmAudio.pause(); } catch (e) {} }
+    if (standaloneEndBgmAudio) { try { standaloneEndBgmAudio.pause(); } catch (e) {} }
+  } else if (stageStarted && !gameOver && !endAudioLocked) {
+    unlockStandaloneAudio();
+  } else if (gameOver && standaloneEndBgmAudio && bgmVolume > 0) {
+    standaloneEndBgmAudio.volume = Math.max(0, Math.min(1, bgmVolume * 1.35));
+    standaloneEndBgmAudio.play().catch(() => {});
+  }
+}
+
+function unlockStandaloneAudio() {
+  if (isEmbedded || !stageStarted || isAudioMuted || bgmVolume <= 0 || gameOver || endAudioLocked) return;
+
+  const bgmSrc = allAssets.audio && allAssets.audio.bgm && allAssets.audio.bgm.bubble;
+  if (!bgmSrc || failedAudioUrls.has(bgmSrc)) return;
+
+  if (!standaloneBgmAudio) {
+    const a = new Audio(bgmSrc);
+    a.loop = true;
+    a.volume = bgmVolume;
+    a.onerror = () => {
+      failedAudioUrls.add(bgmSrc);
+      standaloneBgmAudio = null;
+    };
+    standaloneBgmAudio = a;
+  }
+  if (standaloneBgmAudio) {
+    standaloneBgmAudio.volume = bgmVolume;
+    if (standaloneBgmAudio.paused) {
+      standaloneBgmAudio.play().catch(() => {});
+    }
+  }
+}
+
+["pointerdown", "keydown"].forEach(evt => {
+  window.addEventListener(evt, () => {
+    if (stageStarted) unlockStandaloneAudio();
+  }, { passive: true });
+});
+
+function playSfxChain(keys, volume = 1.0) {
+  if (isAudioMuted || sfxVolume <= 0) return;
+  const keyList = Array.isArray(keys) ? keys : [keys];
+  const sfxMap = (allAssets.audio && allAssets.audio.sfx) || {};
+
+  function tryIdx(idx) {
+    if (idx >= keyList.length) return;
+    const key = keyList[idx];
+    const src = sfxMap[key];
+    if (!src || failedAudioUrls.has(src)) {
+      tryIdx(idx + 1);
+      return;
+    }
+    let advanced = false;
+    const next = () => {
+      if (advanced) return;
+      advanced = true;
+      failedAudioUrls.add(src);
+      tryIdx(idx + 1);
+    };
+    try {
+      const audio = new Audio(src);
+      audio.volume = Math.max(0, Math.min(1, sfxVolume * volume));
+      audio.onerror = next;
+      const p = audio.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(() => {
+          if (!advanced) {
+            advanced = true;
+            tryIdx(idx + 1);
+          }
+        });
+      }
+    } catch (e) {
+      next();
+    }
+  }
+  tryIdx(0);
+}
+
+function playSfx(key, volume = 1.0) {
+  playSfxChain([key], volume);
+}
+
+function stopStandaloneEndBgm() {
+  if (standaloneEndBgmAudio) {
+    try {
+      standaloneEndBgmAudio.pause();
+      standaloneEndBgmAudio.currentTime = 0;
+    } catch (e) {}
+    standaloneEndBgmAudio = null;
+  }
+}
+
+function playStandaloneEndBgm(bgmKey, sfxFallbackKey) {
+  endAudioLocked = true;
+  if (standaloneBgmAudio) {
+    try {
+      standaloneBgmAudio.pause();
+      standaloneBgmAudio.currentTime = 0;
+    } catch (e) {}
+  }
+  stopStandaloneEndBgm();
+  if (isAudioMuted) return;
+
+  const bgmSrc = allAssets.audio && allAssets.audio.bgm && allAssets.audio.bgm[bgmKey];
+  if (bgmSrc && !failedAudioUrls.has(bgmSrc) && bgmVolume > 0) {
+    try {
+      const a = new Audio(bgmSrc);
+      a.loop = false;
+      a.volume = Math.max(0, Math.min(1, bgmVolume * 1.35));
+      a.onerror = () => {
+        failedAudioUrls.add(bgmSrc);
+        standaloneEndBgmAudio = null;
+        if (sfxFallbackKey) playSfx(sfxFallbackKey, 0.85);
+      };
+      standaloneEndBgmAudio = a;
+      const p = a.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(() => {
+          if (sfxFallbackKey) playSfx(sfxFallbackKey, 0.85);
+        });
+      }
+      return;
+    } catch (e) {}
+  }
+  if (sfxFallbackKey) playSfx(sfxFallbackKey, 0.85);
+}
+
+function renderHeartsUI(force = false) {
+  if (!force && lastRenderedHearts === hearts) return;
+  lastRenderedHearts = hearts;
+  const hd = document.getElementById("heartsDisplay");
+  if (!hd) return;
+  if (loadedFlags.heartFull && loadedFlags.heartEmpty) {
+    let html = "";
+    for (let i = 0; i < MAX_HEARTS; i++) {
+      const src = i < hearts ? allAssets.shared.heartFull : allAssets.shared.heartEmpty;
+      html += `<img class="heart-icon-img" src="${src}" alt="${i < hearts ? "滿心" : "空心"}">`;
+    }
+    hd.innerHTML = html;
+  } else {
+    hd.textContent = "❤️".repeat(Math.max(0, hearts)) + "🖤".repeat(Math.max(0, MAX_HEARTS - hearts));
+  }
+}
+
+function applySharedPanelsAndButtons() {
+  const sh = allAssets.shared;
+
+  const heartsWrap = document.getElementById("standaloneHeartsWrap");
+  if (heartsWrap && sh.heartsFrame) {
+    probeImage(sh.heartsFrame, ok => {
+      if (ok) {
+        heartsWrap.style.borderImageSource = `url("${sh.heartsFrame}")`;
+        heartsWrap.classList.add("nine-slice-hearts");
+      }
+    });
+  }
+
+  const trackWrap = document.getElementById("scoreBarTrackWrap");
+  if (trackWrap && sh.scoreFrame) {
+    probeImage(sh.scoreFrame, ok => {
+      if (ok) {
+        trackWrap.style.borderImageSource = `url("${sh.scoreFrame}")`;
+        trackWrap.classList.add("nine-slice-bar");
+      }
+    });
+  }
+
+  const topNavBtns = [
+    { id: "btnStandaloneReplay", src: sh.btnReplay, alt: "重玩" },
+    { id: "btnStandaloneRecord", src: sh.btnRecord, alt: "記錄" },
+    { id: "btnStandaloneHome",   src: sh.btnHome,   alt: "首頁" }
+  ];
+  topNavBtns.forEach(item => {
+    const btn = document.getElementById(item.id);
+    if (!btn || !item.src) return;
+    probeImage(item.src, ok => {
+      if (ok) {
+        btn.classList.add("has-img-btn");
+        btn.innerHTML = `<img src="${item.src}" alt="${item.alt}">`;
+      }
+    });
+  });
+
+  probeImage(sh.btnAudioOn, ok => { loadedFlags.btnAudioOn = ok; updateStandaloneMuteUI(); });
+  probeImage(sh.btnAudioOff, ok => { loadedFlags.btnAudioOff = ok; updateStandaloneMuteUI(); });
+  probeImage(sh.heartFull, ok => { loadedFlags.heartFull = ok; renderHeartsUI(true); });
+  probeImage(sh.heartEmpty, ok => { loadedFlags.heartEmpty = ok; renderHeartsUI(true); });
+  probeImage(sh.fxHeal, ok => { loadedFlags.fxHeal = ok; });
+  probeImage(sh.fxHeartLoss, ok => { loadedFlags.fxHeartLoss = ok; });
+  probeImage(sh.bannerVictory, ok => { loadedFlags.bannerVictory = ok; });
+  probeImage(sh.bannerDefeat, ok => { loadedFlags.bannerDefeat = ok; });
+
+  const trophyDefs = [
+    { id: "trophyBronze", src: sh.trophyBronze, emoji: "🥉", alt: "銅盃" },
+    { id: "trophySilver", src: sh.trophySilver, emoji: "🥈", alt: "銀盃" },
+    { id: "trophyGold",   src: sh.trophyGold,   emoji: "🥇", alt: "金盃" }
+  ];
+  trophyDefs.forEach(item => {
+    const node = document.getElementById(item.id);
+    if (!node) return;
+    probeImage(item.src, ok => {
+      if (ok) node.innerHTML = `<img src="${item.src}" alt="${item.alt}">`;
+      else node.textContent = item.emoji;
+    });
+  });
+
+  const comboMap = sh.comboGifs || {};
+  Object.keys(comboMap).forEach(k => {
+    probeImage(comboMap[k], ok => {
+      loadedFlags.comboGifs[k] = ok;
+      if (combo > 0) renderComboBadge(false);
+    });
+  });
+
+  const s = allAssets.scene;
+  probeImage(s.sonarItemImg, (ok, img) => {
+    loadedFlags.sonarItemImg = ok;
+    const iconEl = document.getElementById("sonarSlotIcon");
+    if (iconEl && ok && img) {
+      iconEl.innerHTML = `<img src="${s.sonarItemImg}" alt="聲納" style="width:18px;height:18px;object-fit:contain;display:block;">`;
+    }
+  });
+  probeImage(s.inkImg, (ok, img) => { loadedFlags.inkImg = ok ? img : null; });
+  probeImage(s.greenBubbleImg, (ok, img) => { loadedFlags.greenBubbleImg = ok ? img : null; });
+  probeImage(s.pinkBubbleImg, (ok, img) => { loadedFlags.pinkBubbleImg = ok ? img : null; });
+  probeImage(s.yellowBubbleImg, (ok, img) => { loadedFlags.yellowBubbleImg = ok ? img : null; });
+  probeImage(s.rainbowBubbleImg, (ok, img) => { loadedFlags.rainbowBubbleImg = ok ? img : null; });
+  probeImage(s.confirmDialogFrame, ok => { loadedFlags.confirmDialogFrame = ok; });
+  probeImage(s.witchConfirmPracticeEnd, ok => { loadedFlags.witchConfirmPracticeEnd = ok; });
+  probeImage(s.witchConfirmReplay, ok => { loadedFlags.witchConfirmReplay = ok; });
+  probeImage(s.witchConfirmHome, ok => { loadedFlags.witchConfirmHome = ok; });
+}
+
+function syncBoxJellyfishSprite(isHurt = false) {
+  const mImg = document.getElementById("monsterImg");
+  const mFb = document.getElementById("monsterFallback");
+  if (!mImg) return;
+
+  const idleSrc = allAssets.battle.boxIdleGif;
+  const hurtSrc = allAssets.battle.boxHurtGif;
+  const canHurt = isHurt && loadedFlags.boxHurt && hurtSrc;
+  const canIdle = loadedFlags.boxIdle && idleSrc;
+
+  const targetSrc = canHurt ? hurtSrc : (canIdle ? idleSrc : "");
+  if (targetSrc) {
+    if (mImg.getAttribute("data-box-src") !== targetSrc) {
+      mImg.setAttribute("data-box-src", targetSrc);
+      mImg.src = targetSrc;
+    }
+    mImg.style.display = "block";
+    if (mFb) mFb.style.display = "none";
+  } else {
+    mImg.style.display = "none";
+    if (mFb) mFb.style.display = "flex";
+  }
+}
+
+function applyAllAssets(customBattle = null, customScene = null, customSharedSkin = null, customAudio = null) {
+  if (customSharedSkin || customAudio) {
+    const resolved = resolveAllAssets(customSharedSkin || allAssets.shared, customAudio || allAssets.audio);
+    allAssets.shared = resolved.shared;
+    allAssets.audio = resolved.audio;
+  }
+  if (customBattle) {
+    allAssets.battle = {
+      ...allAssets.battle,
+      ...customBattle,
+      bg: customBattle.boxBg || customBattle.bg || allAssets.battle.bg,
+      witchIdle: customBattle.witchIdle || customBattle.witchGif || allAssets.battle.witchIdle,
+      witchHurt: customBattle.witchHurt || customBattle.witchHurt,
+      witchWave: customBattle.witchWave || customBattle.witchWaveGif || allAssets.battle.witchWave,
+      boxIdleGif: customBattle.boxIdleGif || customBattle.monsterIdle || customBattle.monsterGif || allAssets.battle.boxIdleGif,
+      boxHurtGif: customBattle.boxHurtGif || customBattle.monsterHurt || customBattle.monsterHurt,
+      monsterWave: customBattle.monsterWave || customBattle.monsterWaveGif || DEFAULT_BUBBLE_MONSTER_WAVE,
+      frame: customBattle.frame || allAssets.battle.frame
+    };
+  }
+  if (customScene) {
+    const sp = customScene.sprites || {};
+    const bi = customScene.bubbleImgs || {};
+    const normalBoss = sp.bossJellyfish || sp.bubbleBoss || customScene.bossNormalGif || customScene.bossSprite || allAssets.scene.bossNormalGif;
+    allAssets.scene = {
+      ...allAssets.scene,
+      pageBg: customScene.pageBg || allAssets.scene.pageBg,
+      bossNormalGif: normalBoss,
+      leechGif: sp.stinkyJellyfish || sp.jellyfishLeech || customScene.leechGif || allAssets.scene.leechGif,
+      paradiseGif: sp.paradiseJellyfish || sp.jellyfishElec || customScene.paradiseGif || allAssets.scene.paradiseGif,
+      greenBubbleImg: bi.green || customScene.greenBubbleImg || allAssets.scene.greenBubbleImg,
+      pinkBubbleImg: bi.pink || customScene.pinkBubbleImg || allAssets.scene.pinkBubbleImg,
+      yellowBubbleImg: bi.yellow || bi.yello || customScene.yellowBubbleImg || allAssets.scene.yellowBubbleImg,
+      rainbowBubbleImg: bi.rainbow || customScene.rainbowBubbleImg || allAssets.scene.rainbowBubbleImg,
+      sonarItemImg: bi.sonarItem || customScene.sonarItemImg || allAssets.scene.sonarItemImg,
+      inkImg: bi.ink !== undefined ? bi.ink : (customScene.inkImg !== undefined ? customScene.inkImg : allAssets.scene.inkImg),
+      confirmDialogFrame: customScene.confirmDialogFrame || allAssets.scene.confirmDialogFrame,
+      witchConfirmPracticeEnd: customScene.witchConfirmPracticeEnd || allAssets.scene.witchConfirmPracticeEnd,
+      witchConfirmReplay: customScene.witchConfirmReplay || allAssets.scene.witchConfirmReplay,
+      witchConfirmHome: customScene.witchConfirmHome || allAssets.scene.witchConfirmHome
+    };
+  }
+
+  const b = allAssets.battle;
+  const s = allAssets.scene;
+
+  probeImage(s.pageBg, ok => {
+    if (ok) {
+      document.body.style.backgroundImage = `url("${s.pageBg}")`;
+      document.body.classList.add("has-page-bg");
+    } else {
+      document.body.classList.remove("has-page-bg");
+    }
+    bgCacheKey = "";
+  });
+
+  const box = document.getElementById("rpgBattleBox");
+  probeImage(b.bg, ok => {
+    box.style.backgroundImage = ok
+      ? `url("${b.bg}")`
+      : "linear-gradient(135deg, #062b42 0%, #0e7490 55%, #031524 100%)";
+  });
+
+  const frameImg = document.getElementById("battleFrameOverlay");
+  probeImage(b.frame, ok => {
+    if (ok) {
+      frameImg.src = b.frame;
+      frameImg.style.display = "block";
+      box.classList.add("has-frame");
+    } else {
+      frameImg.style.display = "none";
+      box.classList.remove("has-frame");
+    }
+  });
+
+  const wImg = document.getElementById("witchImg");
+  const wFb = document.getElementById("witchFallback");
+  wImg.onload = () => { wImg.style.display = "block"; wFb.style.display = "none"; };
+  wImg.onerror = () => { wImg.style.display = "none"; wFb.style.display = "flex"; };
+  wImg.src = b.witchIdle;
+  probeImage(b.witchHurt, ok => { loadedFlags.witchHurt = ok; });
+
+  probeImage(s.bossNormalGif, ok => { loadedFlags.sceneBossNormal = ok; });
+
+  probeImage(b.boxIdleGif, ok => {
+    loadedFlags.boxIdle = ok;
+    syncBoxJellyfishSprite(false);
+  });
+  probeImage(b.boxHurtGif, ok => { loadedFlags.boxHurt = ok; });
+
+  probeImage(b.witchWave, ok => { loadedFlags.witchWave = ok; });
+  probeImage(b.monsterWave, ok => { loadedFlags.monsterWave = ok; });
+
+  const slImg = document.getElementById("sceneLeechGif");
+  probeImage(s.leechGif, ok => {
+    loadedFlags.sceneLeech = ok;
+    if (slImg) slImg.src = s.leechGif;
+  });
+
+  const seImg = document.getElementById("sceneElectricGif");
+  probeImage(s.paradiseGif, ok => {
+    loadedFlags.sceneParadise = ok;
+    if (seImg) seImg.src = s.paradiseGif;
+  });
+
+  applySharedPanelsAndButtons();
+}
+
+function getCurrentMonsterAttackSpec() {
+  const globalCfg = window.GAME_ASSETS || {};
+  const stageCfg = (globalCfg.stages && (globalCfg.stages.bubble || globalCfg.stages.stage2_bubble)) || {};
+  const lessonSpec = (currentLesson && currentLesson.monster_attack) || {};
+  const stageSpec = stageCfg.monsterAttack || {};
+
+  return {
+    waveGif: lessonSpec.waveGif || stageSpec.waveGif || allAssets.battle.monsterWave || DEFAULT_BUBBLE_MONSTER_WAVE,
+    color: lessonSpec.color || stageSpec.color || "#fb7185",
+    badge: lessonSpec.badge || stageSpec.badge || "🪼 水母反擊",
+    shake: lessonSpec.shake !== undefined ? lessonSpec.shake : (stageSpec.shake !== undefined ? stageSpec.shake : true)
+  };
+}
+
+function triggerWitchAttack(dmg, isMega = false, labelOverride = null) {
+  const box = document.getElementById("rpgBattleBox");
+  const witchSlot = document.getElementById("witchSlot");
+  const monsterSlot = document.getElementById("monsterSlot");
+  const fxLayer = document.getElementById("battleFxLayer");
+
+  box.classList.remove("hit-good", "hit-bad");
+  void box.offsetWidth;
+  box.classList.add("hit-good");
+  setTimeout(() => box.classList.remove("hit-good"), 480);
+
+  witchSlot.classList.add("cast-right");
+  setTimeout(() => witchSlot.classList.remove("cast-right"), 240);
+
+  const proj = document.createElement("div");
+  proj.className = "wave-projectile wave-fly-right";
+  if (loadedFlags.witchWave) {
+    proj.innerHTML = `<img src="${allAssets.battle.witchWave}" alt="wave">`;
+  } else {
+    proj.innerHTML = `<div class="wave-fallback-good"></div>`;
+  }
+  fxLayer.appendChild(proj);
+
+  setTimeout(() => {
+    proj.remove();
+    monsterSlot.classList.remove("hurt-flash");
+    void monsterSlot.offsetWidth;
+    monsterSlot.classList.add("hurt-flash");
+
+    if (loadedFlags.boxHurt) {
+      clearTimeout(monsterHurtTimer);
+      syncBoxJellyfishSprite(true);
+      monsterHurtTimer = setTimeout(() => {
+        syncBoxJellyfishSprite(false);
+      }, 540);
+    }
+
+    const pop = document.createElement("div");
+    pop.className = "battle-pop-text";
+    pop.style.left = "76%";
+    pop.style.color = isMega ? "#fde047" : "#5eead4";
+    pop.textContent = labelOverride || (isMega ? `🌈 暴擊 -${dmg}` : `🫧 -${dmg}`);
+    fxLayer.appendChild(pop);
+    setTimeout(() => pop.remove(), 860);
+  }, 320);
+}
+
+function triggerMonsterAttack(scorePenalty) {
+  const spec = getCurrentMonsterAttackSpec();
+  const box = document.getElementById("rpgBattleBox");
+  const witchSlot = document.getElementById("witchSlot");
+  const monsterSlot = document.getElementById("monsterSlot");
+  const wImg = document.getElementById("witchImg");
+  const fxLayer = document.getElementById("battleFxLayer");
+
+  box.classList.remove("hit-good", "hit-bad");
+  void box.offsetWidth;
+  box.classList.add("hit-bad");
+  setTimeout(() => box.classList.remove("hit-bad"), 520);
+
+  if (spec.shake) {
+    document.body.classList.remove("shake");
+    void document.body.offsetWidth;
+    document.body.classList.add("shake");
+  }
+
+  monsterSlot.classList.add("cast-left");
+  setTimeout(() => monsterSlot.classList.remove("cast-left"), 240);
+
+  const proj = document.createElement("div");
+  proj.className = "wave-projectile wave-fly-left";
+  if (spec.waveGif) {
+    const img = document.createElement("img");
+    img.src = spec.waveGif;
+    img.alt = "attack";
+    img.onerror = () => {
+      proj.innerHTML = `<div class="wave-fallback-bad" style="background:linear-gradient(270deg, rgba(244,63,94,0.1), ${spec.color}, #ffffff);"></div>`;
+    };
+    proj.appendChild(img);
+  } else {
+    proj.innerHTML = `<div class="wave-fallback-bad" style="background:linear-gradient(270deg, rgba(244,63,94,0.1), ${spec.color}, #ffffff);"></div>`;
+  }
+  fxLayer.appendChild(proj);
+
+  setTimeout(() => {
+    proj.remove();
+    witchSlot.classList.remove("hurt-flash");
+    void witchSlot.offsetWidth;
+    witchSlot.classList.add("hurt-flash");
+
+    if (loadedFlags.witchHurt && wImg && wImg.style.display !== "none") {
+      clearTimeout(witchHurtTimer);
+      wImg.src = allAssets.battle.witchHurt;
+      witchHurtTimer = setTimeout(() => {
+        wImg.src = allAssets.battle.witchIdle;
+      }, 520);
+    }
+
+    const pop = document.createElement("div");
+    pop.className = "battle-pop-text";
+    pop.style.left = "26%";
+    pop.style.color = spec.color;
+    pop.textContent = `${spec.badge} -${scorePenalty}分`;
+    fxLayer.appendChild(pop);
+    setTimeout(() => pop.remove(), 900);
+  }, 320);
+}
+
+let standaloneFxTimer = null;
+function showStandaloneHeartFx(type) {
+  if (isEmbedded) return;
+  const el = document.getElementById("standaloneFxOverlay");
+  if (!el) return;
+  const isHeal = type === "heal";
+  const imgSrc = isHeal ? allAssets.shared.fxHeal : allAssets.shared.fxHeartLoss;
+  const ready = isHeal ? loadedFlags.fxHeal : loadedFlags.fxHeartLoss;
+  if (!ready || !imgSrc) return;
+
+  el.innerHTML = `<img src="${imgSrc}" alt="${isHeal ? "加心" : "扣心"}">`;
+  el.classList.add("show");
+  clearTimeout(standaloneFxTimer);
+  standaloneFxTimer = setTimeout(() => el.classList.remove("show"), 900);
+}
+
+/* ================= 自訂確認彈窗（單機結束 / 返回首頁） ================= */
+function openBubbleConfirmModal(options) {
+  const {
+    kind = "home",
+    title = "確認操作",
+    message = "",
+    okText = "確定",
+    cancelText = "取消",
+    fallbackEmoji = "🧙‍♀️",
+    onOk = null,
+    onCancel = null
+  } = options || {};
+
+  const modal = document.getElementById("bubbleConfirmModal");
+  const card = document.getElementById("bubbleConfirmCard");
+  const frameBg = document.getElementById("bubbleConfirmFrameBg");
+  const witchWrap = document.getElementById("bubbleConfirmWitchWrap");
+  const titleEl = document.getElementById("bubbleConfirmTitle");
+  const msgEl = document.getElementById("bubbleConfirmMsg");
+  const okBtn = document.getElementById("btnBubbleConfirmOk");
+  const cancelBtn = document.getElementById("btnBubbleConfirmCancel");
+
+  if (!modal || !card || !witchWrap || !okBtn || !cancelBtn) return;
+
+  if (stageStarted && !gameOver) {
+    stageStarted = false;
+    confirmModalPausedSim = true;
+    isPointerDown = false;
+    lastPointer = null;
+  } else {
+    confirmModalPausedSim = false;
+  }
+
+  const s = allAssets.scene;
+  let witchSrc = "";
+  let witchReady = false;
+  if (kind === "practice_end") {
+    witchSrc = s.witchConfirmPracticeEnd;
+    witchReady = loadedFlags.witchConfirmPracticeEnd;
+  } else if (kind === "replay") {
+    witchSrc = s.witchConfirmReplay;
+    witchReady = loadedFlags.witchConfirmReplay;
+  } else {
+    witchSrc = s.witchConfirmHome;
+    witchReady = loadedFlags.witchConfirmHome;
+  }
+
+  if (frameBg && loadedFlags.confirmDialogFrame && s.confirmDialogFrame) {
+    frameBg.src = s.confirmDialogFrame;
+    frameBg.style.display = "block";
+    card.classList.add("skinned-confirm-frame");
+  } else if (frameBg) {
+    frameBg.style.display = "none";
+    card.classList.remove("skinned-confirm-frame");
+  }
+
+  if (witchReady && witchSrc) {
+    witchWrap.innerHTML = `<img src="${witchSrc}" alt="小魔女">`;
+  } else {
+    witchWrap.innerHTML = `<div style="font-size:54px; line-height:1;">${fallbackEmoji}</div>`;
+  }
+
+  titleEl.textContent = title;
+  msgEl.textContent = message;
+  okBtn.textContent = okText;
+  cancelBtn.textContent = cancelText;
+  pendingBubbleConfirmOk = typeof onOk === "function" ? onOk : null;
+  pendingBubbleConfirmCancel = typeof onCancel === "function" ? onCancel : null;
+
+  modal.style.display = "flex";
+}
+
+function closeBubbleConfirmModal(resumeIfPaused = true) {
+  const modal = document.getElementById("bubbleConfirmModal");
+  if (modal) modal.style.display = "none";
+  pendingBubbleConfirmOk = null;
+  pendingBubbleConfirmCancel = null;
+  if (resumeIfPaused && confirmModalPausedSim && !gameOver && document.getElementById("endModal").style.display === "none") {
+    stageStarted = true;
+    unlockStandaloneAudio();
+  }
+  confirmModalPausedSim = false;
+}
+
+(function bindBubbleConfirmModal() {
+  const okBtn = document.getElementById("btnBubbleConfirmOk");
+  const cancelBtn = document.getElementById("btnBubbleConfirmCancel");
+  if (okBtn) {
+    okBtn.addEventListener("click", () => {
+      const fn = pendingBubbleConfirmOk;
+      closeBubbleConfirmModal(false);
+      if (typeof fn === "function") fn();
+    });
+  }
+  if (cancelBtn) {
+    cancelBtn.addEventListener("click", () => {
+      const fn = pendingBubbleConfirmCancel;
+      closeBubbleConfirmModal(true);
+      if (typeof fn === "function") fn();
+    });
+  }
+})();
+
+function syncIntroCardInfo() {
+  const tEl = document.getElementById("introStageTitle");
+  const sEl = document.getElementById("introStageSub");
+  const sec = currentLesson?.section || "TEST";
+  const title = currentLesson?.title || "深海泡泡爆破";
+  const boss = currentLesson?.boss_name || "深海大水母";
+  if (tEl) tEl.textContent = `🫧 ${sec} ${title}`;
+  if (sEl) sEl.textContent = `迎戰首領【${boss}】(${MAX_HP} HP)：戳破正確概念泡泡破盾，失誤每次扣 ${SCORE_PENALTY_BAD} 分與 1❤️！`;
+}
+
+function showIntroOverlay() {
+  stageStarted = false;
+  syncIntroCardInfo();
+  const intro = document.getElementById("introOverlay");
+  if (intro) intro.style.display = "flex";
+}
+
+function startStageFromIntro() {
+  const intro = document.getElementById("introOverlay");
+  if (intro) intro.style.display = "none";
+  stageStarted = true;
+  unlockStandaloneAudio();
+  playSfx("bubblePop", 0.65);
+}
+
+function initScenery() {
+  ambientSpecks = [];
+  for (let i = 0; i < 28; i++) {
+    ambientSpecks.push({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      r: 1.5 + Math.random() * 2.8,
+      vy: 15 + Math.random() * 30,
+      sway: Math.random() * Math.PI * 2
+    });
+  }
+}
+
+function initJellyfish(count) {
+  jellyfish = [];
+  const roles = ["electric", "leech", "electric"];
+  for (let i = 0; i < count; i++) {
+    const role = roles[i % roles.length];
+    jellyfish.push({
+      id: i + 1,
+      role,
+      x: W * (0.2 + i * 0.3),
+      y: H * (0.45 + (i % 2) * 0.18),
+      vx: (i % 2 === 0 ? 1 : -1) * (58 + i * 12),
+      vy: 25,
+      phase: i * 1.7,
+      size: 48,
+      attachedBubble: null,
+      dazedTimer: 0
+    });
+  }
+}
+
+function shuffle(arr) {
+  const c = [...arr];
+  for (let i = c.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [c[i], c[j]] = [c[j], c[i]];
+  }
+  return c;
+}
+
+function drawGoodFromBag() {
+  const pool = currentLesson.stage2_arcade?.good || ["正確要點"];
+  if (goodBag.length === 0) goodBag = shuffle(pool);
+  return goodBag.pop();
+}
+
+function drawBadFromBag() {
+  const pool = currentLesson.stage2_arcade?.bad || ["干擾陷阱"];
+  if (badBag.length === 0) badBag = shuffle(pool);
+  return badBag.pop();
+}
+
+function populateSelect() {
+  const sel = document.getElementById("lessonSelect");
+  if (!sel) return;
+  sel.innerHTML = "";
+  lessons.forEach((l, idx) => {
+    if (!l || !l.stage2_arcade) return;
+    const opt = document.createElement("option");
+    opt.value = idx;
+    opt.textContent = `${l.section || ("第" + l.id + "課")} ${l.title}`;
+    sel.appendChild(opt);
+  });
+}
+
+function selectLesson(idx) {
+  currentLesson = lessons[idx] || lessons[0];
+  restartCurrent(true);
+}
+
+function restartCurrent(autoStart = false) {
+  endAudioLocked = false;
+  stopStandaloneEndBgm();
+  closeBubbleConfirmModal(false);
+
+  if (!currentLesson || !currentLesson.stage2_arcade || !Array.isArray(currentLesson.stage2_arcade.good)) {
+    currentLesson = FALLBACK_LESSONS[0];
+  }
+
+  hearts = MAX_HEARTS;
+  bossHp = MAX_HP;
+  score = 0;
+  stageEarnedScore = 0;
+  combo = 0;
+  maxCombo = 0;
+  pearlCharge = 0;
+  rainbowSlowCount = 0;
+  sonarBlasts = 0;
+  stunTimer = 0;
+  rainbowSlowTimer = 0;
+  consecutiveLosses = 0;
+  consecutiveHits = 0;
+  isSlowMo = false;
+  lossSlowMult = 1.0;
+  lastBossRageState = null;
+  lastRenderedHearts = -1;
+  bossShield = null;
+  phase2Triggered = false;
+  phase3Triggered = false;
+  gameOver = false;
+  bubbles = [];
+  torpedoes = [];
+  shockwaves = [];
+  particles = [];
+  floatingTexts = [];
+  sliceTrail = [];
+  inkClouds = [];
+  goodBag = [];
+  badBag = [];
+  spawnTimer = 0.25;
+  inkTimer = 9.0;
+  bossHurtFlash = 0;
+  bossAttackFlash = 0;
+  currentZone = { active: true, x: 0.28 + Math.random() * 0.44, width: 165, timer: 7.0 };
+
+  initJellyfish(2);
+  document.getElementById("endModal").style.display = "none";
+  document.getElementById("promptText").textContent = currentLesson.stage2_arcade?.prompt || "戳破正確概念泡泡！";
+  syncBoxJellyfishSprite(false);
+  updateHud(false);
+
+  for (let i = 0; i < 3; i++) {
+    spawnBubble(i === 0 ? true : (Math.random() > 0.38), H * (0.68 + i * 0.11));
+  }
+
+  if (autoStart || isEmbedded) {
+    stageStarted = true;
+    const intro = document.getElementById("introOverlay");
+    if (intro) intro.style.display = "none";
+    unlockStandaloneAudio();
+  } else {
+    showIntroOverlay();
+  }
+}
+
+function renderComboBadge(animate = false) {
+  const cb = document.getElementById("comboBadge");
+  if (!cb) return;
+
+  cb.classList.remove("combo-tier-sm", "combo-tier-md", "combo-tier-lg", "stunned");
+
+  if (stunTimer > 0) {
+    cb.classList.remove("has-combo-gif", "fever", "combo-pop-anim");
+    cb.classList.add("stunned");
+    cb.textContent = `⚡ 麻痺 ${stunTimer.toFixed(1)}s`;
+    return;
+  }
+
+  if (combo <= 0) {
+    cb.classList.remove("has-combo-gif", "fever", "combo-pop-anim");
+    cb.textContent = "COMBO 0";
+    return;
+  }
+
+  const tierClass = combo >= 7 ? "combo-tier-lg" : (combo >= 4 ? "combo-tier-md" : "combo-tier-sm");
+  cb.classList.add(tierClass);
+
+  const gifKey = combo > 9 ? "brilliant" : String(combo);
+  const gifSrc = allAssets.shared.comboGifs && allAssets.shared.comboGifs[gifKey];
+
+  if (gifSrc && loadedFlags.comboGifs[gifKey]) {
+    cb.classList.remove("fever");
+    cb.classList.add("has-combo-gif");
+    const altTxt = combo > 9 ? `BRILLIANT x${combo}` : `COMBO x${combo}`;
+    cb.innerHTML = `<img class="combo-gif-img" src="${gifSrc}?c=${combo}" alt="${altTxt}">`;
+  } else {
+    cb.classList.remove("has-combo-gif");
+    if (combo > 9) {
+      cb.textContent = `✨ BRILLIANT x${combo}`;
+      cb.classList.add("fever");
+    } else if (combo >= 3) {
+      cb.textContent = `🌊 海嘯共鳴 x${combo}`;
+      cb.classList.add("fever");
+    } else {
+      cb.textContent = `COMBO x${combo}`;
+      cb.classList.remove("fever");
+    }
+  }
+
+  if (animate) {
+    cb.classList.remove("combo-pop-anim");
+    void cb.offsetWidth;
+    cb.classList.add("combo-pop-anim");
+  }
+}
+
+function updateHud(animateCombo = false) {
+  renderHeartsUI(false);
+
+  const maxBar = 12000;
+  const pct = Math.min(100, Math.max(0, (score / maxBar) * 100));
+  const fillEl = document.getElementById("scoreBarFill");
+  const lblEl = document.getElementById("scoreLabelText");
+  if (fillEl) fillEl.style.width = `${pct}%`;
+  if (lblEl) lblEl.textContent = `得分：${score.toLocaleString()}`;
+
+  const bEarned = score >= 8200;
+  const sEarned = score >= 10200;
+  const gEarned = score >= 12000;
+  const bNode = document.getElementById("trophyBronze");
+  const sNode = document.getElementById("trophySilver");
+  const gNode = document.getElementById("trophyGold");
+  if (bNode) bNode.classList.toggle("earned", bEarned);
+  if (sNode) sNode.classList.toggle("earned", sEarned);
+  if (gNode) gNode.classList.toggle("earned", gEarned);
+
+  const statusEl = document.getElementById("trophyStatusText");
+  if (statusEl) {
+    if (gEarned) statusEl.textContent = "已解鎖 🥇 金盃";
+    else if (sEarned) statusEl.textContent = "已解鎖 🥈 銀盃";
+    else if (bEarned) statusEl.textContent = "已解鎖 🥉 銅盃";
+    else statusEl.textContent = "目標 🥉 8200 | 🥈 10200 | 🥇 12000";
+  }
+
+  const bossTitle = currentLesson.boss_name || "深海大水母";
+  document.getElementById("battleBossName").textContent = `🪼 ${bossTitle}`;
+  document.getElementById("battleHpText").textContent = `${Math.max(0, bossHp)} / ${MAX_HP} HP`;
+  document.getElementById("battleHpFill").style.width = `${Math.max(0, (bossHp / MAX_HP) * 100)}%`;
+
+  const angryNow = isBossAngry();
+  document.getElementById("rpgBattleBox").classList.toggle("rage", angryNow);
+  lastBossRageState = angryNow;
+
+  renderComboBadge(animateCombo);
+
+  const rsb = document.getElementById("rainbowSlowBadge");
+  if (rsb) {
+    if (rainbowSlowTimer > 0) {
+      rsb.style.display = "inline-flex";
+      rsb.textContent = `🌈 彩虹慢速 -50% ${rainbowSlowTimer.toFixed(1)}s`;
+    } else {
+      rsb.style.display = "none";
+    }
+  }
+
+  const smb = document.getElementById("slowmoBadge");
+  if (isSlowMo) {
+    smb.style.display = "inline-flex";
+    smb.textContent = `🐢 減速護航 -30%（${consecutiveHits}/2）`;
+  } else {
+    smb.style.display = "none";
+  }
+
+  const midTxt = document.getElementById("midStatusText");
+  if (midTxt) {
+    if (bossShield) midTxt.textContent = `🛡️ ${bossShield.label}（剩 ${bossShield.hitsLeft} 下）`;
+    else if (rainbowSlowTimer > 0) midTxt.textContent = `🌈 彩虹時停生效・全畫面變慢 50%`;
+    else if (angryNow) midTxt.textContent = `🔥 大水母發火中・全場速度 +30%`;
+    else midTxt.textContent = `🌊 戳破正確泡泡・彩虹泡泡慢速 50%`;
+  }
+
+  const sonarCard = document.getElementById("sonarSlotCard");
+  const sonarTxt = document.getElementById("sonarSlotText");
+  if (sonarTxt) sonarTxt.textContent = `聲納 ${"●".repeat(pearlCharge)}${"○".repeat(3 - pearlCharge)}`;
+  if (sonarCard) sonarCard.classList.toggle("charged", pearlCharge >= 2);
+}
+
+function showToast(msg, type) {
+  const el = document.getElementById("feedbackToast");
+  el.textContent = msg;
+  el.className = `show ${type}`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = ""; }, 1850);
+}
+
+function getBossPos() {
+  return { x: W * 0.5, y: Math.max(202, H * 0.28) };
+}
+
+function spawnBubble(forceGood = null, customY = null) {
+  if (bubbles.length >= MAX_BUBBLES && customY === null) return;
+
+  const goodCountOnScreen = bubbles.filter(b => b.isGood).length;
+  const isGood = forceGood !== null ? forceGood : (goodCountOnScreen < 2 ? true : Math.random() > 0.38);
+
+  const text = isGood ? drawGoodFromBag() : drawBadFromBag();
+  const isRainbow = Math.random() < 0.22;
+  const colorObj = isRainbow
+    ? RAINBOW_BUBBLE_THEME
+    : BUBBLE_COLOR_TYPES[Math.floor(Math.random() * BUBBLE_COLOR_TYPES.length)];
+
+  const baseR = Math.max(52, Math.min(64, W * 0.055));
+  const marginX = baseR + 28;
+  let spawnX = marginX + Math.random() * (W - marginX * 2);
+
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const candX = marginX + Math.random() * (W - marginX * 2);
+    const tooClose = bubbles.some(b => Math.hypot(b.x - candX, b.y - (customY || H + baseR)) < baseR * 2.1);
+    if (!tooClose) { spawnX = candX; break; }
+  }
+
+  bubbles.push({
+    x: spawnX,
+    y: customY !== null ? customY : (H + baseR + 15),
+    vx: (Math.random() - 0.5) * 18,
+    baseR,
+    r: baseR * 0.9,
+    text,
+    isGood,
+    isRainbow,
+    colorKey: colorObj.key,
+    palette: colorObj,
+    wobblePhase: Math.random() * Math.PI * 2,
+    wobbleFreq: 1.5 + Math.random() * 1.1,
+    guardedBy: null,
+    popped: false
+  });
+}
+
+function spawnBurst(x, y, color, count = 14) {
+  for (let i = 0; i < count; i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const spd = 80 + Math.random() * 200;
+    particles.push({
+      x, y,
+      vx: Math.cos(ang) * spd,
+      vy: Math.sin(ang) * spd,
+      life: 0.48,
+      maxLife: 0.48,
+      r: 3 + Math.random() * 3.8,
+      color
+    });
+  }
+  if (particles.length > MAX_PARTICLES) {
+    particles.splice(0, particles.length - MAX_PARTICLES);
+  }
+}
+
+function spawnShockwave(x, y, color, maxR = 135) {
+  shockwaves.push({ x, y, r: 14, maxR, color, life: 0.38, maxLife: 0.38 });
+  if (shockwaves.length > MAX_SHOCKWAVES) {
+    shockwaves.splice(0, shockwaves.length - MAX_SHOCKWAVES);
+  }
+}
+
+function activateBossShield(phaseLabel) {
+  const bp = getBossPos();
+  bossShield = {
+    x: bp.x,
+    y: bp.y,
+    r: 72,
+    hitsLeft: 6,
+    maxHits: 6,
+    label: phaseLabel
+  };
+  playSfx("shieldBreak", 0.72);
+  spawnShockwave(bp.x, bp.y, "#38bdf8", 180);
+  updateHud(false);
+  showToast(`🛡️ ${phaseLabel}！大水母發火速度 +30%，快連點破盾！`, "sonar");
+}
+
+function triggerSonarMegaBlast(originX, originY) {
+  sonarBlasts++;
+  pearlCharge = 0;
+  const blastPts = addStageScore(SCORE_SONAR_BLAST);
+  updateHud(true);
+
+  playSfxChain(["sonarBlast", "pearlHit", "correct"], 0.85);
+  spawnShockwave(originX, originY, "#fde047", Math.max(W, H) * 0.75);
+  spawnShockwave(originX, originY, "#2dd4bf", Math.max(W, H) * 0.55);
+  triggerWitchAttack(320, true, `🔮 聲納 -320 (+${blastPts})`);
+  showToast(`🔮 聲納爆發！重創大水母 -320 HP（+${blastPts}分）！`, "sonar");
+
+  for (const jf of jellyfish) {
+    jf.dazedTimer = 3.5;
+    if (jf.attachedBubble) {
+      jf.attachedBubble.guardedBy = null;
+      jf.attachedBubble = null;
+    }
+  }
+  inkClouds = [];
+
+  const bossPos = getBossPos();
+  for (let i = bubbles.length - 1; i >= 0; i--) {
+    const b = bubbles[i];
+    if (b.isGood) {
+      combo++;
+      if (combo > maxCombo) maxCombo = combo;
+      spawnBurst(b.x, b.y, "#2dd4bf", 12);
+      floatingTexts.push({ x: b.x, y: b.y, text: `✨ ${b.text}`, color: "#99f6e4", life: 1.0 });
+    } else {
+      spawnBurst(b.x, b.y, "#94a3b8", 8);
+      floatingTexts.push({ x: b.x, y: b.y, text: "💨 陷阱震散", color: "#cbd5e1", life: 0.8 });
+    }
+    bubbles.splice(i, 1);
+  }
+  renderComboBadge(true);
+
+  torpedoes.push({
+    x: originX, y: originY,
+    tx: bossPos.x, ty: bossPos.y,
+    progress: 0,
+    color: "#fde047",
+    damage: 320,
+    scoreDelta: blastPts,
+    isMega: true
+  });
+}
+
+function popBubble(b) {
+  if (b.popped || !stageStarted || gameOver || stunTimer > 0) return;
+
+  if (b.guardedBy) {
+    playSfx("jellyfishDaze", 0.65);
+    spawnShockwave(b.x, b.y, "#f472b6", 85);
+    floatingTexts.push({ x: b.x, y: b.y - 24, text: "🪼 先點寄生水母趕跑它！", color: "#f9a8d4", life: 0.9 });
+    return;
+  }
+
+  b.popped = true;
+  const idx = bubbles.indexOf(b);
+  if (idx !== -1) bubbles.splice(idx, 1);
+
+  const bossPos = getBossPos();
+
+  if (b.isGood) {
+    consecutiveLosses = 0;
+    if (isSlowMo) {
+      consecutiveHits++;
+      if (consecutiveHits >= 2) {
+        isSlowMo = false;
+        lossSlowMult = 1.0;
+        consecutiveHits = 0;
+        showToast("⚡ 連對兩題！減速懲罰已解除！", "good");
+      }
+    }
+    combo++;
+    if (combo > maxCombo) maxCombo = combo;
+    const isFever = combo >= 3;
+    let dmg = isFever ? 150 : 100;
+    const comboBonus = Math.min(COMBO_BONUS_CAP, Math.min(combo, 6) * COMBO_BONUS_STEP);
+    let rawPts = SCORE_BUBBLE_GOOD + comboBonus;
+
+    if (b.isRainbow) {
+      rainbowSlowTimer = 3.0;
+      rainbowSlowCount++;
+      dmg += 80;
+      rawPts += SCORE_RAINBOW_BONUS;
+      pearlCharge = Math.min(3, pearlCharge + 1);
+      playSfxChain(["pearlHit", "bubblePop", "correct"], 0.85);
+      spawnBurst(b.x, b.y, "#fde047", 20);
+      spawnShockwave(b.x, b.y, "#f472b6", 170);
+      spawnShockwave(b.x, b.y, "#4ade80", 130);
+    } else {
+      playSfxChain(["bubblePop", "correct"], 0.76);
+      spawnBurst(b.x, b.y, b.palette.rim, 14);
+      spawnShockwave(b.x, b.y, b.palette.rim, 125);
+    }
+
+    const pts = addStageScore(rawPts);
+
+    if (b.isRainbow) {
+      triggerWitchAttack(dmg, true, `🌈 慢速50% -${dmg}`);
+      showToast(`🌈 戳破彩虹泡泡！全畫面變慢 50% 持續 3 秒（+${pts}分）`, "sonar");
+    } else {
+      triggerWitchAttack(dmg, isFever, `🫧 -${dmg}`);
+      showToast(`✅ 戳破正解：${b.text}（+${pts}分）${isFever ? " 🌊" : ""}`, "good");
+    }
+
+    for (const other of bubbles) {
+      if (other.isGood) {
+        const dx = b.x - other.x;
+        const dy = b.y - other.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 10 && dist < 240) other.vx += (dx / dist) * 55;
+      }
+    }
+
+    torpedoes.push({
+      x: b.x, y: b.y,
+      tx: bossPos.x, ty: bossPos.y,
+      progress: 0,
+      color: b.isRainbow ? "#fde047" : b.palette.rim,
+      damage: dmg,
+      scoreDelta: pts,
+      isMega: b.isRainbow
+    });
+
+    updateHud(true);
+
+    if (pearlCharge >= 3) {
+      triggerSonarMegaBlast(b.x, b.y);
+    }
+  } else {
+    combo = 0;
+    consecutiveHits = 0;
+    consecutiveLosses++;
+    let slowMoTriggeredNow = false;
+    if (consecutiveLosses >= 2 && !isSlowMo) {
+      isSlowMo = true;
+      lossSlowMult = 0.7;
+      slowMoTriggeredNow = true;
+    }
+    const heartsLost = 1;
+    hearts = Math.max(0, hearts - heartsLost);
+    const actualPenalty = deductStageScore(SCORE_PENALTY_BAD);
+    bossAttackFlash = 0.45;
+    updateHud(false);
+
+    playSfx("wrong", 0.78);
+    if (!isEmbedded) {
+      setTimeout(() => playSfx("heartLoss", 0.7), 90);
+      showStandaloneHeartFx("loss");
+    }
+    if (slowMoTriggeredNow) {
+      setTimeout(() => playSfx("slowmo", 0.72), 200);
+    }
+
+    triggerMonsterAttack(actualPenalty);
+    spawnBurst(b.x, b.y, "#fb7185", 16);
+    spawnShockwave(b.x, b.y, "#fb7185", 130);
+
+    const hintBubble = bubbles.find(item => item.isGood);
+    const hintText = hintBubble ? hintBubble.text : drawGoodFromBag();
+    if (slowMoTriggeredNow) {
+      showToast(`🐢 連扣兩血減速 30%（-${actualPenalty}分）｜ ✅ 正解：${hintText}`, "bad");
+    } else {
+      showToast(`❌ 陷阱泡泡：${b.text}（-${actualPenalty}分）｜ ✅ 正解：${hintText}`, "bad");
+    }
+    floatingTexts.push({
+      x: b.x, y: b.y - 16,
+      text: b.isRainbow ? `💀 陷阱彩虹 -${actualPenalty}` : `❌ 陷阱 -${actualPenalty}`,
+      color: "#ff6b81",
+      life: 1.2
+    });
+
+    if (isEmbedded) {
+      window.parent.postMessage({
+        type: "LOSE_HEART",
+        heartsLost,
+        scorePenalty: actualPenalty,
+        eventId: `bubble:${Math.round(b.x)}:${Math.round(b.y)}:${Date.now()}`
+      }, "*");
+    }
+    if (hearts <= 0) finishDefeat();
+  }
+}
+
+function showEndBanner(isWin) {
+  const wrap = document.getElementById("endBannerWrap");
+  if (!wrap) return;
+  const ready = isWin ? loadedFlags.bannerVictory : loadedFlags.bannerDefeat;
+  const src = isWin ? allAssets.shared.bannerVictory : allAssets.shared.bannerDefeat;
+  if (ready && src) {
+    wrap.innerHTML = `<img src="${src}" alt="${isWin ? "通關成功" : "通關失敗"}">`;
+    wrap.style.display = "flex";
+  } else {
+    wrap.innerHTML = "";
+    wrap.style.display = "none";
+  }
+}
+
+function finishVictory() {
+  gameOver = true;
+  if (isEmbedded) {
+    window.parent.postMessage({
+      type: "STAGE_CLEAR",
+      stage: 2,
+      mode: "bubble",
+      lessonId: currentLesson.id,
+      score: stageEarnedScore,
+      maxCombo,
+      rainbowSlowCount,
+      sonarBlasts
+    }, "*");
+    return;
+  }
+  playStandaloneEndBgm("victory", "victory");
+  showEndBanner(true);
+  const scroll = currentLesson.final_scroll || {};
+  document.getElementById("endTitle").textContent = "🎉 深海潮汐淨化・大水母擊破！";
+  document.getElementById("endDesc").textContent = `你成功突破三段水壓護盾與水母防線，擊敗《${currentLesson.title}》大水母，獲得 ${stageEarnedScore} 分！`;
+  document.getElementById("statScore").textContent = stageEarnedScore;
+  document.getElementById("statCombo").textContent = maxCombo;
+  document.getElementById("statPearls").textContent = rainbowSlowCount;
+  document.getElementById("statSonars").textContent = sonarBlasts;
+  document.getElementById("scrollSummary").innerHTML =
+    `<strong>📜 考場萬用金句：</strong>${scroll.universal_example || ""}<br><br>` +
+    `<strong>⚠️ 防失分警告：</strong>${scroll.exam_warning || ""}`;
+  document.getElementById("endModal").style.display = "flex";
+}
+
+function finishDefeat() {
+  gameOver = true;
+  if (isEmbedded) {
+    window.parent.postMessage({ type: "GAME_OVER", score: stageEarnedScore }, "*");
+    return;
+  }
+  playStandaloneEndBgm("defeat", "defeat");
+  showEndBanner(false);
+  document.getElementById("endTitle").textContent = "💔 深海氧氣耗盡・挑戰失敗";
+  document.getElementById("endDesc").textContent = "小心避開麻痺水母（劃中會麻痺），遇到寄生水母纏住泡泡先點水母驅散，善用彩虹泡泡慢速 50%！";
+  document.getElementById("statScore").textContent = stageEarnedScore;
+  document.getElementById("statCombo").textContent = maxCombo;
+  document.getElementById("statPearls").textContent = rainbowSlowCount;
+  document.getElementById("statSonars").textContent = sonarBlasts;
+  document.getElementById("scrollSummary").innerHTML =
+    `<strong>💡 過關秘訣：</strong>大水母發火時速度會 +30%，戳破彩虹泡泡可讓全畫面變慢 50% 維持 3 秒！`;
+  document.getElementById("endModal").style.display = "flex";
+}
+
+function openStandaloneRecords() {
+  const body = document.getElementById("standaloneRecordsBody");
+  let coins = 0;
+  let career = 0;
+  try {
+    const w = JSON.parse(localStorage.getItem("dse_csd_wallet") || "{}");
+    coins = w.coins || 0;
+    career = parseInt(localStorage.getItem("dse_csd_total_score") || "0", 10) || 0;
+  } catch (e) {}
+  body.innerHTML = `
+    <div>🪙 累積魔導金幣：<strong>${coins}</strong> 枚</div>
+    <div>⭐ 歷史累計總積分：<strong>${career.toLocaleString()}</strong> 分</div>
+    <div>🫧 本局目前得分：<strong>${score.toLocaleString()}</strong> 分（最高連擊 ${maxCombo}｜彩虹慢速 ${rainbowSlowCount} 次）</div>
+    <div style="margin-top:8px; color:#94a3b8; font-size:12.5px;">提示：由主控大廳（index.html）進入四關連戰可累計獎盃與轉動幸運輪盤！</div>
+  `;
+  document.getElementById("recordsModal").style.display = "flex";
+}
+
+function closeStandaloneRecords() {
+  document.getElementById("recordsModal").style.display = "none";
+}
+
+function goStandaloneHome() {
+  openBubbleConfirmModal({
+    kind: "home",
+    title: "🏠 返回主選單首頁",
+    message: "確定要返回主選單首頁嗎？\n本局尚未結算的進度將會遺失。",
+    okText: "返回首頁",
+    cancelText: "繼續挑戰",
+    fallbackEmoji: "🏠",
+    onOk: () => {
+      window.location.href = "./index.html";
+    }
+  });
+}
+
+function ensureOceanCache() {
+  const hasPageBg = document.body.classList.contains("has-page-bg");
+  const key = `${Math.round(W)}x${Math.round(H)}_${hasPageBg ? 1 : 0}`;
+  if (bgCacheCanvas && bgCacheKey === key) return bgCacheCanvas;
+
+  bgCacheKey = key;
+  bgCacheCanvas = document.createElement("canvas");
+  bgCacheCanvas.width = Math.max(1, Math.round(W));
+  bgCacheCanvas.height = Math.max(1, Math.round(H));
+  const bctx = bgCacheCanvas.getContext("2d");
+
+  for (let i = 0; i < 4; i++) {
+    const rayX = W * (0.18 + i * 0.21);
+    const grad = bctx.createLinearGradient(rayX, 0, rayX + 50, H * 0.78);
+    const topAlpha = hasPageBg ? 0.07 : 0.11;
+    grad.addColorStop(0, `rgba(56, 189, 248, ${topAlpha})`);
+    grad.addColorStop(1, "rgba(56, 189, 248, 0)");
+    bctx.fillStyle = grad;
+    bctx.beginPath();
+    bctx.moveTo(rayX - 32, 0);
+    bctx.lineTo(rayX + 42, 0);
+    bctx.lineTo(rayX + 130, H * 0.78);
+    bctx.lineTo(rayX - 85, H * 0.78);
+    bctx.closePath();
+    bctx.fill();
+  }
+
+  bctx.fillStyle = hasPageBg ? "rgba(2, 14, 26, 0.34)" : "rgba(2, 14, 26, 0.78)";
+  bctx.beginPath();
+  bctx.moveTo(0, H);
+  for (let x = 0; x <= W; x += 80) {
+    const hill = Math.sin(x * 0.008) * 14 + Math.cos(x * 0.02) * 7;
+    bctx.lineTo(x, H - 24 + hill);
+  }
+  bctx.lineTo(W, H);
+  bctx.closePath();
+  bctx.fill();
+
+  return bgCacheCanvas;
+}
+
+function drawOceanBackground(dt) {
+  const hasPageBg = document.body.classList.contains("has-page-bg");
+  const cached = ensureOceanCache();
+  if (cached) {
+    ctx.drawImage(cached, 0, 0, W, H);
+  }
+
+  if (currentZone.active) {
+    const cx = currentZone.x * W;
+    const halfW = currentZone.width / 2;
+    const cGrad = ctx.createLinearGradient(0, H, 0, 120);
+    cGrad.addColorStop(0, hasPageBg ? "rgba(45, 212, 191, 0.11)" : "rgba(45, 212, 191, 0.15)");
+    cGrad.addColorStop(0.5, hasPageBg ? "rgba(56, 189, 248, 0.05)" : "rgba(56, 189, 248, 0.08)");
+    cGrad.addColorStop(1, "rgba(56, 189, 248, 0)");
+    ctx.fillStyle = cGrad;
+    ctx.fillRect(cx - halfW, 120, currentZone.width, H - 120);
+
+    ctx.save();
+    ctx.strokeStyle = hasPageBg ? "rgba(153, 246, 228, 0.22)" : "rgba(153, 246, 228, 0.26)";
+    ctx.lineWidth = 2;
+    for (let k = -1; k <= 1; k += 2) {
+      const lx = cx + k * (halfW * 0.55);
+      const offset = (waveTime * 145 + k * 60) % 160;
+      ctx.beginPath();
+      for (let y = H; y > 150; y -= 40) {
+        const wx = lx + Math.sin((y + offset) * 0.03) * 10;
+        if (y === H) ctx.moveTo(wx, y);
+        else ctx.lineTo(wx, y);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  for (const sp of ambientSpecks) {
+    sp.y -= sp.vy * dt;
+    sp.x += Math.sin(waveTime * 1.5 + sp.sway) * 14 * dt;
+    if (sp.y < 110) { sp.y = H + 10; sp.x = Math.random() * W; }
+    ctx.fillStyle = hasPageBg ? "rgba(224, 242, 254, 0.28)" : "rgba(186, 230, 253, 0.22)";
+    ctx.beginPath();
+    ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawBoss() {
+  const { x, y } = getBossPos();
+  const angry = isBossAngry();
+  const bx = x + (bossHurtFlash > 0 ? (Math.random() - 0.5) * 16 : 0);
+  const by = y + Math.sin(bossBob) * 7;
+
+  const sbImg = document.getElementById("sceneBossGif");
+  const bossSize = 220;
+  const normalSrc = allAssets.scene.bossNormalGif || allAssets.battle.boxIdleGif || "";
+  const useImg = Boolean(normalSrc) && sbImg.getAttribute("data-broken") !== normalSrc;
+
+  if (useImg) {
+    if (sbImg.getAttribute("data-active-src") !== normalSrc) {
+      sbImg.onerror = () => {
+        sbImg.setAttribute("data-broken", normalSrc);
+        sbImg.style.display = "none";
+      };
+      sbImg.src = normalSrc;
+      sbImg.setAttribute("data-active-src", normalSrc);
+    }
+    sbImg.style.display = "block";
+    sbImg.style.left = bx + "px";
+    sbImg.style.top = by + "px";
+    sbImg.style.width = bossSize + "px";
+    sbImg.style.height = bossSize + "px";
+    sbImg.style.filter = bossHurtFlash > 0
+      ? "brightness(1.85)"
+      : (angry ? "drop-shadow(0 0 14px rgba(251, 146, 60, 0.72))" : "drop-shadow(0 4px 10px rgba(0,0,0,0.65))");
+  } else {
+    sbImg.style.display = "none";
+    ctx.save();
+    ctx.translate(bx, by);
+    ctx.strokeStyle = angry ? "#fb7185" : "#2dd4bf";
+    ctx.lineWidth = 5;
+    ctx.lineCap = "round";
+    for (let t = -2; t <= 2; t++) {
+      const swing = Math.sin(bossBob * 1.6 + t) * 12;
+      ctx.beginPath();
+      ctx.moveTo(t * 14, 24);
+      ctx.quadraticCurveTo(t * 22 + swing, 44, t * 28 - swing * 0.6, 58);
+      ctx.stroke();
+    }
+
+    const grad = ctx.createRadialGradient(-8, -12, 6, 0, 0, 44);
+    if (bossHurtFlash > 0) {
+      grad.addColorStop(0, "#ffffff");
+      grad.addColorStop(1, "#fde047");
+    } else if (bossAttackFlash > 0 || angry) {
+      grad.addColorStop(0, "#fb7185");
+      grad.addColorStop(1, "#4c0519");
+    } else {
+      grad.addColorStop(0, "#0d9488");
+      grad.addColorStop(1, "#134e4a");
+    }
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, -4, 38, Math.PI, 0);
+    ctx.lineTo(34, 24);
+    ctx.lineTo(-34, 24);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = angry ? "#fda4af" : "#99f6e4";
+    ctx.stroke();
+
+    ctx.fillStyle = bossHurtFlash > 0 ? "#042f2e" : (angry ? "#ff2e63" : "#fde047");
+    ctx.beginPath();
+    ctx.ellipse(-14, 4, 8, 5, 0.2, 0, Math.PI * 2);
+    ctx.ellipse(14, 4, 8, 5, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  if (bossShield) {
+    bossShield.x = bx;
+    bossShield.y = by;
+    ctx.save();
+    ctx.translate(bx, by);
+    ctx.strokeStyle = "#7dd3fc";
+    ctx.fillStyle = "rgba(56, 189, 248, 0.22)";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(0, 6, bossShield.r + Math.sin(bossBob * 5) * 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    drawRoundRect(ctx, -84, 44, 168, 28, 14);
+    ctx.fillStyle = "#e11d48";
+    ctx.fill();
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = "#fff";
+    ctx.font = "900 13px 'PingFang HK', sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(`👆 連點破盾：剩 ${bossShield.hitsLeft} 下`, 0, 58);
+    ctx.restore();
+  }
+}
+
+function getOrCreateExtraJellyfishImg(id, src) {
+  const layer = document.getElementById("sceneSpritesLayer");
+  if (!layer) return null;
+  let img = document.getElementById(id);
+  if (!img) {
+    img = document.createElement("img");
+    img.id = id;
+    img.className = "scene-gif-sprite";
+    img.alt = "Jellyfish";
+    layer.appendChild(img);
+  }
+  if (src && img.getAttribute("data-jf-src") !== src) {
+    img.setAttribute("data-jf-src", src);
+    img.src = src;
+  }
+  return img;
+}
+
+function updateAndDrawJellyfish(dt) {
+  const speedMult = getEffectiveSpeedMult();
+  const activeImgIds = new Set();
+  const jfSize = 132;
+
+  for (let idx = 0; idx < jellyfish.length; idx++) {
+    const jf = jellyfish[idx];
+    jf.phase += dt * 3.5;
+    jf.size = 48;
+
+    if (jf.dazedTimer > 0) {
+      jf.dazedTimer = Math.max(0, jf.dazedTimer - dt);
+    }
+
+    if (stageStarted && !gameOver && jf.dazedTimer <= 0) {
+      if (jf.role === "leech") {
+        if (!jf.attachedBubble || !bubbles.includes(jf.attachedBubble)) {
+          jf.attachedBubble = null;
+          const target = bubbles.find(b => b.isGood && !b.guardedBy && b.y < H * 0.85 && b.y > 260);
+          if (target) {
+            const dx = target.x - jf.x;
+            const dy = (target.y - target.r * 0.75) - jf.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < 26) {
+              jf.attachedBubble = target;
+              target.guardedBy = jf;
+            } else {
+              jf.x += (dx / dist) * 145 * speedMult * dt;
+              jf.y += (dy / dist) * 145 * speedMult * dt;
+            }
+          } else {
+            jf.x += jf.vx * speedMult * dt;
+            if (jf.x < 90) { jf.x = 90; jf.vx = Math.abs(jf.vx); }
+            if (jf.x > W - 90) { jf.x = W - 90; jf.vx = -Math.abs(jf.vx); }
+          }
+        } else {
+          jf.x = jf.attachedBubble.x;
+          jf.y = jf.attachedBubble.y - jf.attachedBubble.r * 0.72;
+        }
+      } else {
+        jf.x += jf.vx * speedMult * dt;
+        if (jf.x < 85) { jf.x = 85; jf.vx = Math.abs(jf.vx); }
+        if (jf.x > W - 85) { jf.x = W - 85; jf.vx = -Math.abs(jf.vx); }
+        jf.y += Math.cos(jf.phase * 0.8) * 32 * speedMult * dt;
+        jf.y = Math.max(275, Math.min(H - 130, jf.y));
+      }
+    }
+
+    const canUseGif = jf.role === "leech"
+      ? (loadedFlags.sceneLeech && allAssets.scene.leechGif)
+      : (loadedFlags.sceneParadise && allAssets.scene.paradiseGif);
+
+    if (canUseGif) {
+      const gifSrc = jf.role === "leech" ? allAssets.scene.leechGif : allAssets.scene.paradiseGif;
+      const domId = `sceneJfDynamic_${jf.role}_${idx}`;
+      const el = getOrCreateExtraJellyfishImg(domId, gifSrc);
+      if (el) {
+        activeImgIds.add(domId);
+        el.style.display = "block";
+        el.style.left = jf.x + "px";
+        el.style.top = jf.y + "px";
+        el.style.width = jfSize + "px";
+        el.style.height = jfSize + "px";
+        el.style.opacity = jf.dazedTimer > 0 ? "0.45" : "1";
+      }
+    } else {
+      drawSingleJellyfish(jf, jf.x, jf.y);
+    }
+
+    if (jf.role !== "leech" && jf.dazedTimer <= 0) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(250, 204, 21, 0.7)";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      ctx.arc(jf.x, jf.y, 44 + Math.sin(jf.phase * 3) * 3, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  const baseLeech = document.getElementById("sceneLeechGif");
+  const baseElec = document.getElementById("sceneElectricGif");
+  if (baseLeech) baseLeech.style.display = "none";
+  if (baseElec) baseElec.style.display = "none";
+
+  const layer = document.getElementById("sceneSpritesLayer");
+  if (layer) {
+    layer.querySelectorAll('img[id^="sceneJfDynamic_"]').forEach(img => {
+      if (!activeImgIds.has(img.id)) {
+        img.style.display = "none";
+      }
+    });
+  }
+}
+
+function drawSingleJellyfish(jf, jx, jy) {
+  ctx.save();
+  ctx.translate(jx, jy);
+
+  const isLeech = jf.role === "leech";
+  const isDazed = jf.dazedTimer > 0;
+
+  if (!isLeech && !isDazed) {
+    ctx.strokeStyle = "rgba(250, 204, 21, 0.75)";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 6]);
+    ctx.beginPath();
+    ctx.arc(0, 4, jf.size + 12 + Math.sin(jf.phase * 3) * 3, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  const pulse = 1 + Math.sin(jf.phase * 2) * 0.08;
+  ctx.scale(pulse, 2 - pulse);
+
+  ctx.fillStyle = isDazed
+    ? "rgba(148, 163, 184, 0.4)"
+    : (isLeech ? "rgba(192, 132, 252, 0.55)" : "rgba(244, 114, 182, 0.45)");
+  ctx.strokeStyle = isDazed ? "#cbd5e1" : (isLeech ? "#e9d5ff" : "#fde047");
+  ctx.lineWidth = 2.5;
+
+  ctx.beginPath();
+  ctx.arc(0, 0, jf.size, Math.PI, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  for (let i = -2; i <= 2; i++) {
+    ctx.beginPath();
+    ctx.moveTo(i * 6, 0);
+    ctx.lineTo(i * 7 + Math.sin(jf.phase + i) * 5, jf.size * 1.05);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = "#fff";
+  ctx.font = "900 13px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(isDazed ? "💫" : (isLeech ? "🔒" : "⚡"), 0, -8);
+
+  ctx.restore();
+}
+
+function getBubbleCustomImg(b) {
+  if (b.isRainbow) return loadedFlags.rainbowBubbleImg;
+  if (b.colorKey === "green") return loadedFlags.greenBubbleImg;
+  if (b.colorKey === "pink") return loadedFlags.pinkBubbleImg;
+  if (b.colorKey === "yellow") return loadedFlags.yellowBubbleImg;
+  return null;
+}
+
+function drawBubble(b) {
+  ctx.save();
+  ctx.translate(b.x, b.y);
+
+  if (b.isRainbow) {
+    const glowPulse = 0.72 + Math.sin(waveTime * 5.5) * 0.22;
+    const outerGlowR = b.r + 22 + Math.sin(waveTime * 5.5) * 4;
+
+    const auraGrad = ctx.createRadialGradient(0, 0, b.r * 0.78, 0, 0, outerGlowR);
+    auraGrad.addColorStop(0.00, "rgba(255, 255, 255, 0.0)");
+    auraGrad.addColorStop(0.55, `rgba(244, 114, 182, ${0.34 * glowPulse})`);
+    auraGrad.addColorStop(0.78, `rgba(250, 204, 21, ${0.28 * glowPulse})`);
+    auraGrad.addColorStop(1.00, "rgba(56, 189, 248, 0.0)");
+
+    ctx.fillStyle = auraGrad;
+    ctx.beginPath();
+    ctx.arc(0, 0, outerGlowR, 0, Math.PI * 2);
+    ctx.fill();
+
+    const sparkleR = b.r + 11 + Math.sin(waveTime * 6) * 2.5;
+    for (let s = 0; s < 4; s++) {
+      const ang = (Math.PI / 2) * s + waveTime * 0.9;
+      const sx = Math.cos(ang) * sparkleR;
+      const sy = Math.sin(ang) * sparkleR;
+      const sAlpha = 0.55 + 0.45 * Math.sin(waveTime * 8 + s * 1.5);
+      ctx.fillStyle = s % 2 === 0
+        ? `rgba(254, 240, 138, ${sAlpha})`
+        : `rgba(244, 114, 182, ${sAlpha})`;
+      ctx.beginPath();
+      ctx.arc(sx, sy, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  const customBubbleImg = getBubbleCustomImg(b);
+  if (customBubbleImg) {
+    ctx.drawImage(customBubbleImg, -b.r, -b.r, b.r * 2, b.r * 2);
+  } else {
+    const grad = ctx.createRadialGradient(-b.r * 0.3, -b.r * 0.3, b.r * 0.1, 0, 0, b.r);
+    grad.addColorStop(0, "rgba(255, 255, 255, 0.35)");
+    grad.addColorStop(0.55, b.palette.core);
+    grad.addColorStop(1, b.palette.glow);
+
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, b.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.lineWidth = b.guardedBy ? 4 : (b.isRainbow ? 3.5 : 2.5);
+    ctx.strokeStyle = b.guardedBy ? "#e9d5ff" : (b.isRainbow ? "#fef08a" : b.palette.rim);
+    ctx.stroke();
+
+    ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+    ctx.beginPath();
+    ctx.ellipse(-b.r * 0.42, -b.r * 0.42, b.r * 0.22, b.r * 0.11, -Math.PI / 4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  if (b.isRainbow) {
+    const badgeW = 78;
+    const badgeH = 22;
+    const badgeY = -b.r - 18;
+    ctx.save();
+    drawRoundRect(ctx, -badgeW / 2, badgeY - badgeH / 2, badgeW, badgeH, 99);
+    ctx.fillStyle = "rgba(18, 12, 48, 0.92)";
+    ctx.fill();
+    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = "#fde047";
+    ctx.stroke();
+
+    ctx.font = "900 12px 'PingFang HK', sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#fef08a";
+    ctx.fillText("🌈 慢50%", 0, badgeY + 0.5);
+    ctx.restore();
+  }
+
+  const boxW = b.r * 1.76;
+  const boxH = 44;
+  drawRoundRect(ctx, -boxW / 2, -boxH / 2 + 2, boxW, boxH, 10);
+  ctx.fillStyle = "rgba(2, 16, 28, 0.82)";
+  ctx.fill();
+
+  ctx.fillStyle = "#ffffff";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const txt = b.text;
+  if (txt.length <= 5) {
+    ctx.font = "900 17px 'PingFang HK', 'Microsoft JhengHei', sans-serif";
+    ctx.fillText(txt, 0, 2);
+  } else {
+    const mid = Math.ceil(txt.length / 2);
+    ctx.font = "900 14.5px 'PingFang HK', 'Microsoft JhengHei', sans-serif";
+    ctx.fillText(txt.slice(0, mid), 0, -7);
+    ctx.fillText(txt.slice(mid), 0, 11);
+  }
+
+  ctx.restore();
+}
+
+function drawInkClouds(dt) {
+  for (let i = inkClouds.length - 1; i >= 0; i--) {
+    const ink = inkClouds[i];
+    if (stageStarted && !gameOver) {
+      ink.life -= dt;
+    }
+    if (ink.life <= 0 || ink.alpha <= 0.05) {
+      inkClouds.splice(i, 1);
+      continue;
+    }
+    ctx.save();
+    ctx.globalAlpha = Math.min(ink.alpha, ink.life * 0.4);
+    if (loadedFlags.inkImg) {
+      ctx.drawImage(loadedFlags.inkImg, ink.x - ink.r, ink.y - ink.r, ink.r * 2, ink.r * 2);
+    } else {
+      const grad = ctx.createRadialGradient(ink.x, ink.y, 10, ink.x, ink.y, ink.r);
+      grad.addColorStop(0, "rgba(2, 6, 23, 0.96)");
+      grad.addColorStop(0.65, "rgba(15, 23, 42, 0.85)");
+      grad.addColorStop(1, "rgba(15, 23, 42, 0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(ink.x, ink.y, ink.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = "rgba(226, 232, 240, 0.92)";
+    ctx.font = "900 13px 'PingFang HK', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("🖤 手指滑動擦散墨汁！", ink.x, ink.y);
+    ctx.restore();
+  }
+}
+
+function updateAndDrawTorpedoes(dt) {
+  for (let i = torpedoes.length - 1; i >= 0; i--) {
+    const tp = torpedoes[i];
+    tp.progress += dt * 3.6;
+    const t = Math.min(1, tp.progress);
+    const curX = tp.x + (tp.tx - tp.x) * t;
+    const curY = tp.y + (tp.ty - tp.y) * t;
+
+    ctx.save();
+    ctx.strokeStyle = tp.color;
+    ctx.lineWidth = tp.isMega ? 14 : 7;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(tp.x, tp.y);
+    ctx.lineTo(curX, curY);
+    ctx.stroke();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(curX, curY, tp.isMega ? 12 : 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    if (tp.progress >= 1) {
+      if (bossShield) {
+        bossShield.hitsLeft = Math.max(0, bossShield.hitsLeft - 2);
+        spawnBurst(tp.tx, tp.ty, "#38bdf8", 14);
+        if (bossShield.hitsLeft <= 0) {
+          bossShield = null;
+          const bPts = addStageScore(SCORE_SHIELD_BREAK);
+          playSfx("shieldBreak", 0.78);
+          updateHud(false);
+          showToast(`💥 水壓護盾粉碎（+${bPts}分）！繼續總攻！`, "good");
+        } else {
+          updateHud(false);
+        }
+      } else {
+        bossHp = Math.max(0, bossHp - tp.damage);
+        bossHurtFlash = 0.28;
+        updateHud(false);
+        spawnBurst(tp.tx, tp.ty, tp.color, tp.isMega ? 20 : 14);
+        spawnShockwave(tp.tx, tp.ty, tp.color, tp.isMega ? 160 : 105);
+
+        floatingTexts.push({
+          x: tp.tx, y: tp.ty - 24,
+          text: tp.isMega ? `🌈 暴擊 -${tp.damage} HP!` : `🫧 -${tp.damage} HP`,
+          color: tp.color,
+          life: 1.0
+        });
+
+        if (!phase2Triggered && bossHp <= MAX_HP * 0.66 && bossHp > 0) {
+          phase2Triggered = true;
+          initJellyfish(3);
+          activateBossShield("深淵第一重水壓護盾");
+        }
+        if (!phase3Triggered && bossHp <= MAX_HP * 0.33 && bossHp > 0) {
+          phase3Triggered = true;
+          initJellyfish(4);
+          activateBossShield("深淵終極潮汐護盾");
+        }
+      }
+
+      if (isEmbedded) window.parent.postMessage({ type: "HIT_BOSS", damage: tp.damage, scoreDelta: tp.scoreDelta || 0 }, "*");
+      if (bossHp <= 0 && !gameOver) finishVictory();
+      torpedoes.splice(i, 1);
+    }
+  }
+}
+
+function handleInteraction(x, y, isTap) {
+  if (!stageStarted || gameOver) return;
+
+  for (const ink of inkClouds) {
+    if (Math.hypot(x - ink.x, y - ink.y) < ink.r) {
+      ink.alpha -= 0.14;
+    }
+  }
+
+  if (stunTimer > 0) return;
+
+  if (isTap && bossShield && Math.hypot(x - bossShield.x, y - bossShield.y) <= bossShield.r + 18) {
+    bossShield.hitsLeft--;
+    addStageScore(SCORE_SHIELD_TAP);
+    spawnBurst(x, y, "#7dd3fc", 10);
+    if (bossShield.hitsLeft <= 0) {
+      bossShield = null;
+      const bPts = addStageScore(SCORE_SHIELD_BREAK);
+      playSfx("shieldBreak", 0.8);
+      updateHud(false);
+      spawnShockwave(x, y, "#2dd4bf", 190);
+      showToast(`💥 水壓護盾粉碎（+${bPts}分）！大水母暴露弱點！`, "good");
+    } else {
+      playSfx("bubblePop", 0.65);
+      updateHud(false);
+    }
+    return;
+  }
+
+  for (const jf of jellyfish) {
+    if (jf.dazedTimer > 0) continue;
+    if (Math.hypot(x - jf.x, y - jf.y) <= jf.size + 12) {
+      if (jf.role === "leech") {
+        jf.dazedTimer = 4.0;
+        if (jf.attachedBubble) {
+          jf.attachedBubble.guardedBy = null;
+          jf.attachedBubble = null;
+        }
+        const dPts = addStageScore(SCORE_LEECH_DAZE);
+        playSfx("jellyfishDaze", 0.75);
+        updateHud(false);
+        spawnBurst(jf.x, jf.y, "#e9d5ff", 12);
+        floatingTexts.push({ x: jf.x, y: jf.y - 18, text: `💫 驅散寄生水母 (+${dPts})`, color: "#e9d5ff", life: 0.95 });
+        return;
+      } else {
+        stunTimer = 1.2;
+        combo = 0;
+        playSfx("jellyfishShock", 0.8);
+        updateHud(false);
+        spawnBurst(jf.x, jf.y, "#fde047", 14);
+        document.body.classList.remove("shake");
+        void document.body.offsetWidth;
+        document.body.classList.add("shake");
+        showToast("⚡ 誤觸麻痺水母！手指麻痺 1.2 秒，劃刀時要繞開電圈！", "bad");
+        floatingTexts.push({ x: jf.x, y: jf.y - 20, text: "⚡ 麻痺！", color: "#fde047", life: 1.1 });
+        return;
+      }
+    }
+  }
+
+  for (let i = bubbles.length - 1; i >= 0; i--) {
+    const b = bubbles[i];
+    if (!b.popped && Math.hypot(x - b.x, y - b.y) <= b.r * 1.02) {
+      popBubble(b);
+      break;
+    }
+  }
+}
+
+function pushSlicePoint(x, y) {
+  sliceTrail.push({ x, y, life: 0.16 });
+  if (sliceTrail.length > 14) {
+    sliceTrail.shift();
+  }
+}
+
+canvas.addEventListener("pointerdown", e => {
+  if (!stageStarted || gameOver) return;
+  isPointerDown = true;
+  lastPointer = { x: e.clientX, y: e.clientY };
+  pushSlicePoint(e.clientX, e.clientY);
+  handleInteraction(e.clientX, e.clientY, true);
+});
+
+window.addEventListener("pointermove", e => {
+  if (!stageStarted || !isPointerDown) return;
+  pushSlicePoint(e.clientX, e.clientY);
+  handleInteraction(e.clientX, e.clientY, false);
+  lastPointer = { x: e.clientX, y: e.clientY };
+});
+
+window.addEventListener("pointerup", () => {
+  isPointerDown = false;
+  lastPointer = null;
+});
+
+let lastTime = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+
+  const activeSim = stageStarted && !gameOver;
+  const speedMult = activeSim ? getEffectiveSpeedMult() : 0;
+
+  if (activeSim) {
+    waveTime += dt * (rainbowSlowTimer > 0 ? 0.5 : 1.0);
+    bossBob += dt * 3.2 * (isBossAngry() ? 1.3 : 1.0);
+  }
+  bossHurtFlash = Math.max(0, bossHurtFlash - dt);
+  bossAttackFlash = Math.max(0, bossAttackFlash - dt);
+
+  let hudNeedsTick = false;
+  if (activeSim && stunTimer > 0) {
+    stunTimer = Math.max(0, stunTimer - dt);
+    hudNeedsTick = true;
+  }
+  if (activeSim && rainbowSlowTimer > 0) {
+    rainbowSlowTimer = Math.max(0, rainbowSlowTimer - dt);
+    hudNeedsTick = true;
+  }
+  const angryNow = isBossAngry();
+  if (angryNow !== lastBossRageState) {
+    hudNeedsTick = true;
+  }
+  if (hudNeedsTick) {
+    updateHud(false);
+  }
+
+  if (activeSim) {
+    currentZone.timer -= dt * speedMult;
+    if (currentZone.timer <= 0) {
+      currentZone.x = 0.22 + Math.random() * 0.56;
+      currentZone.timer = 7.5;
+    }
+
+    if (bossHp <= MAX_HP * 0.66) {
+      inkTimer -= dt * speedMult;
+      if (inkTimer <= 0) {
+        inkTimer = 9.5;
+        inkClouds.push({
+          x: W * (0.28 + Math.random() * 0.44),
+          y: H * (0.48 + Math.random() * 0.22),
+          r: 115,
+          alpha: 0.92,
+          life: 5.5
+        });
+      }
+    }
+  }
+
+  ctx.clearRect(0, 0, W, H);
+  drawOceanBackground(activeSim ? dt : 0);
+  drawBoss();
+
+  if (activeSim) {
+    spawnTimer -= dt * speedMult;
+    if (spawnTimer <= 0) {
+      spawnBubble();
+      spawnTimer = SPAWN_INTERVAL;
+    }
+  }
+
+  const topEscapeY = Math.max(175, H * 0.25);
+  const cx = currentZone.x * W;
+  const halfZoneW = currentZone.width / 2;
+
+  for (let i = bubbles.length - 1; i >= 0; i--) {
+    const b = bubbles[i];
+    if (activeSim) {
+      b.wobblePhase += dt * b.wobbleFreq * speedMult;
+      const inCurrent = Math.abs(b.x - cx) < halfZoneW;
+      const zoneFactor = inCurrent ? 1.42 : 1.0;
+
+      b.y -= RISE_SPD * zoneFactor * speedMult * dt;
+      b.x += (Math.sin(b.wobblePhase) * 24 + b.vx) * speedMult * dt;
+      b.vx *= Math.pow(0.25, dt);
+
+      if (b.x < b.r + 16) { b.x = b.r + 16; b.vx = Math.abs(b.vx) + 15; }
+      if (b.x > W - b.r - 16) { b.x = W - b.r - 16; b.vx = -Math.abs(b.vx) - 15; }
+    }
+
+    const heightRatio = Math.max(0, Math.min(1, 1 - (b.y - topEscapeY) / (H - topEscapeY)));
+    b.r = b.baseR * (0.90 + heightRatio * 0.26);
+
+    drawBubble(b);
+
+    if (activeSim && b.y < topEscapeY) {
+      if (b.guardedBy) {
+        b.guardedBy.attachedBubble = null;
+        b.guardedBy = null;
+      }
+      bubbles.splice(i, 1);
+      if (b.isGood && !gameOver) {
+        combo = 0;
+        bossHp = Math.min(MAX_HP, bossHp + 45);
+        updateHud(false);
+        floatingTexts.push({ x: b.x, y: topEscapeY + 20, text: "💨 漏掉正解（大水母回盾 +45）", color: "#fcd34d", life: 1.0 });
+      } else if (!b.isGood) {
+        spawnBurst(b.x, topEscapeY + 10, "#94a3b8", 8);
+      }
+    }
+  }
+
+  updateAndDrawJellyfish(dt);
+  updateAndDrawTorpedoes(dt);
+  drawInkClouds(dt);
+
+  for (let i = shockwaves.length - 1; i >= 0; i--) {
+    const sw = shockwaves[i];
+    sw.life -= dt;
+    const prog = 1 - sw.life / sw.maxLife;
+    const curR = 14 + (sw.maxR - 14) * prog;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, 1 - prog);
+    ctx.strokeStyle = sw.color;
+    ctx.lineWidth = 5 * (1 - prog) + 1;
+    ctx.beginPath();
+    ctx.arc(sw.x, sw.y, curR, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+    if (sw.life <= 0) shockwaves.splice(i, 1);
+  }
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const pt = particles[i];
+    pt.x += pt.vx * dt;
+    pt.y += pt.vy * dt;
+    pt.life -= dt;
+    ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+    ctx.fillStyle = pt.color;
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    if (pt.life <= 0) particles.splice(i, 1);
+  }
+
+  for (let i = floatingTexts.length - 1; i >= 0; i--) {
+    const f = floatingTexts[i];
+    f.y -= 46 * dt;
+    f.life -= dt;
+    ctx.globalAlpha = Math.max(0, f.life);
+    ctx.font = "900 19px 'PingFang HK', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#000";
+    ctx.fillText(f.text, f.x + 2, f.y + 2);
+    ctx.fillStyle = f.color;
+    ctx.fillText(f.text, f.x, f.y);
+    ctx.globalAlpha = 1;
+    if (f.life <= 0) floatingTexts.splice(i, 1);
+  }
+
+  for (let i = sliceTrail.length - 1; i >= 0; i--) {
+    sliceTrail[i].life -= dt;
+    if (sliceTrail[i].life <= 0) sliceTrail.splice(i, 1);
+  }
+  if (sliceTrail.length > 1) {
+    for (let i = 1; i < sliceTrail.length; i++) {
+      const p0 = sliceTrail[i - 1], p1 = sliceTrail[i];
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      ctx.lineTo(p1.x, p1.y);
+      ctx.strokeStyle = stunTimer > 0 ? `rgba(250, 204, 21, ${p1.life * 4})` : `rgba(153, 246, 228, ${p1.life * 4.5})`;
+      ctx.lineWidth = p1.life * 36;
+      ctx.lineCap = "round";
+      ctx.stroke();
+    }
+  }
+
+  requestAnimationFrame(loop);
+}
+
+window.addEventListener("message", e => {
+  if (!e.data) return;
+  if (typeof e.data.audioMuted === "boolean") {
+    isAudioMuted = e.data.audioMuted;
+  }
+  if (typeof e.data.sfxVolume === "number") {
+    sfxVolume = Math.max(0, Math.min(1, e.data.sfxVolume));
+  }
+  if (typeof e.data.bgmVolume === "number") {
+    bgmVolume = Math.max(0, Math.min(1, e.data.bgmVolume));
+  }
+  if (e.data.rules) {
+    applyBubbleRules(e.data.rules);
+  }
+  updateStandaloneMuteUI();
+
+  if (e.data.type === "LOAD_LESSON" && e.data.lesson) {
+    currentLesson = e.data.lesson;
+    const inheritedScore = typeof e.data.currentTotalScore === "number" ? e.data.currentTotalScore : 0;
+    const customScene = { ...(e.data.sceneAssets || {}) };
+    if (e.data.bossImg) customScene.bossNormalGif = e.data.bossImg;
+    applyAllAssets(e.data.battleAssets || null, customScene, e.data.sharedSkin || null, e.data.audioAssets || null);
+    restartCurrent(true);
+    if (isEmbedded && typeof e.data.sharedHearts === "number") {
+      hearts = Math.max(0, Math.min(MAX_HEARTS, e.data.sharedHearts));
+    }
+    score = inheritedScore;
+    updateHud(false);
+  } else if (e.data.type === "UPDATE_BATTLE_ASSETS") {
+    applyAllAssets(e.data.battleAssets, e.data.sceneAssets, e.data.sharedSkin || null, e.data.audioAssets || null);
+  } else if (e.data.type === "SYNC_STATE") {
+    if (typeof e.data.currentTotalScore === "number") {
+      score = e.data.currentTotalScore;
+    }
+    if (isEmbedded && typeof e.data.sharedHearts === "number") {
+      hearts = Math.max(0, Math.min(MAX_HEARTS, e.data.sharedHearts));
+    }
+    updateHud(false);
+    if (e.data.sharedSkin) {
+      applyAllAssets(null, null, e.data.sharedSkin, null);
+    }
+  } else if (e.data.type === "AUDIO_STATE") {
+    if (e.data.audioAssets) {
+      applyAllAssets(null, null, null, e.data.audioAssets);
+    }
+  }
+});
+
+initScenery();
+updateStandaloneMuteUI();
+applyAllAssets();
+populateSelect();
+restartCurrent(false);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
