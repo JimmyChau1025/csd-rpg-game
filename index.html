@@ -1099,7 +1099,7 @@
     color: #fff;
   }
 
-  /* ================= 8. 頂部 HUD（全寬與下方一致） ================= */
+  /* ================= 8. 頂部 HUD（三欄平均分布與分數 BAR 收縮） ================= */
   #screenGame {
     background: #060913;
   }
@@ -1113,10 +1113,11 @@
     background-repeat: no-repeat;
     border-bottom: 2px solid rgba(56, 189, 248, 0.42);
     display: grid;
-    grid-template-columns: auto minmax(280px, 1fr) auto;
+    grid-template-columns: auto minmax(260px, 540px) auto;
+    justify-content: space-between;
     align-items: center;
-    padding: 0 12px;
-    gap: 10px;
+    padding: 0 22px;
+    gap: 14px;
     z-index: 30;
     box-shadow: 0 6px 20px rgba(0,0,0,0.55);
   }
@@ -1133,7 +1134,7 @@
     background-size: 100% 100%;
     background-position: center;
     background-repeat: no-repeat;
-    padding: 6px 10px;
+    padding: 6px 12px;
     border-radius: 11px;
     border: 1.5px solid rgba(244, 63, 94, 0.42);
     box-shadow: inset 0 0 10px rgba(244, 63, 94, 0.12);
@@ -1168,6 +1169,8 @@
 
   .score-bar-section {
     width: 100%;
+    max-width: 540px;
+    margin: 0 auto;
     display: flex;
     flex-direction: column;
     gap: 3px;
@@ -4777,7 +4780,7 @@ function openReviveModal(playDefeatSfx = true) {
   const restore = getZeroHeartReviveHearts();
   document.getElementById("reviveDesc").innerHTML = `
     你的 10 顆愛心已耗盡。<br/>
-    你可以選擇<strong>扣除 ${cost.toLocaleString()} 分重生</strong>（補回 ${restore} 顆心並重打本關，保留前面累積的分數），或從第 1 關重新開始！
+    你可以選擇<strong>扣除 ${cost.toLocaleString()} 分重生</strong>（補回 10 顆心並重打本關，保留前面累積的分數），或從第 1 關重新開始！
   `;
   document.getElementById("btnReviveHere").textContent =
     `💫 扣除 ${cost.toLocaleString()} 分重生（補回 ${restore} ❤️ 重打本關）`;
@@ -4918,7 +4921,7 @@ function finishFourStagesAndShowResult() {
 
   const scroll = lesson.final_scroll || {};
   document.getElementById("resUniversalExample").textContent = scroll.universal_example || "堅持溫習核心概念，掌握考評局答題架構！";
-  document.getElementById("resExamWarning").textContent = scroll.exam_warning || "看清題目字眼，避免混淆概念。";
+  document.getElementById("resExamWarning").textContent = scroll.exam_warning || "看清題目關鍵詞與核心論點。";
 
   updateSpinQuotaUI();
   drawRouletteWheel(state.wheelRotation);
