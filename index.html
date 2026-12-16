@@ -4248,8 +4248,8 @@ function buildStageQueueForLesson(lesson) {
     return { queue: ["trees", "mole", "memory", "slash"], roundLabel: "第 1 輪" };
   }
   const prog = lessonProgress[lesson.id] || {};
-  const playStars = getLessonPlayStars(prog);
-  const roundIdx = playStars % rounds.length;
+  const actualPlays = getLessonActualPlayCount(prog);
+  const roundIdx = actualPlays % rounds.length;
   const rawQueue = [...rounds[roundIdx].stages];
 
   if (rawQueue[0] === "tetris" && !(lesson.stage1_tetris && lesson.stage1_tetris.enabled)) {
