@@ -18,6 +18,17 @@
     touch-action: none;
   }
   body.embedded .top-bar { display: none !important; }
+  body.embedded #app { padding: 6px 12px 10px; grid-template-columns: 1fr 342px; gap: 10px; }
+  body.embedded .left-column { gap: 6px; }
+  body.embedded #promptBanner { height: 54px; padding: 6px 16px; align-items: center; }
+  body.embedded .sub-status-row { height: 54px; padding: 6px 14px; align-items: center; }
+  body.embedded #rpgBattleBox { height: 118px; }
+  body.embedded .battle-hud { padding: 5px 12px 2px; gap: 2px; }
+  body.embedded .battle-hp-track { height: 7px; }
+  body.embedded .battle-stage { inset: 28px 10px 3px; }
+  body.embedded .fighter-slot { width: 92px; height: 78px; }
+  body.embedded .sprite-fallback .emoji-char { font-size: 38px; }
+  body.embedded #toast { top: 128px; }
 
   #pageBgOverlay {
     position: fixed; inset: 0; pointer-events: none; z-index: 0;
@@ -1084,7 +1095,7 @@
       <div class="controls-group" id="standaloneControls">
         <select class="lesson-select" id="lessonSelect" onchange="selectLesson(this.value)"></select>
         <button class="ui-btn" onclick="toggleAudioPopover(event)" id="standaloneMuteBtn" title="調整音樂與音效音量">🔊</button>
-        <button class="ui-btn" onclick="requestRestartConfirm('replay')" id="btnStandaloneReplay" title="重玩本關">🔄 重玩</button>
+        <button class="ui-btn" onclick="restartCurrent(false)" id="btnStandaloneReplay" title="重玩本關">🔄 重玩</button>
         <button class="ui-btn" onclick="openStandaloneRecords()" id="btnStandaloneRecord" title="遊玩記錄">📜 記錄</button>
         <button class="ui-btn" onclick="goStandaloneHome()" id="btnStandaloneHome" title="返回首頁">🏠 首頁</button>
       </div>

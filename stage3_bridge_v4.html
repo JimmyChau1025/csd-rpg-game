@@ -18,6 +18,20 @@
     touch-action: none;
   }
   body.embedded .top-bar { display: none !important; }
+  body.embedded #app { padding: 6px 12px 10px; gap: 7px; }
+  body.embedded #hudTop { grid-template-columns: 1fr 336px; gap: 10px; align-items: stretch; }
+  body.embedded .hud-left { gap: 6px; justify-content: space-between; height: 118px; }
+  body.embedded #promptBanner { flex: 1; min-height: 54px; height: auto; padding: 5px 14px; align-items: center; }
+  body.embedded .sub-status-row { flex: 1; min-height: 54px; height: auto; padding: 5px 14px; align-items: center; }
+  body.embedded .hud-right { display: flex; align-items: stretch; }
+  body.embedded #rpgBattleBox { height: 118px; }
+  body.embedded .battle-hud { padding: 5px 12px 2px; gap: 2px; }
+  body.embedded .battle-hp-track { height: 7px; }
+  body.embedded .battle-stage { inset: 28px 10px 3px; }
+  body.embedded .fighter-slot { width: 92px; height: 78px; }
+  body.embedded .sprite-fallback .emoji-char { font-size: 38px; }
+  body.embedded #standaloneFxOverlay { top: 132px; }
+  body.embedded #toast { bottom: 12px; }
 
   #pageBgOverlay {
     position: fixed; inset: 0; pointer-events: none; z-index: 0;
@@ -1489,6 +1503,7 @@
 
 <div class="modal-overlay" id="customConfirmOverlay" style="display:none;">
   <div class="confirm-dialog-card" id="customConfirmCard" onclick="event.stopPropagation()">
+    <img class="custom-confirm-frame-bg" id="customConfirmFrameBg" alt="" style="display:none;">
     <div class="confirm-witch-wrap">
       <img class="confirm-witch-img" id="confirmWitchImg" alt="小魔女">
       <span class="confirm-witch-fallback" id="confirmWitchFallback">🧙‍♀️</span>
