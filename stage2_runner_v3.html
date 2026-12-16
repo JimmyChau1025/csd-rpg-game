@@ -16,6 +16,17 @@
   }
   body.embedded .top-bar { display: none !important; }
   body.embedded #heartsDisplay { display: none !important; }
+  body.embedded #hudTop { padding: 6px 12px 4px; grid-template-columns: 1fr 340px; gap: 10px; align-items: stretch; }
+  body.embedded .hud-left { gap: 6px; justify-content: space-between; height: 118px; }
+  body.embedded #promptBanner { flex: 1; min-height: 54px; height: auto; padding: 6px 16px; align-items: center; }
+  body.embedded .sub-status-row { flex: 1; min-height: 54px; height: auto; padding: 6px 16px; align-items: center; }
+  body.embedded .hud-right { display: flex; align-items: stretch; }
+  body.embedded #rpgBattleBox { height: 118px; }
+  body.embedded .battle-hud { padding: 5px 12px 2px; gap: 2px; }
+  body.embedded .battle-hp-track { height: 7px; }
+  body.embedded .battle-stage { inset: 28px 10px 3px; }
+  body.embedded .fighter-slot { width: 92px; height: 78px; }
+  body.embedded .sprite-fallback .emoji-char { font-size: 38px; }
 
   #pageBgLayer {
     position: fixed;
@@ -2877,7 +2888,7 @@ function openStandaloneRecords() {
           recordExtraHtml = `<div>📌 已儲存戰績筆數：<strong>${parsed.length}</strong> 筆</div>`;
           break;
         } else if (parsed && typeof parsed === "object" && Object.keys(parsed).length > 0) {
-          recordExtraHtml = `<div>📌 進度紀錄項目：<strong>${Object.keys(parsed).length}</strong> 項</div>`;
+          recordExtraHtml = `<div>📌 進度紀錄項目數：<strong>${Object.keys(parsed).length}</strong> 項</div>`;
           break;
         }
       }
