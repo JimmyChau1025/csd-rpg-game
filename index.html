@@ -30,7 +30,8 @@
     --accent-green: #10b981;
     --text-main: #f8fafc;
     --text-muted: #94a3b8;
-    --hud-height: 56px;
+    --hud-height: 54px;
+    --content-max-width: 1260px;
   }
 
   * {
@@ -395,7 +396,7 @@
     grid-template-columns: repeat(3, minmax(320px, 396px));
     gap: 28px;
     width: 96vw;
-    max-width: 1260px;
+    max-width: var(--content-max-width);
     justify-content: center;
     align-items: stretch;
   }
@@ -541,7 +542,9 @@
     align-items: center;
     justify-content: space-between;
     border-bottom: 1px solid rgba(148, 163, 184, 0.25);
-    margin-bottom: 12px;
+    margin: 0 auto 12px;
+    width: 100%;
+    max-width: var(--content-max-width);
     gap: 12px;
     flex-wrap: wrap;
     background: rgba(9, 13, 26, 0.78);
@@ -619,6 +622,9 @@
     display: flex;
     gap: 16px;
     overflow: hidden;
+    width: 100%;
+    max-width: var(--content-max-width);
+    margin: 0 auto;
   }
 
   .lesson-list-pane {
@@ -1099,20 +1105,24 @@
     color: #fff;
   }
 
-  /* ================= 8. 頂部 HUD（含 4 關獨立分數） ================= */
+  /* ================= 8. 頂部 HUD（與下方橫向列寬度對齊） ================= */
   #screenGame {
     background: #060913;
   }
   .global-hud {
     height: var(--hud-height);
     flex-shrink: 0;
+    width: 100%;
+    max-width: var(--content-max-width);
+    margin: 0 auto;
     background: linear-gradient(180deg, #162040 0%, #0b1124 100%);
     background-size: 100% 100%;
     background-position: center;
     background-repeat: no-repeat;
-    border-bottom: 2px solid rgba(56, 189, 248, 0.42);
+    border: 1.5px solid rgba(56, 189, 248, 0.42);
+    border-radius: 12px;
     display: grid;
-    grid-template-columns: auto minmax(340px, 1fr) auto;
+    grid-template-columns: auto minmax(260px, 1fr) auto;
     align-items: center;
     padding: 0 12px;
     gap: 10px;
@@ -1120,20 +1130,20 @@
     box-shadow: 0 6px 20px rgba(0,0,0,0.55);
   }
   .global-hud.skinned {
-    border-bottom: none;
+    border: none;
     box-shadow: 0 6px 18px rgba(0,0,0,0.45);
   }
 
   .hearts-container {
     display: flex;
     align-items: center;
-    gap: 3px;
+    gap: 2px;
     background: rgba(15, 23, 42, 0.82);
     background-size: 100% 100%;
     background-position: center;
     background-repeat: no-repeat;
-    padding: 7px 12px;
-    border-radius: 12px;
+    padding: 5px 10px;
+    border-radius: 10px;
     border: 1.5px solid rgba(244, 63, 94, 0.42);
     box-shadow: inset 0 0 10px rgba(244, 63, 94, 0.12);
     white-space: nowrap;
@@ -1142,10 +1152,10 @@
     background-color: transparent;
     border-color: transparent;
     box-shadow: none;
-    padding: 8px 16px;
+    padding: 5px 12px;
   }
   .heart-slot {
-    font-size: 16px;
+    font-size: 15px;
     line-height: 1;
     display: inline-flex;
     align-items: center;
@@ -1153,8 +1163,8 @@
     transition: transform 0.25s ease, filter 0.25s ease, opacity 0.25s ease;
   }
   .heart-slot img {
-    width: 19px;
-    height: 19px;
+    width: 17px;
+    height: 17px;
     object-fit: contain;
     display: block;
     filter: drop-shadow(0 2px 3px rgba(0,0,0,0.5));
@@ -1167,19 +1177,20 @@
 
   .score-bar-section {
     width: 100%;
-    max-width: 740px;
+    max-width: 680px;
     margin: 0 auto;
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    padding: 2px 4px;
+    gap: 3px;
+    padding: 0 4px;
+    min-width: 0;
   }
   .score-bar-top {
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 8px;
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 800;
     white-space: nowrap;
     padding: 0 2px;
@@ -1187,7 +1198,8 @@
   .score-left-cluster {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
+    min-width: 0;
   }
   .score-label-wrap {
     display: inline-flex;
@@ -1197,7 +1209,7 @@
     text-shadow: 0 1px 4px rgba(0,0,0,0.9);
   }
   .total-score-num {
-    font-size: 19px;
+    font-size: 17px;
     color: var(--gold);
     font-weight: 900;
     letter-spacing: 0.5px;
@@ -1216,9 +1228,9 @@
   .stage-sub-pill {
     background: rgba(15, 23, 42, 0.85);
     border: 1px solid rgba(148, 163, 184, 0.28);
-    border-radius: 7px;
-    padding: 2px 6px;
-    font-size: 11px;
+    border-radius: 6px;
+    padding: 1px 6px;
+    font-size: 10.5px;
     font-weight: 800;
     color: #94a3b8;
     transition: all 0.2s ease;
@@ -1240,7 +1252,7 @@
 
   .trophy-track-wrap {
     position: relative;
-    height: 18px;
+    height: 15px;
     background: rgba(9, 14, 28, 0.92);
     background-size: 100% 100%;
     background-position: center;
@@ -1255,11 +1267,11 @@
   .trophy-track-wrap.skinned-trophy-frame {
     background-color: transparent;
     border-color: transparent;
-    height: 22px;
+    height: 18px;
     padding: 0 12px;
   }
   .trophy-track-fill {
-    height: 8px;
+    height: 6px;
     width: 0%;
     border-radius: 999px;
     background: linear-gradient(90deg, #38bdf8, #a855f7, #ffd54f);
@@ -1270,15 +1282,15 @@
     position: absolute;
     top: 50%;
     transform: translate(-50%, -50%);
-    width: 26px;
-    height: 26px;
+    width: 22px;
+    height: 22px;
     border-radius: 50%;
     background: #1e293b;
     border: 2px solid #475569;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 13px;
+    font-size: 12px;
     filter: grayscale(1) brightness(0.58);
     transition: all 0.28s cubic-bezier(.2,1.6,.4,1);
     z-index: 2;
@@ -1287,8 +1299,8 @@
   .trophy-milestone.has-gif {
     background: transparent;
     border-color: transparent;
-    width: 32px;
-    height: 32px;
+    width: 26px;
+    height: 26px;
   }
   .trophy-milestone img {
     width: 100%;
@@ -1300,7 +1312,7 @@
     filter: none;
     border-color: var(--gold);
     background: #312e81;
-    transform: translate(-50%, -50%) scale(1.22);
+    transform: translate(-50%, -50%) scale(1.18);
     box-shadow: 0 0 14px rgba(255, 213, 79, 0.85);
   }
   .trophy-milestone.has-gif.unlocked {
@@ -1313,31 +1325,33 @@
   .hud-right {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
     white-space: nowrap;
+    flex-shrink: 0;
   }
   .stage-indicator {
     background: rgba(56, 189, 248, 0.18);
     border: 1px solid rgba(56, 189, 248, 0.45);
     color: var(--accent-cyan);
-    padding: 5px 10px;
-    border-radius: 10px;
-    font-size: 12.5px;
+    padding: 4px 9px;
+    border-radius: 9px;
+    font-size: 12px;
     font-weight: 900;
   }
   .hud-nav-btn {
     background: rgba(30, 41, 59, 0.9);
     border: 1px solid rgba(148, 163, 184, 0.38);
     color: #e2e8f0;
-    border-radius: 10px;
-    padding: 6px 9px;
-    font-size: 12.5px;
+    border-radius: 9px;
+    padding: 5px 8px;
+    font-size: 12px;
     font-weight: 800;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 4px;
+    gap: 3px;
+    height: 32px;
     transition: all 0.15s ease;
   }
   .hud-nav-btn:hover {
@@ -1356,11 +1370,11 @@
     background: transparent !important;
     border: none !important;
     padding: 0 !important;
-    height: 38px;
-    min-width: 38px;
+    height: 32px;
+    min-width: 32px;
   }
   .hud-nav-btn.has-img-btn img {
-    height: 38px;
+    height: 32px;
     width: auto;
     object-fit: contain;
     display: block;
@@ -1377,6 +1391,8 @@
     min-height: 0;
     position: relative;
     width: 100%;
+    max-width: var(--content-max-width);
+    margin: 0 auto;
     height: calc(100vh - var(--hud-height));
     overflow: hidden;
   }
@@ -2051,7 +2067,7 @@
 
   .audio-popover {
     position: fixed;
-    top: 72px;
+    top: 64px;
     right: 22px;
     width: 266px;
     background: linear-gradient(180deg, rgba(19, 25, 58, 0.97) 0%, rgba(11, 15, 38, 0.98) 100%);
@@ -2145,7 +2161,15 @@
       height: 96px;
     }
     .btn, .hud-nav-btn, .theme-tab {
-      min-height: 36px;
+      min-height: 32px;
+    }
+    .global-hud {
+      grid-template-columns: auto minmax(200px, 1fr) auto;
+      gap: 6px;
+      padding: 0 8px;
+    }
+    .stage-subscores {
+      display: none;
     }
   }
 </style>
@@ -2424,7 +2448,7 @@
             <span class="stage-sub-pill" id="subScorePill3">4關:<b id="subScoreVal3">0</b></span>
           </div>
         </div>
-        <span id="hudNextGoalText" style="color:var(--text-muted); font-size:12px;">距離 🥉 銅盃還差 8,200 分</span>
+        <span id="hudNextGoalText" style="color:var(--text-muted); font-size:11.5px;">距離 🥉 銅盃還差 8,200 分</span>
       </div>
       <div class="trophy-track-wrap" id="trophyTrackWrap">
         <div class="trophy-track-fill" id="trophyTrackFill"></div>
@@ -4342,14 +4366,42 @@ function injectCompactEmbeddedStyle(frame) {
       doc.head.appendChild(style);
     }
     style.textContent = `
-      body.embedded #app { padding: 6px 12px 8px !important; gap: 6px !important; }
-      body.embedded #hudTop { align-items: stretch !important; gap: 8px !important; }
-      body.embedded .hud-left { gap: 4px !important; justify-content: space-between !important; }
+      body.embedded #app {
+        max-width: var(--content-max-width, 1260px);
+        margin: 0 auto;
+        padding: 4px 12px 8px !important;
+        gap: 6px !important;
+      }
+      body.embedded #hudTop {
+        align-items: center !important;
+        gap: 8px !important;
+        min-height: 44px !important;
+      }
+      body.embedded .hud-left {
+        gap: 4px !important;
+        justify-content: center !important;
+        min-width: 0 !important;
+      }
       body.embedded #promptBanner,
-      body.embedded .sub-status-row { height: 34px !important; padding: 3px 14px !important; }
-      body.embedded .hud-right { display: flex !important; align-items: stretch !important; }
-      body.embedded #rpgBattleBox { height: 100% !important; min-height: 76px !important; }
-      body.embedded .arena { min-height: 0 !important; gap: 10px !important; }
+      body.embedded .sub-status-row {
+        height: 30px !important;
+        padding: 2px 12px !important;
+      }
+      body.embedded .hud-right {
+        display: flex !important;
+        align-items: center !important;
+        flex: 0 0 280px !important;
+        max-width: 300px !important;
+      }
+      body.embedded #rpgBattleBox {
+        height: 44px !important;
+        min-height: 44px !important;
+        max-height: 48px !important;
+      }
+      body.embedded .arena {
+        min-height: 0 !important;
+        gap: 10px !important;
+      }
     `;
   } catch (e) {}
 }
