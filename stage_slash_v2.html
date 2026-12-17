@@ -46,23 +46,25 @@
     height: 118px;
     min-height: 118px;
     max-height: 118px;
-    overflow: hidden;
+    overflow: visible;
   }
   body.embedded #promptBanner {
-    flex: 1 1 0;
-    min-height: 56px;
-    max-height: 56px;
-    height: 56px;
-    padding: 6px 14px;
+    flex: 0 0 50px;
+    min-height: 50px;
+    max-height: 50px;
+    height: 50px;
+    padding: 5px 14px;
     align-items: center;
   }
   body.embedded .sub-status-row {
-    flex: 1 1 0;
-    min-height: 56px;
-    max-height: 56px;
-    height: 56px;
-    padding: 6px 16px;
+    flex: 0 0 60px;
+    min-height: 60px;
+    max-height: 60px;
+    height: 60px;
+    padding: 4px 14px;
     align-items: center;
+    grid-template-columns: minmax(112px, auto) 1fr auto;
+    gap: 8px;
   }
   body.embedded .hud-right {
     display: flex;
@@ -371,12 +373,15 @@
   .sub-left {
     position: relative;
     justify-content: flex-start;
+    min-width: 108px;
     overflow: visible;
     z-index: 30;
   }
   .sub-mid {
     justify-content: center;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .sub-right-items {
     justify-content: flex-end;
