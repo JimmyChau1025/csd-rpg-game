@@ -2346,9 +2346,9 @@ const FALLBACK_LESSONS = [
 ];
 
 const SPEED_MODES = [
-  { id: "normal", label: "⚡ 標準節奏", stayMin: 2700, stayMax: 3600, spawnMs: 820,  maxActive: 5 },
-  { id: "fast",   label: "🔥 疾速狂歡", stayMin: 2100, stayMax: 2800, spawnMs: 640,  maxActive: 6 },
-  { id: "study",  label: "🐢 溫習慢速", stayMin: 3600, stayMax: 4700, spawnMs: 1120, maxActive: 4 }
+  { id: "normal", label: "⚡ 標準節奏", stayMin: 3100, stayMax: 4200, spawnMs: 1200, maxActive: 3 },
+  { id: "fast",   label: "🔥 疾速狂歡", stayMin: 2400, stayMax: 3300, spawnMs: 920,  maxActive: 4 },
+  { id: "study",  label: "🐢 溫習慢速", stayMin: 4000, stayMax: 5200, spawnMs: 1600, maxActive: 3 }
 ];
 
 const MAX_HP = 10000;
@@ -2708,9 +2708,8 @@ function dismissStartModal() {
 
 function beginPlayLoops() {
   startTimers();
-  setTimeout(() => { if (!gameOver && !isPaused) spawnOneMole(true); }, 250);
-  setTimeout(() => { if (!gameOver && !isPaused) spawnOneMole(true); }, 500);
-  setTimeout(() => { if (!gameOver && !isPaused) spawnOneMole(false); }, 750);
+  setTimeout(() => { if (!gameOver && !isPaused) spawnOneMole(true); }, 350);
+  setTimeout(() => { if (!gameOver && !isPaused) spawnOneMole(false); }, 850);
   scheduleNextSpawn();
 }
 
@@ -2720,20 +2719,17 @@ function scheduleNextSpawn() {
   if (gameOver || isPaused) return;
   const cfg = SPEED_MODES[speedIdx];
   const isFever = feverTimer > 0;
-  const rawMs = isFever ? Math.max(360, cfg.spawnMs * 0.52) : cfg.spawnMs;
+  const rawMs = isFever ? Math.max(580, cfg.spawnMs * 0.62) : cfg.spawnMs;
   const interval = Math.round(rawMs / dynamicSpeedMult);
 
   spawnLoopTimer = setTimeout(() => {
     if (!gameOver && !isPaused) {
       spawnOneMole(null);
       const activeNow = holes.filter(h => h.state !== "empty").length;
-      if (isFever && activeNow < 6) {
-        setTimeout(() => { if (!gameOver && !isPaused) spawnOneMole(true); }, 100);
-        if (activeNow < 5) {
-          setTimeout(() => { if (!gameOver && !isPaused) spawnOneMole(null); }, 210);
-        }
-      } else if (!isFever && activeNow <= 2) {
-        setTimeout(() => { if (!gameOver && !isPaused) spawnOneMole(null); }, 150);
+      if (isFever && activeNow < 4) {
+        setTimeout(() => { if (!gameOver && !isPaused) spawnOneMole(true); }, 180);
+      } else if (!isFever && activeNow <= 1) {
+        setTimeout(() => { if (!gameOver && !isPaused) spawnOneMole(null); }, 250);
       }
       scheduleNextSpawn();
     }
@@ -2744,7 +2740,7 @@ function spawnOneMole(forceGood = null) {
   if (gameOver || isPaused) return;
   const cfg = SPEED_MODES[speedIdx];
   const isFever = feverTimer > 0;
-  const maxAct = isFever ? 7 : cfg.maxActive;
+  const maxAct = isFever ? 5 : cfg.maxActive;
   const activeCount = holes.filter(h => h.state !== "empty").length;
   if (activeCount >= maxAct) return;
 
