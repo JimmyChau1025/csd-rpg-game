@@ -1137,8 +1137,8 @@ const DEFAULT_SCENE_ASSETS = {
   bossSprite: "./assets/sprites/runner_boss.gif",
   heroSprite: "./assets/sprites/runner_hero.gif",
   orbs: {
-    charge: "./assets/runner/img/orb_charge.gif",
-    heal: "./assets/runner/img/orb_heal.gif"
+    charge: "./assets/runner/img/orb_charge.png",
+    heal: "./assets/runner/img/orb_heal.png"
   },
   gates: {
     normal: "./assets/runner/img/gate_normal.png",
@@ -1209,7 +1209,7 @@ function resolveAllAssets(customSharedSkin = null, customAudio = null, customSce
       witchHurt: def.witchHurt || DEFAULT_BATTLE_ASSETS.witchHurt,
       witchWave: def.witchWave || DEFAULT_BATTLE_ASSETS.witchWave,
       monsterIdle: stageOverride.monsterIdle || stageOverride.monsterGif || DEFAULT_BATTLE_ASSETS.monsterIdle,
-      monsterHurt: stageOverride.monsterHurt || DEFAULT_BATTLE_ASSETS.monsterHurt,
+      monsterHurt: stageOverride.monsterHurt || stageOverride.monsterHurt,
       monsterWave: runnerDedicatedMonsterWave
     },
     scene: {
@@ -1282,6 +1282,7 @@ const mediaState = {
   witchConfirmReplay: false,
   witchConfirmHome: false,
   comboGifs: {},
+  orbImgs: { charge: null, heal: null },
   orbGifUrls: { charge: "", heal: "" },
   gateImgs: { normal: null, crit2x: null, locked: null }
 };
@@ -1415,16 +1416,36 @@ function preloadRunnerStageSprites() {
   const orbCfg = allAssets.scene.orbs || {};
   ["charge", "heal"].forEach(key => {
     const src = orbCfg[key] || "";
-    probeImage(src, ok => {
-      mediaState.orbGifUrls[key] = ok ? src : "";
-    });
+    const isGif = /\.gif(\?.*)?$/i.test(src);
+    if (isGif) {
+      mediaState.orbImgs[key] = null;
+      probeImage(src, ok => {
+        mediaState.orbGifUrls[key] = ok ? src : "";
+      });
+    } else {
+      mediaState.orbGifUrls[key] = "";
+      probeImage(src, (ok, img) => {
+        mediaState.orbImgs[key] = ok ? img : null;
+      });
+    }
   });
 
   const gateCfg = allAssets.scene.gates || {};
+  const gateAliases = {
+    normal: [gateCfg.normal, gateCfg.gateNormal],
+    crit2x: [gateCfg.crit2x, gateCfg.crit, gateCfg.gateCrit2x],
+    locked: [gateCfg.locked, gateCfg.gateLocked]
+  };
   ["normal", "crit2x", "locked"].forEach(key => {
-    probeImage(gateCfg[key], (ok, img) => {
-      mediaState.gateImgs[key] = ok ? img : null;
-    });
+    const candidates = (gateAliases[key] || []).filter(Boolean);
+    mediaState.gateImgs[key] = null;
+    for (const src of candidates) {
+      probeImage(src, (ok, img) => {
+        if (ok && img && !mediaState.gateImgs[key]) {
+          mediaState.gateImgs[key] = img;
+        }
+      });
+    }
   });
   preloadConfirmDialogAssets();
 }
@@ -2013,20 +2034,8 @@ const FALLBACK_LESSONS = [
     "stage2_arcade": {
       "arcade_type": "runner",
       "prompt": "衝破屬於正確要點的知識閘門，避開干擾陷阱！",
-      "good": [
-        "正確要點一",
-        "正確要點二",
-        "正確要點三",
-        "正確要點四",
-        "正確要點五",
-        "正確要點六"
-      ],
-      "bad": [
-        "干擾陷阱一",
-        "干擾陷阱二",
-        "干擾陷阱三",
-        "干擾陷阱四"
-      ]
+      "good": ["正確要點一", "正確要點二", "正確要點三", "正確要點四", "正確要點五", "正確要點六"],
+      "bad": ["干擾陷阱一", "干擾陷阱二", "干擾陷阱三", "干擾陷阱四"]
     },
     "final_scroll": {
       "universal_example": "請以實際載入之課次內容為準。",
@@ -2141,13 +2150,13 @@ function initScenery() {
     });
   }
   clouds = [];
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < 6; i++) {
     clouds.push({
       side: i % 2 === 0 ? -1 : 1,
       z: Math.random(),
-      size: 44 + Math.random() * 64,
-      offset: 0.55 + Math.random() * 0.75,
-      layerSpd: i % 3 === 0 ? 0.72 : 0.46
+      size: 46 + Math.random() * 62,
+      offset: 0.58 + Math.random() * 0.72,
+      layerSpd: i % 2 === 0 ? 0.68 : 0.46
     });
   }
   speedLines = [];
@@ -3111,7 +3120,14 @@ function drawOrbs() {
     const p = projectLane(o.lane, o.z);
     const r = Math.max(12, 14 + p.t * 22);
     const floatY = p.y - r * 1.45 + Math.sin(o.spin * 4) * 5;
+    const customOrbImg = mediaState.orbImgs[o.kind];
     const gifUrl = mediaState.orbGifUrls[o.kind];
+
+    if (customOrbImg) {
+      const size = r * 2.25;
+      ctx.drawImage(customOrbImg, p.x - size / 2, floatY - size / 2, size, size);
+      continue;
+    }
 
     if (gifUrl) {
       gifList.push({
@@ -3470,7 +3486,7 @@ function loop(now) {
 
     for (const s of stars) s.twinkle += rawDt * 2.4;
     for (const cl of clouds) {
-      cl.z += dt * SPEED_CFG.railSpd * (cl.layerSpd || 0.72) * effMult;
+      cl.z += dt * SPEED_CFG.railSpd * (cl.layerSpd || 0.68) * effMult;
       if (cl.z > 1) cl.z = 0;
     }
   }

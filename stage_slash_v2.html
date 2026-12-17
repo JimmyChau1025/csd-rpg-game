@@ -30,9 +30,13 @@
   }
   body.embedded .top-bar { display: none !important; }
 
+  /* 內嵌於 index.html 時鎖定頂部雙列與右側 118px 戰鬥框，確保下方滑斬區完整展開 */
   body.embedded #hudTop {
     padding: 6px 12px 4px;
     grid-template-columns: 1fr 336px;
+    grid-template-rows: 118px;
+    height: 128px;
+    max-height: 128px;
     gap: 10px;
     align-items: stretch;
   }
@@ -40,20 +44,23 @@
     gap: 6px;
     justify-content: space-between;
     height: 118px;
-    overflow: hidden;
+    min-height: 118px;
     max-height: 118px;
+    overflow: hidden;
   }
   body.embedded #promptBanner {
-    flex: 1;
-    min-height: 54px;
-    height: auto;
+    flex: 1 1 0;
+    min-height: 56px;
+    max-height: 56px;
+    height: 56px;
     padding: 6px 14px;
     align-items: center;
   }
   body.embedded .sub-status-row {
-    flex: 1;
-    min-height: 54px;
-    height: auto;
+    flex: 1 1 0;
+    min-height: 56px;
+    max-height: 56px;
+    height: 56px;
     padding: 6px 16px;
     align-items: center;
   }
@@ -61,19 +68,26 @@
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    min-height: 0;
+    height: 118px;
+    min-height: 118px;
+    max-height: 118px;
+    gap: 4px;
   }
   body.embedded #rpgBattleBox {
     height: 118px !important;
     min-height: 118px !important;
-    flex-shrink: 0;
+    max-height: 118px !important;
+    width: 100% !important;
+    flex: 0 0 118px;
   }
   body.embedded .battle-hud { padding: 5px 12px 2px; gap: 2px; }
   body.embedded .battle-hp-track { height: 7px; }
-  body.embedded .battle-stage { inset: 28px 10px 3px; }
-  body.embedded .fighter-slot { width: 90px; height: 76px; }
-  body.embedded .sprite-fallback .emoji-char { font-size: 38px; }
+  body.embedded .battle-stage { inset: 27px 12px 4px; }
+  body.embedded .fighter-slot { width: 96px; height: 82px; }
+  body.embedded .sprite-fallback .emoji-char { font-size: 40px; }
   body.embedded #promptText { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.embedded #finaleBanner { top: 138px; }
+  body.embedded #standaloneFxOverlay { top: 138px; }
 
   @media (max-width: 1280px) {
     body.embedded #hudTop {
@@ -910,6 +924,13 @@
 
   @media (max-width: 860px) {
     #hudTop { grid-template-columns: 1fr; gap: 6px; }
+    body.embedded #hudTop {
+      grid-template-columns: 1fr 276px;
+      grid-template-rows: 118px;
+      height: 128px;
+      max-height: 128px;
+      gap: 6px;
+    }
     .sub-status-row { grid-template-columns: auto 1fr; }
     .sub-right-items { display: none; }
     #rpgBattleBox { height: 118px; }
