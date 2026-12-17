@@ -253,9 +253,10 @@
     border: 1px solid rgba(254, 240, 138, 0.45);
     font-size: 11px; font-weight: 900; padding: 2px 8px; border-radius: 5px;
     white-space: nowrap;
+    flex-shrink: 0;
   }
   #promptText {
-    font-size: 14.5px; font-weight: 800; color: #fff; line-height: 1.3;
+    font-size: 14px; font-weight: 800; color: #fff; line-height: 1.3;
     text-shadow: 0 2px 4px rgba(0,0,0,0.92);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
@@ -1265,6 +1266,52 @@ const FALLBACK_LESSONS = [
   }
 ];
 
+function extractText(val) {
+  if (!val) return "";
+  if (typeof val === "string") return val.trim();
+  if (typeof val === "object") {
+    return String(val.text || val.label || val.title || val.content || val.name || "").trim();
+  }
+  return String(val).trim();
+}
+
+function extractStringList(rawList) {
+  if (!Array.isArray(rawList)) return [];
+  return rawList.map(extractText).filter(Boolean);
+}
+
+function getLessonBubbleData(lesson) {
+  const src = lesson || currentLesson || FALLBACK_LESSONS[0];
+  const arc = src.stage2_arcade || src.bubble || {};
+
+  const promptText =
+    extractText(arc.prompt) ||
+    extractText(arc.question) ||
+    extractText(arc.topic) ||
+    extractText(arc.title) ||
+    extractText(src.question) ||
+    extractText(src.title) ||
+    "戳破屬於正確概念的泡泡！";
+
+  let goodList = extractStringList(arc.good || arc.correct || arc.positives || arc.right);
+  let badList = extractStringList(arc.bad || arc.wrong || arc.distractors || arc.traps);
+
+  if (Array.isArray(arc.options)) {
+    arc.options.forEach(opt => {
+      if (!opt || typeof opt !== "object") return;
+      const t = extractText(opt);
+      if (!t) return;
+      if (opt.isGood === true || opt.correct === true) goodList.push(t);
+      else badList.push(t);
+    });
+  }
+
+  if (goodList.length === 0) goodList = [...FALLBACK_LESSONS[0].stage2_arcade.good];
+  if (badList.length === 0) badList = [...FALLBACK_LESSONS[0].stage2_arcade.bad];
+
+  return { promptText, goodList, badList };
+}
+
 const BUBBLE_COLOR_TYPES = [
   { key: "green",  core: "rgba(34, 197, 94, 0.30)",  rim: "#4ade80", glow: "rgba(74, 222, 128, 0.50)" },
   { key: "pink",   core: "rgba(244, 114, 182, 0.30)", rim: "#f472b6", glow: "rgba(244, 114, 182, 0.50)" },
@@ -1905,7 +1952,7 @@ function triggerWitchAttack(dmg, isMega = false, labelOverride = null) {
   if (loadedFlags.witchWave) {
     proj.innerHTML = `<img src="${allAssets.battle.witchWave}" alt="wave">`;
   } else {
-    proj.innerHTML = `<div class="wave-fallback-good"></div>`;
+    proj.innerHTML = `<div class="${isMega ? "wave-fallback-mega" : "wave-fallback-good"}"></div>`;
   }
   fxLayer.appendChild(proj);
 
@@ -2166,14 +2213,14 @@ function shuffle(arr) {
 }
 
 function drawGoodFromBag() {
-  const pool = currentLesson.stage2_arcade?.good || ["正確要點"];
-  if (goodBag.length === 0) goodBag = shuffle(pool);
+  const { goodList } = getLessonBubbleData(currentLesson);
+  if (goodBag.length === 0) goodBag = shuffle(goodList);
   return goodBag.pop();
 }
 
 function drawBadFromBag() {
-  const pool = currentLesson.stage2_arcade?.bad || ["干擾陷阱"];
-  if (badBag.length === 0) badBag = shuffle(pool);
+  const { badList } = getLessonBubbleData(currentLesson);
+  if (badBag.length === 0) badBag = shuffle(badList);
   return badBag.pop();
 }
 
@@ -2182,7 +2229,7 @@ function populateSelect() {
   if (!sel) return;
   sel.innerHTML = "";
   lessons.forEach((l, idx) => {
-    if (!l || !l.stage2_arcade) return;
+    if (!l || (!l.stage2_arcade && !l.bubble)) return;
     const opt = document.createElement("option");
     opt.value = idx;
     opt.textContent = `${l.section || ("第" + l.id + "課")} ${l.title}`;
@@ -2200,7 +2247,8 @@ function restartCurrent(autoStart = false) {
   stopStandaloneEndBgm();
   closeBubbleConfirmModal(false);
 
-  if (!currentLesson || !currentLesson.stage2_arcade || !Array.isArray(currentLesson.stage2_arcade.good)) {
+  const bubbleData = getLessonBubbleData(currentLesson);
+  if (!currentLesson || (!currentLesson.stage2_arcade && !currentLesson.bubble)) {
     currentLesson = FALLBACK_LESSONS[0];
   }
 
@@ -2232,8 +2280,8 @@ function restartCurrent(autoStart = false) {
   floatingTexts = [];
   sliceTrail = [];
   inkClouds = [];
-  goodBag = [];
-  badBag = [];
+  goodBag = shuffle(bubbleData.goodList);
+  badBag = shuffle(bubbleData.badList);
   spawnTimer = 0.25;
   inkTimer = 9.0;
   bossHurtFlash = 0;
@@ -2241,7 +2289,11 @@ function restartCurrent(autoStart = false) {
 
   initJellyfish(2);
   document.getElementById("endModal").style.display = "none";
-  document.getElementById("promptText").textContent = currentLesson.stage2_arcade?.prompt || "戳破正確概念泡泡！";
+  const promptEl = document.getElementById("promptText");
+  if (promptEl) {
+    promptEl.textContent = bubbleData.promptText;
+    promptEl.title = bubbleData.promptText;
+  }
   syncBoxJellyfishSprite(false);
   updateHud(false);
 
@@ -3027,7 +3079,6 @@ function drawBubble(b) {
   ctx.save();
   ctx.translate(b.x, b.y);
 
-  // 停用大泡泡貼圖 drawImage，改用向量圓形避開平板貼圖拉伸破圖
   ctx.fillStyle = b.palette.core;
   ctx.beginPath();
   ctx.arc(0, 0, b.r, 0, Math.PI * 2);
@@ -3443,7 +3494,7 @@ window.addEventListener("message", e => {
     bgmVolume = Math.max(0, Math.min(1, e.data.bgmVolume));
   }
   if (e.data.rules) {
-    applyRunnerRules(e.data.rules);
+    applyBubbleRules(e.data.rules);
   }
   updateStandaloneMuteUI();
 
