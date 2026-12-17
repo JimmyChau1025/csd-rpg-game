@@ -17,33 +17,50 @@
     color: #f8fafc;
     touch-action: manipulation;
   }
-  body.embedded { background: transparent !important; }
+body.embedded { background: transparent !important; }
   body.embedded .top-bar { display: none !important; }
-body.embedded #app {
-    padding: 6px 12px 10px;
-    grid-template-columns: 1fr 336px;
-    grid-template-rows: 1fr;
-    gap: 10px;
-    align-items: stretch;
+  body.embedded #app {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    padding: 6px 12px 10px !important;
+    grid-template-columns: minmax(0, 1fr) 336px !important;
+    grid-template-rows: 100% !important;
+    gap: 10px !important;
+    align-items: stretch !important;
+    overflow: hidden !important;
   }
   body.embedded .left-column {
     gap: 6px;
     justify-content: flex-start;
     height: 100%;
+    min-width: 0;
     min-height: 0;
   }
+  body.embedded .right-column {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 336px !important;
+    min-width: 336px !important;
+    max-width: 336px !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    gap: 8px;
+    overflow: hidden !important;
+  }
   body.embedded #promptBanner {
-    flex: 0 0 54px;
-    min-height: 54px;
-    height: 54px;
-    padding: 6px 16px;
+    flex: 0 0 46px;
+    min-height: 46px;
+    height: 46px;
+    padding: 5px 14px;
     align-items: center;
   }
   body.embedded .sub-status-row {
-    flex: 0 0 54px;
-    min-height: 54px;
-    height: 54px;
-    padding: 6px 16px;
+    flex: 0 0 46px;
+    min-height: 46px;
+    height: 46px;
+    padding: 4px 14px;
     align-items: center;
   }
   body.embedded .cards-stage {
@@ -51,14 +68,21 @@ body.embedded #app {
     min-height: 0;
   }
   body.embedded #rpgBattleBox {
-    height: 118px;
-    flex-shrink: 0;
+    width: 100% !important;
+    height: 124px !important;
+    min-height: 124px !important;
+    max-height: 124px !important;
+    flex: 0 0 124px !important;
   }
   body.embedded .battle-hud { padding: 5px 12px 2px; gap: 2px; }
   body.embedded .battle-hp-track { height: 7px; }
   body.embedded .battle-stage { inset: 28px 10px 3px; }
-  body.embedded .fighter-slot { width: 92px; height: 78px; }
+  body.embedded .fighter-slot { width: 92px; height: 82px; }
   body.embedded .sprite-fallback .emoji-char { font-size: 38px; }
+  body.embedded .log-panel {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+  }
   body.embedded #standaloneFxOverlay { top: 132px; }
   #pageBgOverlay {
     position: fixed; inset: 0; pointer-events: none; z-index: 0;
