@@ -17,19 +17,98 @@
     color: #f8fafc;
     touch-action: manipulation;
   }
+
   body.embedded .top-bar { display: none !important; }
-  body.embedded #app { padding: 6px 12px 10px; gap: 8px; }
-  body.embedded #hudTop { grid-template-columns: 1fr 336px; gap: 10px; align-items: stretch; }
-  body.embedded .hud-left { gap: 6px; justify-content: space-between; height: 118px; }
-  body.embedded #promptBanner { flex: 1; min-height: 54px; height: auto; padding: 6px 16px; align-items: center; }
-  body.embedded .sub-status-row { flex: 1; min-height: 54px; height: auto; padding: 6px 16px; align-items: center; }
-  body.embedded .hud-right { display: flex; align-items: stretch; }
-  body.embedded #rpgBattleBox { height: 118px; }
-  body.embedded .battle-hud { padding: 5px 12px 2px; gap: 2px; }
-  body.embedded .battle-hp-track { height: 7px; }
-  body.embedded .battle-stage { inset: 28px 10px 3px; }
-  body.embedded .fighter-slot { width: 92px; height: 78px; }
-  body.embedded .sprite-fallback .emoji-char { font-size: 38px; }
+  body.embedded #app {
+    padding: 6px 12px 10px !important;
+    gap: 6px !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    overflow: hidden !important;
+  }
+  body.embedded #hudTop {
+    grid-template-columns: minmax(0, 1fr) 336px !important;
+    gap: 10px !important;
+    align-items: stretch !important;
+  }
+  body.embedded .hud-left {
+    gap: 6px !important;
+    justify-content: space-between !important;
+    height: 118px !important;
+    min-width: 0 !important;
+  }
+  body.embedded #promptBanner {
+    flex: 1 !important;
+    min-height: 54px !important;
+    height: auto !important;
+    padding: 6px 16px !important;
+    align-items: center !important;
+  }
+  body.embedded .sub-status-row {
+    flex: 1 !important;
+    min-height: 54px !important;
+    height: auto !important;
+    padding: 6px 16px !important;
+    align-items: center !important;
+  }
+  body.embedded .hud-right {
+    display: flex !important;
+    align-items: stretch !important;
+    min-width: 0 !important;
+  }
+  body.embedded #rpgBattleBox {
+    height: 118px !important;
+    min-height: 118px !important;
+    max-height: 118px !important;
+  }
+  body.embedded .battle-hud { padding: 5px 12px 2px !important; gap: 2px !important; }
+  body.embedded .battle-hp-track { height: 7px !important; }
+  body.embedded .battle-stage { inset: 28px 10px 3px !important; }
+  body.embedded .fighter-slot { width: 92px !important; height: 78px !important; }
+  body.embedded .sprite-fallback .emoji-char { font-size: 38px !important; }
+  body.embedded .arena {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    gap: 10px !important;
+    overflow: hidden !important;
+  }
+  body.embedded .tree-panel,
+  body.embedded .basket-panel {
+    min-height: 0 !important;
+    height: 100% !important;
+    overflow: hidden !important;
+  }
+  body.embedded .apple-card.has-sprite {
+    min-height: 56px !important;
+    padding: 8px 20px 7px !important;
+  }
+  body.embedded .apple-text {
+    font-size: 12.5px !important;
+    line-height: 1.2 !important;
+  }
+  body.embedded .apples-pool {
+    gap: 5px !important;
+    padding-bottom: 4px !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  body.embedded .basket-dock {
+    height: 62px !important;
+    margin-top: 4px !important;
+  }
+  body.embedded .basket-drop-target {
+    height: 60px !important;
+  }
+  body.embedded .basket-drop-target img.basket-state-img {
+    height: 56px !important;
+  }
+  body.embedded .dock-recall-btn {
+    width: 52px !important;
+    height: 52px !important;
+  }
+  body.embedded .dock-recall-btn img.item-slot-icon {
+    width: 46px !important;
+    height: 46px !important;
+  }
 
   #pageBgOverlay {
     position: fixed; inset: 0; pointer-events: none; z-index: 0;
@@ -50,6 +129,17 @@
   }
   #standaloneFxOverlay.show { opacity: 1; transform: translateX(-50%) scale(1); }
   #standaloneFxOverlay img { max-width: 160px; max-height: 120px; object-fit: contain; filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.65)); }
+
+  /* 觸控/指標浮動拖曳分身（對應紅箭頭拖曳視覺） */
+  .floating-drag-ghost {
+    position: fixed;
+    z-index: 120;
+    pointer-events: none;
+    transform: translate(-50%, -50%) scale(1.06) rotate(-2deg);
+    box-shadow: 0 14px 28px rgba(0, 0, 0, 0.65), 0 0 18px rgba(253, 224, 71, 0.75);
+    opacity: 0.96;
+    transition: none;
+  }
 
   #app {
     position: relative; z-index: 5;
@@ -177,64 +267,74 @@
   .battle-pop-text { position: absolute; top: 42%; z-index: 10; font-size: 16.5px; font-weight: 900; text-shadow: 0 2px 6px #000; white-space: nowrap; animation: floatUpPop 0.88s ease-out forwards; }
   @keyframes floatUpPop { 0% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -34px); } }
 
-  .arena { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.15fr 1.03fr; gap: 14px; }
+  .arena { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.15fr 1.03fr; gap: 14px; overflow: hidden; }
   .tree-panel {
     position: relative; background: linear-gradient(180deg, rgba(16, 48, 36, 0.56) 0%, rgba(9, 26, 20, 0.72) 100%);
     background-size: cover; background-position: center; background-repeat: no-repeat;
     border: 2px solid rgba(212, 175, 55, 0.48); border-radius: 18px;
-    display: flex; flex-direction: column; padding: 10px 14px 12px; overflow: hidden;
+    display: flex; flex-direction: column; padding: 10px 14px 12px; overflow: hidden; min-height: 0;
   }
   .tree-panel.has-custom-bg { background-color: rgba(10, 20, 32, 0.35); }
   .canopy-area { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px 8px 18px; transition: box-shadow 0.15s ease, border-color 0.15s ease; border-radius: 14px; }
   .canopy-area.drag-over { box-shadow: inset 0 0 24px rgba(52, 211, 153, 0.55); }
   .tree-custom-img { position: absolute; inset: 2px 6px 4px; width: calc(100% - 12px); height: calc(100% - 6px); object-fit: contain; pointer-events: none; z-index: 1; }
   .tree-illustration { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
-  .slots-grid { position: relative; z-index: 3; width: 100%; display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; padding: 6px; }
-  .branch-slot { min-height: 68px; border-radius: 16px; border: 2px dashed rgba(167, 243, 208, 0.55); background: rgba(4, 24, 18, 0.52); display: flex; align-items: center; justify-content: center; padding: 3px; }
+  .slots-grid { position: relative; z-index: 3; width: 100%; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; padding: 4px; }
+  .branch-slot { min-height: 58px; border-radius: 16px; border: 2px dashed rgba(167, 243, 208, 0.55); background: rgba(4, 24, 18, 0.52); display: flex; align-items: center; justify-content: center; padding: 3px; }
   .branch-slot.empty::before { content: "🌿 點擊或拖入正確果實"; font-size: 12px; font-weight: 700; color: rgba(209, 250, 229, 0.78); }
   .branch-slot.filled { border-style: solid; border-color: rgba(251, 191, 36, 0.65); background: rgba(251, 191, 36, 0.12); }
   .branch-slot.locked { border-color: #fde047; background: rgba(250, 204, 21, 0.20); }
 
-  .tree-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; z-index: 4; }
-  .verify-btn { flex: 1; background: linear-gradient(135deg, #334155, #1e293b); color: #94a3b8; border: 2px solid rgba(148, 163, 184, 0.35); border-radius: 14px; padding: 10px 14px; font-size: 14.5px; font-weight: 900; cursor: not-allowed; }
+  .tree-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; z-index: 4; flex-shrink: 0; }
+  .verify-btn { flex: 1; background: linear-gradient(135deg, #334155, #1e293b); color: #94a3b8; border: 2px solid rgba(148, 163, 184, 0.35); border-radius: 14px; padding: 9px 14px; font-size: 14px; font-weight: 900; cursor: not-allowed; }
   .verify-btn.ready { background: linear-gradient(135deg, #f59e0b, #ea580c); color: #fff; border-color: #fef08a; cursor: pointer; }
 
   .basket-panel {
     position: relative; background: rgba(11, 18, 40, 0.62); background-size: cover; background-position: center; background-repeat: no-repeat;
-    border: 2px solid rgba(212, 175, 55, 0.48); border-radius: 18px; display: flex; flex-direction: column; padding: 10px 13px; min-height: 0;
+    border: 2px solid rgba(212, 175, 55, 0.48); border-radius: 18px; display: flex; flex-direction: column; padding: 8px 12px 10px; min-height: 0; overflow: hidden;
   }
   .basket-panel.has-custom-bg { background-color: rgba(11, 18, 40, 0.35); }
-  .basket-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; gap: 6px; flex-shrink: 0; }
-  .basket-title { font-size: 13.5px; font-weight: 900; color: #a7f3d0; }
-  .basket-sub { font-size: 11.5px; color: #fde68a; font-weight: 800; }
-  .apples-pool { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(2, 1fr); align-content: start; gap: 8px; padding: 2px; }
+  .basket-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; gap: 6px; flex-shrink: 0; }
+  .basket-title { font-size: 13px; font-weight: 900; color: #a7f3d0; }
+  .basket-sub { font-size: 11.5px; color: #fde68a; font-weight: 800; white-space: nowrap; }
+  .apples-pool {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(52px, auto);
+    align-content: start;
+    gap: 6px;
+    padding: 2px 4px 8px 2px;
+  }
 
   .apple-card {
-    position: relative; width: 100%; min-height: 66px;
+    position: relative; width: 100%; min-height: 54px;
     background: linear-gradient(135deg, #b91c1c 0%, #991b1b 55%, #7f1d1d 100%);
     background-size: 100% 100%; background-position: center; background-repeat: no-repeat;
-    border: 2px solid #fca5a5; border-radius: 18px 18px 20px 20px; padding: 10px 12px 10px 36px;
+    border: 2px solid #fca5a5; border-radius: 18px 18px 20px 20px; padding: 8px 10px 8px 34px;
     display: flex; align-items: center; cursor: pointer; touch-action: none;
   }
-  .apple-card.is-dragging { opacity: 0.45; transform: scale(1.04); z-index: 20; }
-  .apple-card.has-sprite { min-height: 70px; background-color: transparent !important; border-color: transparent !important; padding: 12px 26px 9px; justify-content: center; text-align: center; }
+  .apple-card.is-dragging { opacity: 0.22; z-index: 2; }
+  .apple-card.has-sprite { min-height: 56px; background-color: transparent !important; border-color: transparent !important; padding: 8px 20px 7px; justify-content: center; text-align: center; }
   .apple-card.has-sprite .apple-icon { display: none; }
-  .apple-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 19px; }
-  .apple-text { font-size: 13.5px; font-weight: 900; color: #fff; line-height: 1.28; text-shadow: 0 1px 3px rgba(15, 23, 42, 0.98), 0 0 8px rgba(15, 23, 42, 0.95); word-break: break-word; pointer-events: none; }
+  .apple-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 18px; }
+  .apple-text { font-size: 12.5px; font-weight: 900; color: #fff; line-height: 1.24; text-shadow: 0 1px 3px rgba(15, 23, 42, 0.98), 0 0 8px rgba(15, 23, 42, 0.95); word-break: break-word; pointer-events: none; }
   .apple-card.golden { cursor: default; touch-action: manipulation; }
   .apple-card.eliminated { background: linear-gradient(135deg, #3b0764 0%, #1e1b4b 100%); border-color: #f43f5e; opacity: 0.48; cursor: not-allowed; text-decoration: line-through; touch-action: manipulation; }
   .apple-card.pair-glow { border-color: #fde047 !important; box-shadow: 0 0 22px rgba(250, 204, 21, 0.95) !important; }
 
-  .basket-dock { margin-top: 6px; height: 76px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 16px; flex-shrink: 0; position: relative; }
-  .basket-drop-target { position: relative; height: 74px; min-width: 190px; padding: 4px 16px; border-radius: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease; }
+  .basket-dock { margin-top: 5px; height: 64px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 16px; flex-shrink: 0; position: relative; }
+  .basket-drop-target { position: relative; height: 62px; min-width: 170px; padding: 2px 14px; border-radius: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease; }
   .basket-drop-target.drag-over { transform: scale(1.06); box-shadow: 0 0 20px rgba(251, 191, 36, 0.8); }
-  .basket-drop-target img.basket-state-img { height: 70px; width: auto; max-width: 240px; object-fit: contain; display: block; }
-  .basket-fallback-visual { height: 58px; padding: 0 22px; border-radius: 16px; border: 2px dashed rgba(251, 191, 36, 0.65); background: rgba(120, 53, 15, 0.45); display: flex; align-items: center; justify-content: center; font-size: 32px; }
-  .basket-count-badge { position: absolute; top: 2px; right: 12px; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 999px; background: linear-gradient(135deg, #f59e0b, #ea580c); border: 2px solid #fef08a; color: #fff; font-size: 12.5px; font-weight: 900; display: none; align-items: center; justify-content: center; }
+  .basket-drop-target img.basket-state-img { height: 58px; width: auto; max-width: 220px; object-fit: contain; display: block; }
+  .basket-fallback-visual { height: 52px; padding: 0 20px; border-radius: 16px; border: 2px dashed rgba(251, 191, 36, 0.65); background: rgba(120, 53, 15, 0.45); display: flex; align-items: center; justify-content: center; font-size: 28px; }
+  .basket-count-badge { position: absolute; top: 0px; right: 10px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: linear-gradient(135deg, #f59e0b, #ea580c); border: 2px solid #fef08a; color: #fff; font-size: 12px; font-weight: 900; display: none; align-items: center; justify-content: center; }
   .basket-count-badge.show { display: flex; }
-  .dock-recall-btn { display: inline-flex; align-items: center; justify-content: center; width: 64px; height: 64px; background: linear-gradient(135deg, rgba(16, 185, 129, 0.34), rgba(5, 150, 105, 0.52)); border: 1.5px solid #6ee7b7; color: #ecfdf5; border-radius: 16px; padding: 6px; font-size: 24px; font-weight: 900; cursor: pointer; }
+  .dock-recall-btn { display: inline-flex; align-items: center; justify-content: center; width: 54px; height: 54px; background: linear-gradient(135deg, rgba(16, 185, 129, 0.34), rgba(5, 150, 105, 0.52)); border: 1.5px solid #6ee7b7; color: #ecfdf5; border-radius: 16px; padding: 4px; font-size: 22px; font-weight: 900; cursor: pointer; }
   .dock-recall-btn.has-custom-icon { background: transparent !important; border-color: transparent !important; padding: 0; }
-  .dock-recall-btn img.item-slot-icon { width: 58px; height: 58px; object-fit: contain; display: block; }
+  .dock-recall-btn img.item-slot-icon { width: 48px; height: 48px; object-fit: contain; display: block; }
   .dock-recall-btn:disabled { opacity: 0.38; cursor: not-allowed; }
 
   #toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 40; padding: 9px 22px; border-radius: 99px; font-size: 14px; font-weight: 900; max-width: 92vw; text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.22s; }
@@ -264,7 +364,6 @@
   .secondary-btn { background: rgba(30, 41, 82, 0.92); color: #e2e8f0; border: 2px solid rgba(148, 163, 184, 0.65); border-radius: 14px; padding: 12px 28px; font-size: 16px; font-weight: 900; cursor: pointer; }
   .secondary-btn:hover { border-color: #fde047; color: #fff; }
 
-  /* 自訂確認彈窗 */
   #customConfirmOverlay { z-index: 85; }
   .confirm-dialog-card {
     position: relative; width: 100%; max-width: 440px; min-height: 245px;
@@ -699,106 +798,50 @@ function probeImage(src, onResult) {
 
 function preloadConfirmDialogAssets() {
   const s = allAssets.scene || {};
-  probeImage(s.confirmDialogFrame, ok => {
-    mediaState.confirmDialogFrame = ok;
-    applyConfirmModalVisual();
-  });
+  probeImage(s.confirmDialogFrame, ok => { mediaState.confirmDialogFrame = ok; applyConfirmModalVisual(); });
   probeImage(s.witchConfirmPracticeEnd, ok => { mediaState.witchConfirmPracticeEnd = ok; });
   probeImage(s.witchConfirmReplay, ok => { mediaState.witchConfirmReplay = ok; });
   probeImage(s.witchConfirmHome, ok => { mediaState.witchConfirmHome = ok; });
 }
 
 function applyConfirmModalVisual(witchType = null) {
-  const card = document.getElementById("customConfirmCard");
-  const img = document.getElementById("confirmWitchImg");
-  const fb = document.getElementById("confirmWitchFallback");
-  const s = allAssets.scene || {};
-
+  const card = document.getElementById("customConfirmCard"), img = document.getElementById("confirmWitchImg"), fb = document.getElementById("confirmWitchFallback"), s = allAssets.scene || {};
   if (card) {
-    if (mediaState.confirmDialogFrame && s.confirmDialogFrame) {
-      card.style.backgroundImage = `url("${s.confirmDialogFrame}")`;
-      card.classList.add("has-frame-img");
-    } else {
-      card.style.backgroundImage = "";
-      card.classList.remove("has-frame-img");
-    }
+    if (mediaState.confirmDialogFrame && s.confirmDialogFrame) { card.style.backgroundImage = `url("${s.confirmDialogFrame}")`; card.classList.add("has-frame-img"); }
+    else { card.style.backgroundImage = ""; card.classList.remove("has-frame-img"); }
   }
-
   if (!img || !fb) return;
   const activeType = witchType || (pendingConfirmAction && pendingConfirmAction.witchType) || "home";
-  let targetSrc = "";
-  let isReady = false;
-  let emojiFallback = "🧙‍♀️";
-
-  if (activeType === "practiceEnd") {
-    targetSrc = s.witchConfirmPracticeEnd;
-    isReady = mediaState.witchConfirmPracticeEnd;
-    emojiFallback = "🎉";
-  } else if (activeType === "replay") {
-    targetSrc = s.witchConfirmReplay;
-    isReady = mediaState.witchConfirmReplay;
-    emojiFallback = "🔄";
-  } else {
-    targetSrc = s.witchConfirmHome;
-    isReady = mediaState.witchConfirmHome;
-    emojiFallback = "🏠";
-  }
-
+  let targetSrc = s.witchConfirmHome, isReady = mediaState.witchConfirmHome, emojiFallback = "🏠";
+  if (activeType === "practiceEnd") { targetSrc = s.witchConfirmPracticeEnd; isReady = mediaState.witchConfirmPracticeEnd; emojiFallback = "🎉"; }
+  else if (activeType === "replay") { targetSrc = s.witchConfirmReplay; isReady = mediaState.witchConfirmReplay; emojiFallback = "🔄"; }
   fb.textContent = emojiFallback;
-  if (isReady && targetSrc) {
-    img.src = targetSrc;
-    img.style.display = "block";
-    fb.style.display = "none";
-  } else {
-    img.style.display = "none";
-    fb.style.display = "inline";
-  }
+  if (isReady && targetSrc) { img.src = targetSrc; img.style.display = "block"; fb.style.display = "none"; }
+  else { img.style.display = "none"; fb.style.display = "inline"; }
 }
 
 function openCustomConfirm({ title, message, witchType = "home", okText = "確定", cancelText = "取消", onConfirm = null, onCancel = null }) {
-  const overlay = document.getElementById("customConfirmOverlay");
-  if (!overlay) return;
-
-  if (!isPaused) {
-    confirmModalPausedSim = true;
-    isPaused = true;
-  }
-
+  const overlay = document.getElementById("customConfirmOverlay"); if (!overlay) return;
+  if (!isPaused) { confirmModalPausedSim = true; isPaused = true; }
   pendingConfirmAction = { witchType, onConfirm, onCancel };
-  const titleEl = document.getElementById("customConfirmTitle");
-  const msgEl = document.getElementById("customConfirmMsg");
-  const okBtn = document.getElementById("customConfirmOkBtn");
-  const cancelBtn = document.getElementById("customConfirmCancelBtn");
-
-  if (titleEl) titleEl.textContent = title || "確認操作";
-  if (msgEl) msgEl.textContent = message || "確定要繼續嗎？";
-  if (okBtn) okBtn.textContent = okText || "確定";
-  if (cancelBtn) cancelBtn.textContent = cancelText || "取消";
-
-  applyConfirmModalVisual(witchType);
-  overlay.style.display = "flex";
-  updateHud(false);
+  document.getElementById("customConfirmTitle").textContent = title || "確認操作";
+  document.getElementById("customConfirmMsg").textContent = message || "確定要繼續嗎？";
+  document.getElementById("customConfirmOkBtn").textContent = okText || "確定";
+  document.getElementById("customConfirmCancelBtn").textContent = cancelText || "取消";
+  applyConfirmModalVisual(witchType); overlay.style.display = "flex"; updateHud(false);
 }
 
 function closeCustomConfirm(clearPauseFlag = false) {
-  const overlay = document.getElementById("customConfirmOverlay");
-  if (overlay) overlay.style.display = "none";
+  const overlay = document.getElementById("customConfirmOverlay"); if (overlay) overlay.style.display = "none";
   pendingConfirmAction = null;
-  if (clearPauseFlag || confirmModalPausedSim) {
-    isPaused = false;
-    confirmModalPausedSim = false;
-  }
+  if (clearPauseFlag || confirmModalPausedSim) { isPaused = false; confirmModalPausedSim = false; }
   updateHud(false);
 }
 
 function resolveCustomConfirm(accepted) {
-  const act = pendingConfirmAction;
-  closeCustomConfirm(true);
-  if (accepted) {
-    if (act && typeof act.onConfirm === "function") act.onConfirm();
-  } else {
-    if (act && typeof act.onCancel === "function") act.onCancel();
-  }
+  const act = pendingConfirmAction; closeCustomConfirm(true);
+  if (accepted && act && typeof act.onConfirm === "function") act.onConfirm();
+  else if (!accepted && act && typeof act.onCancel === "function") act.onCancel();
 }
 
 let isAudioMuted = false, bgmVolume = 0.22, sfxVolume = 0.72;
@@ -822,9 +865,9 @@ function syncVolumeSlidersUI() {
 }
 function toggleAudioPopover(e) { if (e) e.stopPropagation(); const pop = document.getElementById("standaloneAudioPopover"); if (!pop) return; syncVolumeSlidersUI(); pop.classList.toggle("show"); }
 function closeAudioPopover() { const pop = document.getElementById("standaloneAudioPopover"); if (pop) pop.classList.remove("show"); }
-window.addEventListener("pointerdown", e => { const pop = document.getElementById("standaloneAudioPopover"); const btn = document.getElementById("standaloneMuteBtn"); if (pop && pop.classList.contains("show") && !pop.contains(e.target) && (!btn || !btn.contains(e.target))) pop.classList.remove("show"); });
-function onBgmVolumeChange(v) { bgmVolume = Math.max(0, Math.min(1, Number(v) / 100)); try { localStorage.setItem("dse_csd_bgm_vol", String(bgmVolume)); } catch (e) {} if (bgmVolume > 0 && isAudioMuted) { isAudioMuted = false; try { localStorage.setItem("dse_csd_audio_muted", "false"); } catch (e) {} } if (standaloneBgmAudio && !gameOver) { standaloneBgmAudio.volume = bgmVolume; if (!isAudioMuted && bgmVolume > 0 && standaloneBgmAudio.paused) standaloneBgmAudio.play().catch(() => {}); } updateStandaloneMuteUI(); }
-function onSfxVolumeChange(v) { sfxVolume = Math.max(0, Math.min(1, Number(v) / 100)); try { localStorage.setItem("dse_csd_sfx_vol", String(sfxVolume)); } catch (e) {} if (sfxVolume > 0 && isAudioMuted) { isAudioMuted = false; try { localStorage.setItem("dse_csd_audio_muted", "false"); } catch (e) {} } updateStandaloneMuteUI(); }
+window.addEventListener("pointerdown", e => { const pop = document.getElementById("standaloneAudioPopover"), btn = document.getElementById("standaloneMuteBtn"); if (pop && pop.classList.contains("show") && !pop.contains(e.target) && (!btn || !btn.contains(e.target))) pop.classList.remove("show"); });
+function onBgmVolumeChange(v) { bgmVolume = Math.max(0, Math.min(1, Number(v) / 100)); try { localStorage.setItem("dse_csd_bgm_vol", String(bgmVolume)); } catch (e) {} if (bgmVolume > 0 && isAudioMuted) { isAudioMuted = false; try { localStorage.setItem("dse_csd_audio_muted", "false"); } catch (e) {} updateStandaloneMuteUI(); } if (standaloneBgmAudio && !gameOver) { standaloneBgmAudio.volume = bgmVolume; if (!isAudioMuted && bgmVolume > 0 && standaloneBgmAudio.paused) standaloneBgmAudio.play().catch(() => {}); } updateStandaloneMuteUI(); }
+function onSfxVolumeChange(v) { sfxVolume = Math.max(0, Math.min(1, Number(v) / 100)); try { localStorage.setItem("dse_csd_sfx_vol", String(sfxVolume)); } catch (e) {} if (sfxVolume > 0 && isAudioMuted) { isAudioMuted = false; try { localStorage.setItem("dse_csd_audio_muted", "false"); } catch (e) {} updateStandaloneMuteUI(); } updateStandaloneMuteUI(); }
 function testSfxPreview() { playSfx("correct", 1.0); }
 function updateStandaloneMuteUI() {
   const btn = document.getElementById("standaloneMuteBtn");
@@ -912,14 +955,11 @@ function updateTreeVisual() {
 function applyAllAssets(cb = null, cs = null, csh = null, ca = null) {
   if (csh || ca || cs) {
     const r = resolveAllAssets(csh || allAssets.shared, ca || allAssets.audio, cs || allAssets.scene);
-    allAssets.shared = r.shared;
-    allAssets.audio = r.audio;
-    allAssets.scene = r.scene;
+    allAssets.shared = r.shared; allAssets.audio = r.audio; allAssets.scene = r.scene;
   }
   if (cb) {
     allAssets.battle = {
-      ...allAssets.battle,
-      ...cb,
+      ...allAssets.battle, ...cb,
       bg: cb.boxBg || cb.bg || allAssets.battle.bg,
       witchIdle: cb.witchIdle || allAssets.battle.witchIdle,
       monsterIdle: cb.monsterIdle || allAssets.battle.monsterIdle,
@@ -989,9 +1029,25 @@ let fxW = fxCanvas.width = window.innerWidth, fxH = fxCanvas.height = window.inn
 window.addEventListener("resize", () => { fxW = fxCanvas.width = window.innerWidth; fxH = fxCanvas.height = window.innerHeight; });
 let fxParticles = [], fxBeams = [];
 
+/* ================= 平板/指標浮動拖曳系統（帶跟隨手指的 Ghost 卡片） ================= */
 let treePointerDrag = null;
 
+function createDragGhost(sourceEl, clientX, clientY, width, height) {
+  const ghost = sourceEl.cloneNode(true);
+  ghost.classList.remove("is-dragging");
+  ghost.classList.add("floating-drag-ghost");
+  ghost.style.width = `${Math.max(130, Math.round(width))}px`;
+  ghost.style.height = `${Math.max(52, Math.round(height))}px`;
+  ghost.style.left = `${clientX}px`;
+  ghost.style.top = `${clientY}px`;
+  document.body.appendChild(ghost);
+  return ghost;
+}
+
 function cleanupTreePointerDrag() {
+  if (treePointerDrag && treePointerDrag.ghost && treePointerDrag.ghost.parentNode) {
+    treePointerDrag.ghost.parentNode.removeChild(treePointerDrag.ghost);
+  }
   treePointerDrag = null;
   document.querySelectorAll(".apple-card.is-dragging").forEach(el => el.classList.remove("is-dragging"));
   document.getElementById("canopyDropZone")?.classList.remove("drag-over");
@@ -1008,14 +1064,21 @@ function attachApplePointerDrag(el, item) {
     if (isAnimating || gameOver || isPaused) return;
     if (e.pointerType === "mouse" && e.button !== 0) return;
     if (item.status !== "pool" && item.status !== "hung") return;
+    if (el.setPointerCapture && e.pointerId !== undefined) {
+      try { el.setPointerCapture(e.pointerId); } catch (err) {}
+    }
 
+    const rect = el.getBoundingClientRect();
     treePointerDrag = {
       id: item.id,
       fromStatus: item.status,
       startX: e.clientX,
       startY: e.clientY,
+      width: rect.width,
+      height: rect.height,
       moved: false,
-      el
+      el,
+      ghost: null
     };
   });
 }
@@ -1024,13 +1087,25 @@ window.addEventListener("pointermove", e => {
   if (!treePointerDrag) return;
   const dx = e.clientX - treePointerDrag.startX;
   const dy = e.clientY - treePointerDrag.startY;
-  if (!treePointerDrag.moved && Math.hypot(dx, dy) >= 6) {
+  if (!treePointerDrag.moved && Math.hypot(dx, dy) >= 5) {
     treePointerDrag.moved = true;
     treePointerDrag.el.classList.add("is-dragging");
+    treePointerDrag.ghost = createDragGhost(
+      treePointerDrag.el,
+      e.clientX,
+      e.clientY,
+      treePointerDrag.width,
+      treePointerDrag.height
+    );
   }
   if (!treePointerDrag.moved) return;
 
   if (e.cancelable) e.preventDefault();
+
+  if (treePointerDrag.ghost) {
+    treePointerDrag.ghost.style.left = `${e.clientX}px`;
+    treePointerDrag.ghost.style.top = `${e.clientY}px`;
+  }
 
   const canopyRect = document.getElementById("canopyDropZone")?.getBoundingClientRect();
   const trashRect = document.getElementById("trashDropZone")?.getBoundingClientRect();
@@ -1097,10 +1172,7 @@ function populateSelect() { const sel = document.getElementById("lessonSelect");
 function selectLesson(idx) { currentLesson = lessons[idx] || lessons[0]; restartLesson(false); }
 
 function requestReplayConfirm(witchType = "replay") {
-  if (isEmbedded) {
-    restartLesson(false);
-    return;
-  }
+  if (isEmbedded) { restartLesson(false); return; }
   openCustomConfirm({
     title: witchType === "practiceEnd" ? "再種一次智慧樹？" : "重新開始本關？",
     message: witchType === "practiceEnd"
