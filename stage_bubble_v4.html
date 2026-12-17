@@ -727,7 +727,6 @@
     padding: 12px 24px; font-size: 15px; font-weight: 800; cursor: pointer;
   }
 
-  /* ================= 自訂確認彈窗（共用框體 + 3 款小魔女） ================= */
   .custom-confirm-card {
     position: relative;
     overflow: hidden;
@@ -1267,23 +1266,23 @@ const FALLBACK_LESSONS = [
 ];
 
 const BUBBLE_COLOR_TYPES = [
-  { key: "green",  core: "rgba(34, 197, 94, 0.28)",  rim: "#4ade80", glow: "rgba(74, 222, 128, 0.45)" },
-  { key: "pink",   core: "rgba(244, 114, 182, 0.28)", rim: "#f472b6", glow: "rgba(244, 114, 182, 0.45)" },
-  { key: "yellow", core: "rgba(250, 204, 21, 0.28)",  rim: "#facc15", glow: "rgba(250, 204, 21, 0.45)" }
+  { key: "green",  core: "rgba(34, 197, 94, 0.30)",  rim: "#4ade80", glow: "rgba(74, 222, 128, 0.50)" },
+  { key: "pink",   core: "rgba(244, 114, 182, 0.30)", rim: "#f472b6", glow: "rgba(244, 114, 182, 0.50)" },
+  { key: "yellow", core: "rgba(250, 204, 21, 0.30)",  rim: "#facc15", glow: "rgba(250, 204, 21, 0.50)" }
 ];
 
 const RAINBOW_BUBBLE_THEME = {
   key: "rainbow",
-  core: "rgba(168, 85, 247, 0.26)",
+  core: "rgba(168, 85, 247, 0.28)",
   rim: "#fde047",
-  glow: "rgba(244, 114, 182, 0.55)"
+  glow: "rgba(244, 114, 182, 0.62)"
 };
 
 const RISE_SPD = 72;
-const SPAWN_INTERVAL = 1.45;
-const MAX_BUBBLES = 8;
-const MAX_PARTICLES = 70;
-const MAX_SHOCKWAVES = 8;
+const SPAWN_INTERVAL = 1.55;
+const MAX_BUBBLES = 6;
+const MAX_PARTICLES = 60;
+const MAX_SHOCKWAVES = 6;
 
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
@@ -1386,7 +1385,7 @@ if (window.GAME_RULES && window.GAME_RULES.scoring && window.GAME_RULES.scoring.
 function resizeCanvasForPerf() {
   W = window.innerWidth;
   H = window.innerHeight;
-  dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  dpr = Math.min(window.devicePixelRatio || 1, 1.25);
   canvas.width = Math.round(W * dpr);
   canvas.height = Math.round(H * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1736,10 +1735,6 @@ function applySharedPanelsAndButtons() {
     }
   });
   probeImage(s.inkImg, (ok, img) => { loadedFlags.inkImg = ok ? img : null; });
-  probeImage(s.greenBubbleImg, (ok, img) => { loadedFlags.greenBubbleImg = ok ? img : null; });
-  probeImage(s.pinkBubbleImg, (ok, img) => { loadedFlags.pinkBubbleImg = ok ? img : null; });
-  probeImage(s.yellowBubbleImg, (ok, img) => { loadedFlags.yellowBubbleImg = ok ? img : null; });
-  probeImage(s.rainbowBubbleImg, (ok, img) => { loadedFlags.rainbowBubbleImg = ok ? img : null; });
   probeImage(s.confirmDialogFrame, ok => { loadedFlags.confirmDialogFrame = ok; });
   probeImage(s.witchConfirmPracticeEnd, ok => { loadedFlags.witchConfirmPracticeEnd = ok; });
   probeImage(s.witchConfirmReplay, ok => { loadedFlags.witchConfirmReplay = ok; });
@@ -3028,31 +3023,19 @@ function drawSingleJellyfish(jf, jx, jy) {
   ctx.restore();
 }
 
-function getBubbleCustomImg(b) {
-  if (b.isRainbow) return loadedFlags.rainbowBubbleImg;
-  if (b.colorKey === "green") return loadedFlags.greenBubbleImg;
-  if (b.colorKey === "pink") return loadedFlags.pinkBubbleImg;
-  if (b.colorKey === "yellow") return loadedFlags.yellowBubbleImg;
-  return null;
-}
-
 function drawBubble(b) {
   ctx.save();
   ctx.translate(b.x, b.y);
 
-  const customBubbleImg = getBubbleCustomImg(b);
-  if (customBubbleImg) {
-    ctx.drawImage(customBubbleImg, -b.r, -b.r, b.r * 2, b.r * 2);
-  } else {
-    ctx.fillStyle = b.palette.core;
-    ctx.beginPath();
-    ctx.arc(0, 0, b.r, 0, Math.PI * 2);
-    ctx.fill();
+  // 停用大泡泡貼圖 drawImage，改用向量圓形避開平板貼圖拉伸破圖
+  ctx.fillStyle = b.palette.core;
+  ctx.beginPath();
+  ctx.arc(0, 0, b.r, 0, Math.PI * 2);
+  ctx.fill();
 
-    ctx.lineWidth = b.guardedBy ? 3.5 : (b.isRainbow ? 3 : 2.2);
-    ctx.strokeStyle = b.guardedBy ? "#e9d5ff" : (b.isRainbow ? "#fde047" : b.palette.rim);
-    ctx.stroke();
-  }
+  ctx.lineWidth = b.guardedBy ? 3.5 : (b.isRainbow ? 3 : 2.2);
+  ctx.strokeStyle = b.guardedBy ? "#e9d5ff" : (b.isRainbow ? "#fde047" : b.palette.rim);
+  ctx.stroke();
 
   if (b.isRainbow) {
     const badgeW = 74;
@@ -3460,7 +3443,7 @@ window.addEventListener("message", e => {
     bgmVolume = Math.max(0, Math.min(1, e.data.bgmVolume));
   }
   if (e.data.rules) {
-    applyBubbleRules(e.data.rules);
+    applyRunnerRules(e.data.rules);
   }
   updateStandaloneMuteUI();
 
