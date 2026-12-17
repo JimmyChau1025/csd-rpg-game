@@ -185,7 +185,8 @@
     display: flex; flex-direction: column; padding: 10px 14px 12px; overflow: hidden;
   }
   .tree-panel.has-custom-bg { background-color: rgba(10, 20, 32, 0.35); }
-  .canopy-area { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px 8px 18px; }
+  .canopy-area { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px 8px 18px; transition: box-shadow 0.15s ease, border-color 0.15s ease; border-radius: 14px; }
+  .canopy-area.drag-over { box-shadow: inset 0 0 24px rgba(52, 211, 153, 0.55); }
   .tree-custom-img { position: absolute; inset: 2px 6px 4px; width: calc(100% - 12px); height: calc(100% - 6px); object-fit: contain; pointer-events: none; z-index: 1; }
   .tree-illustration { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
   .slots-grid { position: relative; z-index: 3; width: 100%; display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; padding: 6px; }
@@ -213,18 +214,20 @@
     background: linear-gradient(135deg, #b91c1c 0%, #991b1b 55%, #7f1d1d 100%);
     background-size: 100% 100%; background-position: center; background-repeat: no-repeat;
     border: 2px solid #fca5a5; border-radius: 18px 18px 20px 20px; padding: 10px 12px 10px 36px;
-    display: flex; align-items: center; cursor: pointer;
+    display: flex; align-items: center; cursor: pointer; touch-action: none;
   }
+  .apple-card.is-dragging { opacity: 0.45; transform: scale(1.04); z-index: 20; }
   .apple-card.has-sprite { min-height: 70px; background-color: transparent !important; border-color: transparent !important; padding: 12px 26px 9px; justify-content: center; text-align: center; }
   .apple-card.has-sprite .apple-icon { display: none; }
   .apple-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 19px; }
-  .apple-text { font-size: 13.5px; font-weight: 900; color: #fff; line-height: 1.28; text-shadow: 0 1px 3px rgba(15, 23, 42, 0.98), 0 0 8px rgba(15, 23, 42, 0.95); word-break: break-word; }
-  .apple-card.golden { cursor: default; }
-  .apple-card.eliminated { background: linear-gradient(135deg, #3b0764 0%, #1e1b4b 100%); border-color: #f43f5e; opacity: 0.48; cursor: not-allowed; text-decoration: line-through; }
+  .apple-text { font-size: 13.5px; font-weight: 900; color: #fff; line-height: 1.28; text-shadow: 0 1px 3px rgba(15, 23, 42, 0.98), 0 0 8px rgba(15, 23, 42, 0.95); word-break: break-word; pointer-events: none; }
+  .apple-card.golden { cursor: default; touch-action: manipulation; }
+  .apple-card.eliminated { background: linear-gradient(135deg, #3b0764 0%, #1e1b4b 100%); border-color: #f43f5e; opacity: 0.48; cursor: not-allowed; text-decoration: line-through; touch-action: manipulation; }
   .apple-card.pair-glow { border-color: #fde047 !important; box-shadow: 0 0 22px rgba(250, 204, 21, 0.95) !important; }
 
   .basket-dock { margin-top: 6px; height: 76px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 16px; flex-shrink: 0; position: relative; }
-  .basket-drop-target { position: relative; height: 74px; min-width: 190px; padding: 4px 16px; border-radius: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .basket-drop-target { position: relative; height: 74px; min-width: 190px; padding: 4px 16px; border-radius: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease; }
+  .basket-drop-target.drag-over { transform: scale(1.06); box-shadow: 0 0 20px rgba(251, 191, 36, 0.8); }
   .basket-drop-target img.basket-state-img { height: 70px; width: auto; max-width: 240px; object-fit: contain; display: block; }
   .basket-fallback-visual { height: 58px; padding: 0 22px; border-radius: 16px; border: 2px dashed rgba(251, 191, 36, 0.65); background: rgba(120, 53, 15, 0.45); display: flex; align-items: center; justify-content: center; font-size: 32px; }
   .basket-count-badge { position: absolute; top: 2px; right: 12px; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 999px; background: linear-gradient(135deg, #f59e0b, #ea580c); border: 2px solid #fef08a; color: #fff; font-size: 12.5px; font-weight: 900; display: none; align-items: center; justify-content: center; }
@@ -986,6 +989,81 @@ let fxW = fxCanvas.width = window.innerWidth, fxH = fxCanvas.height = window.inn
 window.addEventListener("resize", () => { fxW = fxCanvas.width = window.innerWidth; fxH = fxCanvas.height = window.innerHeight; });
 let fxParticles = [], fxBeams = [];
 
+let treePointerDrag = null;
+
+function cleanupTreePointerDrag() {
+  treePointerDrag = null;
+  document.querySelectorAll(".apple-card.is-dragging").forEach(el => el.classList.remove("is-dragging"));
+  document.getElementById("canopyDropZone")?.classList.remove("drag-over");
+  document.getElementById("trashDropZone")?.classList.remove("drag-over");
+}
+
+function isPointInsideRect(x, y, rect) {
+  if (!rect) return false;
+  return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+}
+
+function attachApplePointerDrag(el, item) {
+  el.addEventListener("pointerdown", e => {
+    if (isAnimating || gameOver || isPaused) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    if (item.status !== "pool" && item.status !== "hung") return;
+
+    treePointerDrag = {
+      id: item.id,
+      fromStatus: item.status,
+      startX: e.clientX,
+      startY: e.clientY,
+      moved: false,
+      el
+    };
+  });
+}
+
+window.addEventListener("pointermove", e => {
+  if (!treePointerDrag) return;
+  const dx = e.clientX - treePointerDrag.startX;
+  const dy = e.clientY - treePointerDrag.startY;
+  if (!treePointerDrag.moved && Math.hypot(dx, dy) >= 6) {
+    treePointerDrag.moved = true;
+    treePointerDrag.el.classList.add("is-dragging");
+  }
+  if (!treePointerDrag.moved) return;
+
+  if (e.cancelable) e.preventDefault();
+
+  const canopyRect = document.getElementById("canopyDropZone")?.getBoundingClientRect();
+  const trashRect = document.getElementById("trashDropZone")?.getBoundingClientRect();
+  const overCanopy = isPointInsideRect(e.clientX, e.clientY, canopyRect);
+  const overTrash = isPointInsideRect(e.clientX, e.clientY, trashRect);
+
+  document.getElementById("canopyDropZone")?.classList.toggle("drag-over", overCanopy);
+  document.getElementById("trashDropZone")?.classList.toggle("drag-over", overTrash);
+});
+
+window.addEventListener("pointerup", e => {
+  if (!treePointerDrag) return;
+  const drag = treePointerDrag;
+  const canopyRect = document.getElementById("canopyDropZone")?.getBoundingClientRect();
+  const trashRect = document.getElementById("trashDropZone")?.getBoundingClientRect();
+  cleanupTreePointerDrag();
+
+  if (!drag.moved || isAnimating || gameOver || isPaused) return;
+
+  const overCanopy = isPointInsideRect(e.clientX, e.clientY, canopyRect);
+  const overTrash = isPointInsideRect(e.clientX, e.clientY, trashRect);
+
+  if (overCanopy && drag.fromStatus === "pool") {
+    hangAppleToFirstSlot(drag.id);
+  } else if (overTrash) {
+    discardAppleToTrash(drag.id);
+  } else if (drag.fromStatus === "hung") {
+    returnAppleToPool(drag.id);
+  }
+});
+
+window.addEventListener("pointercancel", cleanupTreePointerDrag);
+
 function shuffle(arr) { const c = [...arr]; for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; } return c; }
 function showToast(msg, type = "info") { const el = document.getElementById("toast"); el.textContent = msg; el.className = `show ${type}`; clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.className = ""; }, 2300); }
 function openIntroModal() { if (isEmbedded) return; const m = document.getElementById("introModal"); if (m) m.style.display = "flex"; }
@@ -1037,6 +1115,7 @@ function requestReplayConfirm(witchType = "replay") {
 
 function restartLesson(showIntro = false) {
   closeCustomConfirm(true);
+  cleanupTreePointerDrag();
   stopStandaloneEndBgm();
   if (!currentLesson || !Array.isArray(currentLesson.stage1_trees) || currentLesson.stage1_trees.length === 0) currentLesson = FALLBACK_LESSONS[0];
   recalcTreeScoresForLesson();
@@ -1051,6 +1130,7 @@ function restartLesson(showIntro = false) {
 }
 
 function loadTree(idx) {
+  cleanupTreePointerDrag();
   const trees = currentLesson.stage1_trees || [];
   if (idx >= trees.length) { finishVictory(); return; }
   treeIndex = idx; treePerfectEligible = true; updateBasketDockVisual(0); updateTreeVisual();
@@ -1110,11 +1190,13 @@ function createAppleElement(item) {
   if (item.status === "pool") {
     el.draggable = canInteract;
     el.addEventListener("dragstart", e => { if (!canInteract) { e.preventDefault(); return; } e.dataTransfer.setData("text/plain", item.id); });
-    el.addEventListener("click", () => { if (canInteract) hangAppleToFirstSlot(item.id); });
+    el.addEventListener("click", () => { if (!canInteract || treePointerDrag?.moved) return; hangAppleToFirstSlot(item.id); });
+    attachApplePointerDrag(el, item);
   } else if (item.status === "hung") {
     el.draggable = canInteract;
     el.addEventListener("dragstart", e => { if (!canInteract) { e.preventDefault(); return; } e.dataTransfer.setData("text/plain", item.id); });
-    el.addEventListener("click", () => { if (canInteract) returnAppleToPool(item.id); });
+    el.addEventListener("click", () => { if (!canInteract || treePointerDrag?.moved) return; returnAppleToPool(item.id); });
+    attachApplePointerDrag(el, item);
   }
   return el;
 }

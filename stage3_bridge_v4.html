@@ -820,7 +820,10 @@
   }
 
   .quarry-panel {
-    flex: 1.02; min-height: 0;
+    position: relative;
+    z-index: 6;
+    flex: 1 0 132px;
+    min-height: 128px;
     background: rgba(18, 28, 48, 0.42);
     background-size: 100% 100%;
     background-position: center;
@@ -890,6 +893,7 @@
     width: 100%;
     max-width: 960px;
     margin: 0 auto;
+    min-height: 116px;
     max-height: 100%;
     overflow-y: auto;
     display: flex;
@@ -897,7 +901,7 @@
     justify-content: center;
     align-content: center;
     gap: 7px 10px;
-    padding: 2px;
+    padding: 4px 6px;
   }
 
   .slab-card {
@@ -905,7 +909,8 @@
     flex: 0 0 302px;
     width: 302px;
     max-width: 100%;
-    height: 54px;
+    height: 56px;
+    touch-action: none;
     background: linear-gradient(135deg, rgba(51, 65, 85, 0.92) 0%, rgba(30, 41, 59, 0.95) 65%, rgba(15, 23, 42, 0.98) 100%);
     background-size: cover; background-position: center; background-repeat: no-repeat;
     border: 2px solid #94a3b8;
@@ -1280,7 +1285,7 @@
     .canyon-top-hud { flex-wrap: wrap; }
     .canyon-top-left { max-width: 100%; }
     .slabs-tray { max-width: 720px; }
-    .slab-card { flex: 0 0 225px; width: 225px; height: 50px; }
+    .slab-card { flex: 0 0 225px; width: 225px; height: 52px; }
     .quarry-panel.has-quarry-img { padding: 14px 20px 12px; }
   }
 </style>
@@ -2684,6 +2689,8 @@ function startPointerDrag(e, info) {
   const slab = getSlabByUid(info.uid);
   if (!slab) return;
 
+  if (e.cancelable) e.preventDefault();
+
   dragState = {
     active: true,
     moved: false,
@@ -2742,7 +2749,7 @@ window.addEventListener("pointermove", e => {
   const dy = e.clientY - dragState.startY;
 
   if (!dragState.moved) {
-    if (Math.hypot(dx, dy) < 7) return;
+    if (Math.hypot(dx, dy) < 5) return;
     dragState.moved = true;
 
     const slab = getSlabByUid(dragState.uid);
@@ -2758,6 +2765,8 @@ window.addEventListener("pointermove", e => {
       if (slotEl) slotEl.classList.add("dragging-source");
     }
   }
+
+  if (e.cancelable) e.preventDefault();
 
   const ghost = document.getElementById("dragGhost");
   ghost.style.left = e.clientX + "px";
